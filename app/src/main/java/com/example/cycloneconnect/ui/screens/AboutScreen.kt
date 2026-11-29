@@ -1,7 +1,6 @@
 package com.example.cycloneconnect.ui.screens
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,151 +16,157 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.R
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 
 @Composable
 fun AboutScreen(
     onBackClick: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .navigationBarsPadding()
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
     ) {
-
-        // Fixed top app bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBackClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Go back"
-                )
-            }
-
-            Text(
-                text = "About",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-
-        // Scrollable page content
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
 
-            // App identity
-            Image(
-                painter = painterResource(R.drawable.cyclone_connect_logo),
-                contentDescription = "CycloneConnect logo",
-                modifier = Modifier.size(100.dp)
-            )
+            // Fixed top app bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Go back"
+                    )
+                }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = "CycloneConnect",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Text(
-                text = "Version 0.1",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = "Stay informed. Stay prepared. Stay connected.",
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // About the application
-            AboutSection(title = "About the application") {
                 Text(
-                    text = "CycloneConnect explores how satellite-based " +
-                            "cyclone prediction and mobile technology can " +
-                            "support disaster preparedness, awareness, " +
-                            "and emergency response.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "About",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Scrollable page content
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+
+                // App identity
+                Image(
+                    painter = painterResource(R.drawable.cyclone_connect_logo),
+                    contentDescription = "CycloneConnect logo",
+                    modifier = Modifier.size(120.dp)
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "CycloneConnect",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+
+                Text(
+                    text = "Version 0.1",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-            // App capabilities
-            AboutSection(title = "What CycloneConnect offers") {
-                AboutFeature(
-                    title = "Cyclone Intelligence",
-                    description = "Experimental satellite-based wind-speed prediction."
-                )
-
-                AboutFeature(
-                    title = "Location Awareness",
-                    description = "Coastal city information and cyclone-related resources."
-                )
-
-                AboutFeature(
-                    title = "Emergency Preparedness",
-                    description = "A platform designed to explore emergency assistance features."
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Disclaimer
-            AboutSection(title = "Disclaimer") {
                 Text(
-                    text = "CycloneConnect is an academic prototype. " +
-                            "Its experimental predictions are not official " +
-                            "weather forecasts or emergency warnings. " +
-                            "Always follow advisories issued by authorised " +
-                            "meteorological and disaster-management authorities.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "Stay informed. Stay prepared. Stay connected.",
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                // About the application
+                AboutSection(title = "About the application") {
+                    Text(
+                        text = "CycloneConnect explores how satellite-based " +
+                                "cyclone prediction and mobile technology can " +
+                                "support disaster preparedness, awareness, " +
+                                "and emergency response.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // App capabilities
+                AboutSection(title = "What CycloneConnect offers") {
+
+                    AboutFeature(
+                        title = "Cyclone Intelligence",
+                        description = "Experimental satellite-based wind-speed prediction."
+                    )
+
+                    AboutFeature(
+                        title = "Location Awareness",
+                        description = "Coastal city information and cyclone-related resources."
+                    )
+
+                    AboutFeature(
+                        title = "Emergency Preparedness",
+                        description = "A platform designed to explore emergency assistance features."
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Disclaimer
+                AboutSection(title = "Disclaimer") {
+                    Text(
+                        text = "CycloneConnect is an academic prototype. " +
+                                "Its experimental predictions are not official " +
+                                "weather forecasts or emergency warnings. " +
+                                "Always follow advisories issued by authorised " +
+                                "meteorological and disaster-management authorities.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Footer
+                Text(
+                    text = "CycloneConnect",
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                Text(
+                    text = "Made with care",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(32.dp))
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Text(
-                text = "CycloneConnect",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Text(
-                text = "Made with care",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 }
 
+// About section card
 @Composable
 private fun AboutSection(
     title: String,
@@ -193,6 +198,7 @@ private fun AboutSection(
     }
 }
 
+// Individual feature description
 @Composable
 private fun AboutFeature(
     title: String,
