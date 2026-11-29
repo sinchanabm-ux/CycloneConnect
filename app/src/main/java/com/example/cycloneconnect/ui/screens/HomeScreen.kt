@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
@@ -25,7 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import com.example.cycloneconnect.data.CoastalCity
+import com.example.cycloneconnect.CoastalCity
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.cycloneconnect.AppRoutes
 import com.example.cycloneconnect.ui.theme.emergencyRed
@@ -67,19 +66,19 @@ fun HomeScreen(
 
                 HorizontalDivider()
 
-                DrawerItem("My Profile", Icons.Default.Person) {
-                    scope.launch {
-                        drawerState.close()
-                        onNavigate(AppRoutes.PROFILE)
-                    }
-                }
-
                 // Menu items are reusable composables.
 
                 DrawerItem("Home", Icons.Default.Home) {
                     scope.launch {
                         drawerState.close()
                         onNavigate(AppRoutes.HOME)
+                    }
+                }
+
+                DrawerItem("My Profile", Icons.Default.Person) {
+                    scope.launch {
+                        drawerState.close()
+                        onNavigate(AppRoutes.PROFILE)
                     }
                 }
 
@@ -596,54 +595,6 @@ private fun IconBadge(icon: ImageVector) {
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(26.dp)
         )
-    }
-}
-
-// --------------------------------------------------
-// FEATURE CARD
-// Used for Emergency Information and Family & Friends.
-// --------------------------------------------------
-
-@Composable
-fun FeatureCard(
-    title: String,
-    description: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    ActionCard(
-        shape = RoundedCornerShape(16.dp),
-        modifier = modifier.heightIn(min = 200.dp),
-        onClick = onClick
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            IconBadge(icon)
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "Open"
-                )
-            }
-        }
     }
 }
 

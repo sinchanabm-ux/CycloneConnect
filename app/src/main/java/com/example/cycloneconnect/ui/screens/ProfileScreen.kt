@@ -113,7 +113,7 @@ fun ProfileScreen(
 
             Text(
                 text = if (isLoggedIn) {
-                    userEmail ?: ""
+                    userEmail
                 } else {
                     "Your CycloneConnect account"
                 },

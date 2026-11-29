@@ -31,9 +31,10 @@ fun RegisterScreen(
         String,
         (Boolean, String?) -> Unit
     ) -> Unit,
+    onGoogleSignInClick: ((Boolean, String?) -> Unit) -> Unit,
     onLoginClick: () -> Unit,
     onBackClick: () -> Unit
-) {
+){
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -138,8 +139,7 @@ fun RegisterScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
-
+                Spacer(modifier = Modifier.height(20.dp))
 
                 // Full name
                 OutlinedTextField(
@@ -242,7 +242,7 @@ fun RegisterScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-// Confirm password
+                // Confirm password
                 OutlinedTextField(
                     value = confirmPassword,
                     onValueChange = {
@@ -341,6 +341,68 @@ fun RegisterScreen(
                         text = "Create Account",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
+                    )
+                }
+
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // OR divider
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HorizontalDivider(
+                        modifier = Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+
+                    Text(
+                        text = "  OR  ",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    HorizontalDivider(
+                        modifier = Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Google Sign-In button
+                OutlinedButton(
+                    onClick = {
+                        errorMessage = ""
+
+                        onGoogleSignInClick { success, message ->
+                            if (!success) {
+                                errorMessage = message
+                                    ?: "Google Sign-In failed. Please try again."
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.google_g),
+                        contentDescription = "Google logo",
+                        modifier = Modifier.size(22.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Text(
+                        text = "Continue with Google",
+                        fontWeight = FontWeight.Medium
                     )
                 }
 
