@@ -9,7 +9,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -22,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.Modifier
 
 @Composable
 fun RegisterScreen(
@@ -55,23 +55,42 @@ fun RegisterScreen(
                 .padding(
                     start = 24.dp,
                     end = 24.dp,
-                    top = 40.dp,
+                    top = 8.dp,
                     bottom = 12.dp
-                ),
+                )
+                .statusBarsPadding()
+                .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            // Fixed back arrow
-            IconButton(
-                onClick = onBackClick,
-                modifier = Modifier.align(Alignment.Start)
+            // Fixed top header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Go back",
-                    tint = MaterialTheme.colorScheme.onBackground
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Go back",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+
+                Text(
+                    text = "Create Account",
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1
+                )
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                Image(
+                    painter = painterResource(R.drawable.cyclone_connect_logo),
+                    contentDescription = "CycloneConnect logo",
+                    modifier = Modifier.size(45.dp)
                 )
             }
+
 
             // Scrollable registration content
             Column(
@@ -83,32 +102,7 @@ fun RegisterScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
-
-                // CycloneConnect branding
-                Image(
-                    painter = painterResource(
-                        id = R.drawable.cyclone_connect_logo
-                    ),
-                    contentDescription = "CycloneConnect Logo",
-                    modifier = Modifier.size(100.dp)
-                )
-
                 Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "CycloneConnect",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                Text(
-                    text = "Stay informed. Stay connected.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
 
                 // Welcome card
                 Card(
@@ -121,13 +115,6 @@ fun RegisterScreen(
                     Column(
                         modifier = Modifier.padding(20.dp)
                     ) {
-                        Text(
-                            text = "Create Your Account",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-
                         Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
@@ -140,6 +127,67 @@ fun RegisterScreen(
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
+
+                // Google Sign-In button
+                OutlinedButton(
+                    onClick = {
+                        errorMessage = ""
+
+                        onGoogleSignInClick { success, message ->
+                            if (!success) {
+                                errorMessage = message
+                                    ?: "Google Sign-In failed. Please try again."
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.google_g),
+                        contentDescription = "Google logo",
+                        modifier = Modifier.size(22.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Text(
+                        text = "Continue with Google",
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // OR divider
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HorizontalDivider(
+                        modifier = Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+
+                    Text(
+                        text = "  OR  ",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    HorizontalDivider(
+                        modifier = Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // Full name
                 OutlinedTextField(
@@ -344,69 +392,7 @@ fun RegisterScreen(
                     )
                 }
 
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // OR divider
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    HorizontalDivider(
-                        modifier = Modifier.weight(1f),
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
-
-                    Text(
-                        text = "  OR  ",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    HorizontalDivider(
-                        modifier = Modifier.weight(1f),
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Google Sign-In button
-                OutlinedButton(
-                    onClick = {
-                        errorMessage = ""
-
-                        onGoogleSignInClick { success, message ->
-                            if (!success) {
-                                errorMessage = message
-                                    ?: "Google Sign-In failed. Please try again."
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    )
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.google_g),
-                        contentDescription = "Google logo",
-                        modifier = Modifier.size(22.dp)
-                    )
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Text(
-                        text = "Continue with Google",
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 // Login navigation
                 Row(
