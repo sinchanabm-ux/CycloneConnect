@@ -48,21 +48,39 @@ fun LoginScreen(
             .padding(
                 start = 24.dp,
                 end = 24.dp,
-                top = 40.dp,
+                top = 8.dp,
                 bottom = 12.dp
-            ),
+            )
+            .statusBarsPadding()
+            .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
-        // Fixed back arrow
-        IconButton(
-            onClick = onBackClick,
-            modifier = Modifier.align(Alignment.Start)
+        // Fixed top header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Go back",
-                tint = MaterialTheme.colorScheme.onBackground
+            IconButton(onClick = onBackClick) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Go back",
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
+
+            Text(
+                text = "Login",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f)
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Image(
+                painter = painterResource(R.drawable.cyclone_connect_logo),
+                contentDescription = "CycloneConnect logo",
+                modifier = Modifier.size(45.dp)
             )
         }
 
@@ -76,32 +94,8 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            // CycloneConnect branding
-            Image(
-                painter = painterResource(
-                    id = R.drawable.cyclone_connect_logo
-                ),
-                contentDescription = "CycloneConnect Logo",
-                modifier = Modifier.size(120.dp),
-                contentScale = androidx.compose.ui.layout.ContentScale.Fit
-            )
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Text(
-                text = "CycloneConnect",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            Text(
-                text = "Stay informed. Stay connected.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(36.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             // Welcome card
             Card(
@@ -278,16 +272,35 @@ fun LoginScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Text(
-                    text = "Continue with Google",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 )
+            ) {
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.google_g),
+                        contentDescription = "Google logo",
+                        modifier = Modifier.size(22.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Text(
+                        text = "Continue with Google",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Registration navigation
             Row(
