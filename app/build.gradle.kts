@@ -47,16 +47,12 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
 
-    // TensorFlow Lite for on-device CNN inference
-    implementation(libs.tensorflow.lite)
 
     // Provides additional Material icons.
     implementation(libs.androidx.compose.material.icons.extended)
 
     // Handles navigation between Compose screens.
     implementation(libs.androidx.navigation.compose)
-
-    implementation(libs.tensorflow.lite.select.tf.ops)
 
     // Firebase
     implementation(platform("com.google.firebase:firebase-bom:34.15.0"))

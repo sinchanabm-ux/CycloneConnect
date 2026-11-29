@@ -23,6 +23,7 @@ import com.example.cycloneconnect.data.GoogleAuthManager
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.CredentialManager
 import androidx.credentials.ClearCredentialStateRequest
+import com.example.cycloneconnect.ui.screens.AboutScreen
 
 // Stores the names of all app destinations.
 object AppRoutes {
@@ -171,9 +172,11 @@ fun AppNavigation(
         }
 
         composable(AppRoutes.ABOUT) {
-            ComingSoonScreen("About CycloneConnect") {
-                navController.popBackStack()
-            }
+            AboutScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
         }
 
         composable(AppRoutes.PROFILE) {
@@ -198,7 +201,7 @@ fun AppNavigation(
                                 .clearCredentialState(
                                     ClearCredentialStateRequest()
                                 )
-                        } catch (exception: Exception) {
+                        } catch (_: Exception) {
                             // Firebase logout has already succeeded.
                             // Credential cleanup failure should not block logout.
                         }
@@ -253,8 +256,8 @@ fun AppNavigation(
                                 }
                             }
 
-                        } catch (exception: GetCredentialCancellationException) {
-                            // User cancelled Google Sign-In.
+                        } catch (_: GetCredentialCancellationException) {
+                            // User canceled Google Sign-In.
                             // Do not display an error message.
 
                         } catch (exception: Exception) {
@@ -296,6 +299,39 @@ fun AppNavigation(
                                 }
                                 launchSingleTop = true
                             }
+                        }
+                    }
+                },
+
+                onGoogleSignInClick = { onResult ->
+                    coroutineScope.launch {
+                        try {
+                            val idToken = GoogleAuthManager()
+                                .getGoogleIdToken(context)
+
+                            AuthManager().signInWithGoogle(idToken) { success, message ->
+
+                                onResult(success, message)
+
+                                if (success) {
+                                    navController.navigate(AppRoutes.HOME) {
+                                        popUpTo(AppRoutes.HOME) {
+                                            inclusive = false
+                                        }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            }
+
+                        } catch (_: GetCredentialCancellationException) {
+                            // User cancelled Google Sign-In.
+
+                        } catch (exception: Exception) {
+                            onResult(
+                                false,
+                                exception.localizedMessage
+                                    ?: "Google Sign-In failed. Please try again."
+                            )
                         }
                     }
                 },

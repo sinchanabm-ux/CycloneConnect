@@ -36,8 +36,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.example.cycloneconnect.data.CoastalCities
-import com.example.cycloneconnect.data.CoastalCity
+import com.example.cycloneconnect.CoastalCities
+import com.example.cycloneconnect.CoastalCity
 
 // Compose version of AutoCompleteTextView.
 // Suggests only coastal Indian places and only accepts a valid one on submit.

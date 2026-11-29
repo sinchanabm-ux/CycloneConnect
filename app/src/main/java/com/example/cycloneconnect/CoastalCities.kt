@@ -1,4 +1,4 @@
-package com.example.cycloneconnect.data
+package com.example.cycloneconnect
 
 import android.content.Context
 import org.json.JSONArray
