@@ -1,850 +1,1486 @@
 [
- {
-  "city": "Adirampattinam",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Agatti",
-  "state": "Lakshadweep"
- },
- {
-  "city": "Alang",
-  "state": "Gujarat"
- },
- {
-  "city": "Alappuzha",
-  "state": "Kerala"
- },
- {
-  "city": "Alibag",
-  "state": "Maharashtra"
- },
- {
-  "city": "Amalapuram",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Amini",
-  "state": "Lakshadweep"
- },
- {
-  "city": "Androth",
-  "state": "Lakshadweep"
- },
- {
-  "city": "Anjuna",
-  "state": "Goa"
- },
- {
-  "city": "Ankola",
-  "state": "Karnataka"
- },
- {
-  "city": "Antarvedi",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Arambol",
-  "state": "Goa"
- },
- {
-  "city": "Astaranga",
-  "state": "Odisha"
- },
- {
-  "city": "Azhikkal",
-  "state": "Kerala"
- },
- {
-  "city": "Baga",
-  "state": "Goa"
- },
- {
-  "city": "Bakkhali",
-  "state": "West Bengal"
- },
- {
-  "city": "Balasore",
-  "state": "Odisha"
- },
- {
-  "city": "Bangaram",
-  "state": "Lakshadweep"
- },
- {
-  "city": "Bapatla",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Bedi",
-  "state": "Gujarat"
- },
- {
-  "city": "Benaulim",
-  "state": "Goa"
- },
- {
-  "city": "Berhampur",
-  "state": "Odisha"
- },
- {
-  "city": "Beypore",
-  "state": "Kerala"
- },
- {
-  "city": "Bharuch",
-  "state": "Gujarat"
- },
- {
-  "city": "Bhatkal",
-  "state": "Karnataka"
- },
- {
-  "city": "Bhavnagar",
-  "state": "Gujarat"
- },
- {
-  "city": "Bheemunipatnam",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Bhitarkanika",
-  "state": "Odisha"
- },
- {
-  "city": "Calangute",
-  "state": "Goa"
- },
- {
-  "city": "Campbell Bay",
-  "state": "Andaman and Nicobar Islands"
- },
- {
-  "city": "Canacona",
-  "state": "Goa"
- },
- {
-  "city": "Candolim",
-  "state": "Goa"
- },
- {
-  "city": "Car Nicobar",
-  "state": "Andaman and Nicobar Islands"
- },
- {
-  "city": "Cavelossim",
-  "state": "Goa"
- },
- {
-  "city": "Chandipur",
-  "state": "Odisha"
- },
- {
-  "city": "Chavakkad",
-  "state": "Kerala"
- },
- {
-  "city": "Chennai",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Cherai",
-  "state": "Kerala"
- },
- {
-  "city": "Chilika",
-  "state": "Odisha"
- },
- {
-  "city": "Chirala",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Colachel",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Colva",
-  "state": "Goa"
- },
- {
-  "city": "Contai",
-  "state": "West Bengal"
- },
- {
-  "city": "Cuddalore",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Dahanu",
-  "state": "Maharashtra"
- },
- {
-  "city": "Dahej",
-  "state": "Gujarat"
- },
- {
-  "city": "Daman",
-  "state": "Dadra and Nagar Haveli and Daman and Diu"
- },
- {
-  "city": "Dapoli",
-  "state": "Maharashtra"
- },
- {
-  "city": "Devgad",
-  "state": "Maharashtra"
- },
- {
-  "city": "Devipattinam",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Dhamra",
-  "state": "Odisha"
- },
- {
-  "city": "Dhanushkodi",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Diamond Harbour",
-  "state": "West Bengal"
- },
- {
-  "city": "Digha",
-  "state": "West Bengal"
- },
- {
-  "city": "Diglipur",
-  "state": "Andaman and Nicobar Islands"
- },
- {
-  "city": "Diu",
-  "state": "Dadra and Nagar Haveli and Daman and Diu"
- },
- {
-  "city": "Dwarka",
-  "state": "Gujarat"
- },
- {
-  "city": "Ennore",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Frazerganj",
-  "state": "West Bengal"
- },
- {
-  "city": "Gandhidham",
-  "state": "Gujarat"
- },
- {
-  "city": "Ganpatipule",
-  "state": "Maharashtra"
- },
- {
-  "city": "Gokarna",
-  "state": "Karnataka"
- },
- {
-  "city": "Gopalpur",
-  "state": "Odisha"
- },
- {
-  "city": "Guhagar",
-  "state": "Maharashtra"
- },
- {
-  "city": "Haldia",
-  "state": "West Bengal"
- },
- {
-  "city": "Harnai",
-  "state": "Maharashtra"
- },
- {
-  "city": "Havelock Island",
-  "state": "Andaman and Nicobar Islands"
- },
- {
-  "city": "Henry Island",
-  "state": "West Bengal"
- },
- {
-  "city": "Honnavar",
-  "state": "Karnataka"
- },
- {
-  "city": "Jafrabad",
-  "state": "Gujarat"
- },
- {
-  "city": "Jaigad",
-  "state": "Maharashtra"
- },
- {
-  "city": "Jakhau",
-  "state": "Gujarat"
- },
- {
-  "city": "Jamnagar",
-  "state": "Gujarat"
- },
- {
-  "city": "Kadmat",
-  "state": "Lakshadweep"
- },
- {
-  "city": "Kakdwip",
-  "state": "West Bengal"
- },
- {
-  "city": "Kakinada",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Kalingapatnam",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Kalpeni",
-  "state": "Lakshadweep"
- },
- {
-  "city": "Kandla",
-  "state": "Gujarat"
- },
- {
-  "city": "Kanhangad",
-  "state": "Kerala"
- },
- {
-  "city": "Kannur",
-  "state": "Kerala"
- },
- {
-  "city": "Kanyakumari",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Karaikal",
-  "state": "Puducherry"
- },
- {
-  "city": "Karwar",
-  "state": "Karnataka"
- },
- {
-  "city": "Kasaragod",
-  "state": "Kerala"
- },
- {
-  "city": "Kashid",
-  "state": "Maharashtra"
- },
- {
-  "city": "Kaup",
-  "state": "Karnataka"
- },
- {
-  "city": "Kavali",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Kavaratti",
-  "state": "Lakshadweep"
- },
- {
-  "city": "Kayamkulam",
-  "state": "Kerala"
- },
- {
-  "city": "Kelwa",
-  "state": "Maharashtra"
- },
- {
-  "city": "Khambhat",
-  "state": "Gujarat"
- },
- {
-  "city": "Kilakarai",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Kochi",
-  "state": "Kerala"
- },
- {
-  "city": "Kolkata",
-  "state": "West Bengal"
- },
- {
-  "city": "Kollam",
-  "state": "Kerala"
- },
- {
-  "city": "Konark",
-  "state": "Odisha"
- },
- {
-  "city": "Kovalam",
-  "state": "Kerala"
- },
- {
-  "city": "Kovalam",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Kozhikode",
-  "state": "Kerala"
- },
- {
-  "city": "Krishnapatnam",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Kulasekarapattinam",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Kumta",
-  "state": "Karnataka"
- },
- {
-  "city": "Kundapura",
-  "state": "Karnataka"
- },
- {
-  "city": "Lakhpat",
-  "state": "Gujarat"
- },
- {
-  "city": "Little Andaman",
-  "state": "Andaman and Nicobar Islands"
- },
- {
-  "city": "Machilipatnam",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Madhavpur",
-  "state": "Gujarat"
- },
- {
-  "city": "Mahabalipuram",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Mahe",
-  "state": "Puducherry"
- },
- {
-  "city": "Mahuva",
-  "state": "Gujarat"
- },
- {
-  "city": "Majorda",
-  "state": "Goa"
- },
- {
-  "city": "Mallipattinam",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Malpe",
-  "state": "Karnataka"
- },
- {
-  "city": "Malvan",
-  "state": "Maharashtra"
- },
- {
-  "city": "Manapad",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Mandapam",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Mandarmani",
-  "state": "West Bengal"
- },
- {
-  "city": "Mandvi",
-  "state": "Gujarat"
- },
- {
-  "city": "Mangaluru",
-  "state": "Karnataka"
- },
- {
-  "city": "Mangrol",
-  "state": "Gujarat"
- },
- {
-  "city": "Mapusa",
-  "state": "Goa"
- },
- {
-  "city": "Marakkanam",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Margao",
-  "state": "Goa"
- },
- {
-  "city": "Mayabunder",
-  "state": "Andaman and Nicobar Islands"
- },
- {
-  "city": "Minicoy",
-  "state": "Lakshadweep"
- },
- {
-  "city": "Mormugao",
-  "state": "Goa"
- },
- {
-  "city": "Mulki",
-  "state": "Karnataka"
- },
- {
-  "city": "Mumbai",
-  "state": "Maharashtra"
- },
- {
-  "city": "Munambam",
-  "state": "Kerala"
- },
- {
-  "city": "Mundra",
-  "state": "Gujarat"
- },
- {
-  "city": "Murud",
-  "state": "Maharashtra"
- },
- {
-  "city": "Murudeshwar",
-  "state": "Karnataka"
- },
- {
-  "city": "Muttom",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Mypadu",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Nagapattinam",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Narasapuram",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Navi Mumbai",
-  "state": "Maharashtra"
- },
- {
-  "city": "Navsari",
-  "state": "Gujarat"
- },
- {
-  "city": "Neendakara",
-  "state": "Kerala"
- },
- {
-  "city": "Neil Island",
-  "state": "Andaman and Nicobar Islands"
- },
- {
-  "city": "Nellore",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Okha",
-  "state": "Gujarat"
- },
- {
-  "city": "Ongole",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Padubidri",
-  "state": "Karnataka"
- },
- {
-  "city": "Palghar",
-  "state": "Maharashtra"
- },
- {
-  "city": "Palolem",
-  "state": "Goa"
- },
- {
-  "city": "Pamban",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Panaji",
-  "state": "Goa"
- },
- {
-  "city": "Panvel",
-  "state": "Maharashtra"
- },
- {
-  "city": "Paradip",
-  "state": "Odisha"
- },
- {
-  "city": "Parangipettai",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Pazhaverkadu",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Pernem",
-  "state": "Goa"
- },
- {
-  "city": "Pipavav",
-  "state": "Gujarat"
- },
- {
-  "city": "Ponnani",
-  "state": "Kerala"
- },
- {
-  "city": "Poompuhar",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Porbandar",
-  "state": "Gujarat"
- },
- {
-  "city": "Port Blair",
-  "state": "Andaman and Nicobar Islands"
- },
- {
-  "city": "Puducherry",
-  "state": "Puducherry"
- },
- {
-  "city": "Pulicat",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Puri",
-  "state": "Odisha"
- },
- {
-  "city": "Quilandy",
-  "state": "Kerala"
- },
- {
-  "city": "Rajapur",
-  "state": "Maharashtra"
- },
- {
-  "city": "Rajula",
-  "state": "Gujarat"
- },
- {
-  "city": "Ramanathapuram",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Ramayapatnam",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Rameswaram",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Rangat",
-  "state": "Andaman and Nicobar Islands"
- },
- {
-  "city": "Ratnagiri",
-  "state": "Maharashtra"
- },
- {
-  "city": "Revdanda",
-  "state": "Maharashtra"
- },
- {
-  "city": "Rushikulya",
-  "state": "Odisha"
- },
- {
-  "city": "Sagar Island",
-  "state": "West Bengal"
- },
- {
-  "city": "Satapada",
-  "state": "Odisha"
- },
- {
-  "city": "Shankarpur",
-  "state": "West Bengal"
- },
- {
-  "city": "Shrivardhan",
-  "state": "Maharashtra"
- },
- {
-  "city": "Sikka",
-  "state": "Gujarat"
- },
- {
-  "city": "Sindhudurg",
-  "state": "Maharashtra"
- },
- {
-  "city": "Sirkazhi",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Somnath",
-  "state": "Gujarat"
- },
- {
-  "city": "Srikakulam",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Sullurpeta",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Surat",
-  "state": "Gujarat"
- },
- {
-  "city": "Surathkal",
-  "state": "Karnataka"
- },
- {
-  "city": "Surya Lanka",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Tajpur",
-  "state": "West Bengal"
- },
- {
-  "city": "Talasari",
-  "state": "Odisha"
- },
- {
-  "city": "Tarkarli",
-  "state": "Maharashtra"
- },
- {
-  "city": "Thalassery",
-  "state": "Kerala"
- },
- {
-  "city": "Thane",
-  "state": "Maharashtra"
- },
- {
-  "city": "Thiruvananthapuram",
-  "state": "Kerala"
- },
- {
-  "city": "Thiruvottiyur",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Thoothukudi",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Tiruchendur",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Tranquebar",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Udupi",
-  "state": "Karnataka"
- },
- {
-  "city": "Ullal",
-  "state": "Karnataka"
- },
- {
-  "city": "Uppada",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Uran",
-  "state": "Maharashtra"
- },
- {
-  "city": "Valsad",
-  "state": "Gujarat"
- },
- {
-  "city": "Varkala",
-  "state": "Kerala"
- },
- {
-  "city": "Vasai-Virar",
-  "state": "Maharashtra"
- },
- {
-  "city": "Vasco da Gama",
-  "state": "Goa"
- },
- {
-  "city": "Vedaranyam",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Velankanni",
-  "state": "Tamil Nadu"
- },
- {
-  "city": "Vengurla",
-  "state": "Maharashtra"
- },
- {
-  "city": "Veraval",
-  "state": "Gujarat"
- },
- {
-  "city": "Visakhapatnam",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Vizhinjam",
-  "state": "Kerala"
- },
- {
-  "city": "Vodarevu",
-  "state": "Andhra Pradesh"
- },
- {
-  "city": "Wandoor",
-  "state": "Andaman and Nicobar Islands"
- },
- {
-  "city": "Yanam",
-  "state": "Puducherry"
- }
+  {
+    "id": "adirampattinam_ta_0",
+    "city": "Adirampattinam",
+    "state": "Tamil Nadu",
+    "lat": 10.34059,
+    "lon": 79.37905
+  },
+  {
+    "id": "agatti_la_1",
+    "city": "Agatti",
+    "state": "Lakshadweep",
+    "lat": 10.83522,
+    "lon": 72.18217
+  },
+  {
+    "id": "alang_gu_2",
+    "city": "Alang",
+    "state": "Gujarat",
+    "lat": 21.39878,
+    "lon": 72.17544
+  },
+  {
+    "id": "alappuzha_ke_3",
+    "city": "Alappuzha",
+    "state": "Kerala",
+    "lat": 9.49004,
+    "lon": 76.3264
+  },
+  {
+    "id": "alibag_ma_4",
+    "city": "Alibag",
+    "state": "Maharashtra",
+    "lat": 18.64813,
+    "lon": 72.87579
+  },
+  {
+    "id": "amalapuram_an_5",
+    "city": "Amalapuram",
+    "state": "Andhra Pradesh",
+    "lat": 16.57868,
+    "lon": 82.00609
+  },
+  {
+    "id": "amini_la_6",
+    "city": "Amini",
+    "state": "Lakshadweep",
+    "lat": 11.11408,
+    "lon": 72.71907
+  },
+  {
+    "id": "androth_la_7",
+    "city": "Androth",
+    "state": "Lakshadweep",
+    "lat": 10.81172,
+    "lon": 73.67569
+  },
+  {
+    "id": "anjuna_go_8",
+    "city": "Anjuna",
+    "state": "Goa",
+    "lat": 15.58005,
+    "lon": 73.74487
+  },
+  {
+    "id": "ankola_ka_9",
+    "city": "Ankola",
+    "state": "Karnataka",
+    "lat": 14.66049,
+    "lon": 74.3047
+  },
+  {
+    "id": "antarvedi_an_10",
+    "city": "Antarvedi",
+    "state": "Andhra Pradesh",
+    "lat": 16.33251,
+    "lon": 81.7343
+  },
+  {
+    "id": "arambol_go_11",
+    "city": "Arambol",
+    "state": "Goa",
+    "lat": 15.68681,
+    "lon": 73.70449
+  },
+  {
+    "id": "astaranga_od_12",
+    "city": "Astaranga",
+    "state": "Odisha",
+    "lat": 19.98136,
+    "lon": 86.27012
+  },
+  {
+    "id": "azhikkal_ke_13",
+    "city": "Azhikkal",
+    "state": "Kerala",
+    "lat": 11.94043,
+    "lon": 75.30512
+  },
+  {
+    "id": "baga_go_14",
+    "city": "Baga",
+    "state": "Goa",
+    "lat": 15.56517,
+    "lon": 73.75517
+  },
+  {
+    "id": "bakkhali_we_15",
+    "city": "Bakkhali",
+    "state": "West Bengal",
+    "lat": 21.5631,
+    "lon": 88.259
+  },
+  {
+    "id": "balasore_od_16",
+    "city": "Balasore",
+    "state": "Odisha",
+    "lat": 21.49266,
+    "lon": 86.93348
+  },
+  {
+    "id": "bangaram_la_17",
+    "city": "Bangaram",
+    "state": "Lakshadweep",
+    "lat": 10.94196,
+    "lon": 72.28811
+  },
+  {
+    "id": "bapatla_an_18",
+    "city": "Bapatla",
+    "state": "Andhra Pradesh",
+    "lat": 15.90422,
+    "lon": 80.46743
+  },
+  {
+    "id": "bedi_gu_19",
+    "city": "Bedi",
+    "state": "Gujarat",
+    "lat": 22.50143,
+    "lon": 70.04363
+  },
+  {
+    "id": "benaulim_go_20",
+    "city": "Benaulim",
+    "state": "Goa",
+    "lat": 15.26435,
+    "lon": 73.92812
+  },
+  {
+    "id": "berhampur_od_21",
+    "city": "Berhampur",
+    "state": "Odisha",
+    "lat": 21.55109,
+    "lon": 86.64548
+  },
+  {
+    "id": "beypore_ke_22",
+    "city": "Beypore",
+    "state": "Kerala",
+    "lat": 11.17151,
+    "lon": 75.80611
+  },
+  {
+    "id": "bharuch_gu_23",
+    "city": "Bharuch",
+    "state": "Gujarat",
+    "lat": 21.69482,
+    "lon": 72.9805
+  },
+  {
+    "id": "bhatkal_ka_24",
+    "city": "Bhatkal",
+    "state": "Karnataka",
+    "lat": 13.98534,
+    "lon": 74.55531
+  },
+  {
+    "id": "bhavnagar_gu_25",
+    "city": "Bhavnagar",
+    "state": "Gujarat",
+    "lat": 21.76287,
+    "lon": 72.15331
+  },
+  {
+    "id": "bheemunipatnam_an_26",
+    "city": "Bheemunipatnam",
+    "state": "Andhra Pradesh",
+    "lat": 17.89017,
+    "lon": 83.45203
+  },
+  {
+    "id": "bhitarkanika_od_27",
+    "city": "Bhitarkanika",
+    "state": "Odisha",
+    "lat": 20.7183,
+    "lon": 86.866
+  },
+  {
+    "id": "calangute_go_28",
+    "city": "Calangute",
+    "state": "Goa",
+    "lat": 15.5439,
+    "lon": 73.7553
+  },
+  {
+    "id": "campbell_bay_an_29",
+    "city": "Campbell Bay",
+    "state": "Andaman and Nicobar Islands",
+    "lat": 7.00832,
+    "lon": 93.89419
+  },
+  {
+    "id": "canacona_go_30",
+    "city": "Canacona",
+    "state": "Goa",
+    "lat": 15.017,
+    "lon": 74.02
+  },
+  {
+    "id": "candolim_go_31",
+    "city": "Candolim",
+    "state": "Goa",
+    "lat": 15.51807,
+    "lon": 73.76259
+  },
+  {
+    "id": "car_nicobar_an_32",
+    "city": "Car Nicobar",
+    "state": "Andaman and Nicobar Islands",
+    "lat": 9.15163,
+    "lon": 92.81877
+  },
+  {
+    "id": "cavelossim_go_33",
+    "city": "Cavelossim",
+    "state": "Goa",
+    "lat": 15.17255,
+    "lon": 73.94194
+  },
+  {
+    "id": "chandipur_od_34",
+    "city": "Chandipur",
+    "state": "Odisha",
+    "lat": 21.44408,
+    "lon": 87.02827
+  },
+  {
+    "id": "chavakkad_ke_35",
+    "city": "Chavakkad",
+    "state": "Kerala",
+    "lat": 10.58197,
+    "lon": 76.04103
+  },
+  {
+    "id": "chennai_ta_36",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "lat": 13.08784,
+    "lon": 80.27847
+  },
+  {
+    "id": "cherai_ke_37",
+    "city": "Cherai",
+    "state": "Kerala",
+    "lat": 9.977,
+    "lon": 76.27
+  },
+  {
+    "id": "chilika_od_38",
+    "city": "Chilika",
+    "state": "Odisha",
+    "lat": 19.7179,
+    "lon": 85.3206
+  },
+  {
+    "id": "chirala_an_39",
+    "city": "Chirala",
+    "state": "Andhra Pradesh",
+    "lat": 15.82385,
+    "lon": 80.35219
+  },
+  {
+    "id": "colachel_ta_40",
+    "city": "Colachel",
+    "state": "Tamil Nadu",
+    "lat": 8.17938,
+    "lon": 77.25818
+  },
+  {
+    "id": "colva_go_41",
+    "city": "Colva",
+    "state": "Goa",
+    "lat": 15.27976,
+    "lon": 73.92285
+  },
+  {
+    "id": "contai_we_42",
+    "city": "Contai",
+    "state": "West Bengal",
+    "lat": 21.77985,
+    "lon": 87.74892
+  },
+  {
+    "id": "cuddalore_ta_43",
+    "city": "Cuddalore",
+    "state": "Tamil Nadu",
+    "lat": 11.75617,
+    "lon": 79.76693
+  },
+  {
+    "id": "dahanu_ma_44",
+    "city": "Dahanu",
+    "state": "Maharashtra",
+    "lat": 19.96778,
+    "lon": 72.71263
+  },
+  {
+    "id": "dahej_gu_45",
+    "city": "Dahej",
+    "state": "Gujarat",
+    "lat": 21.7119,
+    "lon": 72.59113
+  },
+  {
+    "id": "daman_da_46",
+    "city": "Daman",
+    "state": "Dadra and Nagar Haveli and Daman and Diu",
+    "lat": 20.41431,
+    "lon": 72.83236
+  },
+  {
+    "id": "dapoli_ma_47",
+    "city": "Dapoli",
+    "state": "Maharashtra",
+    "lat": 17.75927,
+    "lon": 73.18816
+  },
+  {
+    "id": "devgad_ma_48",
+    "city": "Devgad",
+    "state": "Maharashtra",
+    "lat": 16.3777,
+    "lon": 73.37141
+  },
+  {
+    "id": "devipattinam_ta_49",
+    "city": "Devipattinam",
+    "state": "Tamil Nadu",
+    "lat": 9.47763,
+    "lon": 78.89558
+  },
+  {
+    "id": "dhamra_od_50",
+    "city": "Dhamra",
+    "state": "Odisha",
+    "lat": 20.7932,
+    "lon": 86.8975
+  },
+  {
+    "id": "dhanushkodi_ta_51",
+    "city": "Dhanushkodi",
+    "state": "Tamil Nadu",
+    "lat": 9.18268,
+    "lon": 79.41012
+  },
+  {
+    "id": "diamond_harbour_we_52",
+    "city": "Diamond Harbour",
+    "state": "West Bengal",
+    "lat": 22.19268,
+    "lon": 88.18951
+  },
+  {
+    "id": "digha_we_53",
+    "city": "Digha",
+    "state": "West Bengal",
+    "lat": 21.62776,
+    "lon": 87.51965
+  },
+  {
+    "id": "diglipur_an_54",
+    "city": "Diglipur",
+    "state": "Andaman and Nicobar Islands",
+    "lat": 13.26667,
+    "lon": 93.0
+  },
+  {
+    "id": "diu_da_55",
+    "city": "Diu",
+    "state": "Dadra and Nagar Haveli and Daman and Diu",
+    "lat": 20.71405,
+    "lon": 70.98224
+  },
+  {
+    "id": "dwarka_gu_56",
+    "city": "Dwarka",
+    "state": "Gujarat",
+    "lat": 22.23944,
+    "lon": 68.96778
+  },
+  {
+    "id": "ennore_ta_57",
+    "city": "Ennore",
+    "state": "Tamil Nadu",
+    "lat": 13.24751,
+    "lon": 80.32835
+  },
+  {
+    "id": "frazerganj_we_58",
+    "city": "Frazerganj",
+    "state": "West Bengal",
+    "lat": 21.5794,
+    "lon": 88.2481
+  },
+  {
+    "id": "gandhidham_gu_59",
+    "city": "Gandhidham",
+    "state": "Gujarat",
+    "lat": 23.08333,
+    "lon": 70.13333
+  },
+  {
+    "id": "ganpatipule_ma_60",
+    "city": "Ganpatipule",
+    "state": "Maharashtra",
+    "lat": 17.15074,
+    "lon": 73.27538
+  },
+  {
+    "id": "gokarna_ka_61",
+    "city": "Gokarna",
+    "state": "Karnataka",
+    "lat": 14.55,
+    "lon": 74.31667
+  },
+  {
+    "id": "gopalpur_od_62",
+    "city": "Gopalpur",
+    "state": "Odisha",
+    "lat": 19.25861,
+    "lon": 84.90517
+  },
+  {
+    "id": "guhagar_ma_63",
+    "city": "Guhagar",
+    "state": "Maharashtra",
+    "lat": 17.48415,
+    "lon": 73.19289
+  },
+  {
+    "id": "haldia_we_64",
+    "city": "Haldia",
+    "state": "West Bengal",
+    "lat": 22.06046,
+    "lon": 88.10975
+  },
+  {
+    "id": "harnai_ma_65",
+    "city": "Harnai",
+    "state": "Maharashtra",
+    "lat": 17.8134,
+    "lon": 73.09668
+  },
+  {
+    "id": "havelock_island_an_66",
+    "city": "Havelock Island",
+    "state": "Andaman and Nicobar Islands",
+    "lat": 11.96667,
+    "lon": 93.0
+  },
+  {
+    "id": "henry_island_we_67",
+    "city": "Henry Island",
+    "state": "West Bengal",
+    "lat": 21.5761,
+    "lon": 88.2933
+  },
+  {
+    "id": "honnavar_ka_68",
+    "city": "Honnavar",
+    "state": "Karnataka",
+    "lat": 14.28088,
+    "lon": 74.44497
+  },
+  {
+    "id": "jafrabad_gu_69",
+    "city": "Jafrabad",
+    "state": "Gujarat",
+    "lat": 20.8645,
+    "lon": 71.3647
+  },
+  {
+    "id": "jaigad_ma_70",
+    "city": "Jaigad",
+    "state": "Maharashtra",
+    "lat": 17.2917,
+    "lon": 73.2256
+  },
+  {
+    "id": "jakhau_gu_71",
+    "city": "Jakhau",
+    "state": "Gujarat",
+    "lat": 23.21918,
+    "lon": 68.71487
+  },
+  {
+    "id": "jamnagar_gu_72",
+    "city": "Jamnagar",
+    "state": "Gujarat",
+    "lat": 22.47292,
+    "lon": 70.06673
+  },
+  {
+    "id": "kadmat_la_73",
+    "city": "Kadmat",
+    "state": "Lakshadweep",
+    "lat": 11.22467,
+    "lon": 72.77482
+  },
+  {
+    "id": "kakdwip_we_74",
+    "city": "Kakdwip",
+    "state": "West Bengal",
+    "lat": 21.87914,
+    "lon": 88.1913
+  },
+  {
+    "id": "kakinada_an_75",
+    "city": "Kakinada",
+    "state": "Andhra Pradesh",
+    "lat": 16.96036,
+    "lon": 82.23809
+  },
+  {
+    "id": "kalingapatnam_an_76",
+    "city": "Kalingapatnam",
+    "state": "Andhra Pradesh",
+    "lat": 18.3378,
+    "lon": 84.12403
+  },
+  {
+    "id": "kalpeni_la_77",
+    "city": "Kalpeni",
+    "state": "Lakshadweep",
+    "lat": 10.0826,
+    "lon": 73.64316
+  },
+  {
+    "id": "kandla_gu_78",
+    "city": "Kandla",
+    "state": "Gujarat",
+    "lat": 23.03333,
+    "lon": 70.21667
+  },
+  {
+    "id": "kanhangad_ke_79",
+    "city": "Kanhangad",
+    "state": "Kerala",
+    "lat": 12.30814,
+    "lon": 75.10632
+  },
+  {
+    "id": "kannur_ke_80",
+    "city": "Kannur",
+    "state": "Kerala",
+    "lat": 11.86752,
+    "lon": 75.35763
+  },
+  {
+    "id": "kanyakumari_ta_81",
+    "city": "Kanyakumari",
+    "state": "Tamil Nadu",
+    "lat": 8.09008,
+    "lon": 77.53841
+  },
+  {
+    "id": "karaikal_pu_82",
+    "city": "Karaikal",
+    "state": "Puducherry",
+    "lat": 10.91667,
+    "lon": 79.83333
+  },
+  {
+    "id": "karwar_ka_83",
+    "city": "Karwar",
+    "state": "Karnataka",
+    "lat": 14.81361,
+    "lon": 74.12972
+  },
+  {
+    "id": "kasaragod_ke_84",
+    "city": "Kasaragod",
+    "state": "Kerala",
+    "lat": 12.49838,
+    "lon": 74.98959
+  },
+  {
+    "id": "kashid_ma_85",
+    "city": "Kashid",
+    "state": "Maharashtra",
+    "lat": 18.43719,
+    "lon": 72.90892
+  },
+  {
+    "id": "kaup_ka_86",
+    "city": "Kaup",
+    "state": "Karnataka",
+    "lat": 13.2236,
+    "lon": 74.7461
+  },
+  {
+    "id": "kavali_an_87",
+    "city": "Kavali",
+    "state": "Andhra Pradesh",
+    "lat": 14.9163,
+    "lon": 79.99449
+  },
+  {
+    "id": "kavaratti_la_88",
+    "city": "Kavaratti",
+    "state": "Lakshadweep",
+    "lat": 10.56688,
+    "lon": 72.64203
+  },
+  {
+    "id": "kayamkulam_ke_89",
+    "city": "Kayamkulam",
+    "state": "Kerala",
+    "lat": 9.18173,
+    "lon": 76.50093
+  },
+  {
+    "id": "kelwa_ma_90",
+    "city": "Kelwa",
+    "state": "Maharashtra",
+    "lat": 20.74983,
+    "lon": 80.14505
+  },
+  {
+    "id": "khambhat_gu_91",
+    "city": "Khambhat",
+    "state": "Gujarat",
+    "lat": 22.31744,
+    "lon": 72.61916
+  },
+  {
+    "id": "kilakarai_ta_92",
+    "city": "Kilakarai",
+    "state": "Tamil Nadu",
+    "lat": 9.23183,
+    "lon": 78.78545
+  },
+  {
+    "id": "kochi_ke_93",
+    "city": "Kochi",
+    "state": "Kerala",
+    "lat": 9.93988,
+    "lon": 76.26022
+  },
+  {
+    "id": "kolkata_we_94",
+    "city": "Kolkata",
+    "state": "West Bengal",
+    "lat": 22.56263,
+    "lon": 88.36304
+  },
+  {
+    "id": "kollam_ke_95",
+    "city": "Kollam",
+    "state": "Kerala",
+    "lat": 8.88113,
+    "lon": 76.58469
+  },
+  {
+    "id": "konark_od_96",
+    "city": "Konark",
+    "state": "Odisha",
+    "lat": 19.89021,
+    "lon": 86.09761
+  },
+  {
+    "id": "kovalam_ke_97",
+    "city": "Kovalam",
+    "state": "Kerala",
+    "lat": 8.36667,
+    "lon": 76.99667
+  },
+  {
+    "id": "kovalam_ta_98",
+    "city": "Kovalam",
+    "state": "Tamil Nadu",
+    "lat": 12.78653,
+    "lon": 80.25065
+  },
+  {
+    "id": "kozhikode_ke_99",
+    "city": "Kozhikode",
+    "state": "Kerala",
+    "lat": 11.24802,
+    "lon": 75.7804
+  },
+  {
+    "id": "krishnapatnam_an_100",
+    "city": "Krishnapatnam",
+    "state": "Andhra Pradesh",
+    "lat": 14.2528,
+    "lon": 80.1235
+  },
+  {
+    "id": "kulasekarapattinam_ta_101",
+    "city": "Kulasekarapattinam",
+    "state": "Tamil Nadu",
+    "lat": 8.3967,
+    "lon": 78.0531
+  },
+  {
+    "id": "kumta_ka_102",
+    "city": "Kumta",
+    "state": "Karnataka",
+    "lat": 14.42853,
+    "lon": 74.4189
+  },
+  {
+    "id": "kundapura_ka_103",
+    "city": "Kundapura",
+    "state": "Karnataka",
+    "lat": 13.63126,
+    "lon": 74.6902
+  },
+  {
+    "id": "lakhpat_gu_104",
+    "city": "Lakhpat",
+    "state": "Gujarat",
+    "lat": 23.82668,
+    "lon": 68.77538
+  },
+  {
+    "id": "little_andaman_an_105",
+    "city": "Little Andaman",
+    "state": "Andaman and Nicobar Islands",
+    "lat": 10.75,
+    "lon": 92.5
+  },
+  {
+    "id": "machilipatnam_an_106",
+    "city": "Machilipatnam",
+    "state": "Andhra Pradesh",
+    "lat": 16.18747,
+    "lon": 81.13888
+  },
+  {
+    "id": "madhavpur_gu_107",
+    "city": "Madhavpur",
+    "state": "Gujarat",
+    "lat": 21.25523,
+    "lon": 69.96598
+  },
+  {
+    "id": "mahabalipuram_ta_108",
+    "city": "Mahabalipuram",
+    "state": "Tamil Nadu",
+    "lat": 12.62091,
+    "lon": 80.19331
+  },
+  {
+    "id": "mahe_pu_109",
+    "city": "Mahe",
+    "state": "Puducherry",
+    "lat": 11.7011,
+    "lon": 75.5367
+  },
+  {
+    "id": "mahuva_gu_110",
+    "city": "Mahuva",
+    "state": "Gujarat",
+    "lat": 21.09007,
+    "lon": 71.76904
+  },
+  {
+    "id": "majorda_go_111",
+    "city": "Majorda",
+    "state": "Goa",
+    "lat": 15.31403,
+    "lon": 73.92184
+  },
+  {
+    "id": "mallipattinam_ta_112",
+    "city": "Mallipattinam",
+    "state": "Tamil Nadu",
+    "lat": 10.2753,
+    "lon": 79.3175
+  },
+  {
+    "id": "malpe_ka_113",
+    "city": "Malpe",
+    "state": "Karnataka",
+    "lat": 13.34962,
+    "lon": 74.70394
+  },
+  {
+    "id": "malvan_ma_114",
+    "city": "Malvan",
+    "state": "Maharashtra",
+    "lat": 16.05981,
+    "lon": 73.4629
+  },
+  {
+    "id": "manapad_ta_115",
+    "city": "Manapad",
+    "state": "Tamil Nadu",
+    "lat": 8.37732,
+    "lon": 78.05626
+  },
+  {
+    "id": "mandapam_ta_116",
+    "city": "Mandapam",
+    "state": "Tamil Nadu",
+    "lat": 9.27571,
+    "lon": 79.12362
+  },
+  {
+    "id": "mandarmani_we_117",
+    "city": "Mandarmani",
+    "state": "West Bengal",
+    "lat": 21.66728,
+    "lon": 87.70248
+  },
+  {
+    "id": "mandvi_gu_118",
+    "city": "Mandvi",
+    "state": "Gujarat",
+    "lat": 22.83282,
+    "lon": 69.35237
+  },
+  {
+    "id": "mangaluru_ka_119",
+    "city": "Mangaluru",
+    "state": "Karnataka",
+    "lat": 12.91723,
+    "lon": 74.85603
+  },
+  {
+    "id": "mangrol_gu_120",
+    "city": "Mangrol",
+    "state": "Gujarat",
+    "lat": 21.12268,
+    "lon": 70.11484
+  },
+  {
+    "id": "mapusa_go_121",
+    "city": "Mapusa",
+    "state": "Goa",
+    "lat": 15.59154,
+    "lon": 73.80898
+  },
+  {
+    "id": "marakkanam_ta_122",
+    "city": "Marakkanam",
+    "state": "Tamil Nadu",
+    "lat": 12.19214,
+    "lon": 79.94193
+  },
+  {
+    "id": "margao_go_123",
+    "city": "Margao",
+    "state": "Goa",
+    "lat": 15.27501,
+    "lon": 73.95786
+  },
+  {
+    "id": "mayabunder_an_124",
+    "city": "Mayabunder",
+    "state": "Andaman and Nicobar Islands",
+    "lat": 12.90954,
+    "lon": 92.90348
+  },
+  {
+    "id": "minicoy_la_125",
+    "city": "Minicoy",
+    "state": "Lakshadweep",
+    "lat": 8.28899,
+    "lon": 73.0617
+  },
+  {
+    "id": "mormugao_go_126",
+    "city": "Mormugao",
+    "state": "Goa",
+    "lat": 15.38914,
+    "lon": 73.81491
+  },
+  {
+    "id": "mulki_ka_127",
+    "city": "Mulki",
+    "state": "Karnataka",
+    "lat": 13.09101,
+    "lon": 74.79353
+  },
+  {
+    "id": "mumbai_ma_128",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "lat": 19.07283,
+    "lon": 72.88261
+  },
+  {
+    "id": "munambam_ke_129",
+    "city": "Munambam",
+    "state": "Kerala",
+    "lat": 10.17949,
+    "lon": 76.17357
+  },
+  {
+    "id": "mundra_gu_130",
+    "city": "Mundra",
+    "state": "Gujarat",
+    "lat": 22.83918,
+    "lon": 69.7219
+  },
+  {
+    "id": "murud_ma_131",
+    "city": "Murud",
+    "state": "Maharashtra",
+    "lat": 18.32817,
+    "lon": 72.9621
+  },
+  {
+    "id": "murudeshwar_ka_132",
+    "city": "Murudeshwar",
+    "state": "Karnataka",
+    "lat": 14.0943,
+    "lon": 74.4845
+  },
+  {
+    "id": "muttom_ta_133",
+    "city": "Muttom",
+    "state": "Tamil Nadu",
+    "lat": 8.1264,
+    "lon": 77.3168
+  },
+  {
+    "id": "mypadu_an_134",
+    "city": "Mypadu",
+    "state": "Andhra Pradesh",
+    "lat": 14.5065,
+    "lon": 80.1764
+  },
+  {
+    "id": "nagapattinam_ta_135",
+    "city": "Nagapattinam",
+    "state": "Tamil Nadu",
+    "lat": 10.76377,
+    "lon": 79.84313
+  },
+  {
+    "id": "narasapuram_an_136",
+    "city": "Narasapuram",
+    "state": "Andhra Pradesh",
+    "lat": 16.43425,
+    "lon": 81.69845
+  },
+  {
+    "id": "navi_mumbai_ma_137",
+    "city": "Navi Mumbai",
+    "state": "Maharashtra",
+    "lat": 19.03681,
+    "lon": 73.01582
+  },
+  {
+    "id": "navsari_gu_138",
+    "city": "Navsari",
+    "state": "Gujarat",
+    "lat": 20.94237,
+    "lon": 72.92467
+  },
+  {
+    "id": "neendakara_ke_139",
+    "city": "Neendakara",
+    "state": "Kerala",
+    "lat": 8.9385,
+    "lon": 76.5376
+  },
+  {
+    "id": "neil_island_an_140",
+    "city": "Neil Island",
+    "state": "Andaman and Nicobar Islands",
+    "lat": 11.83333,
+    "lon": 93.05
+  },
+  {
+    "id": "nellore_an_141",
+    "city": "Nellore",
+    "state": "Andhra Pradesh",
+    "lat": 14.44992,
+    "lon": 79.98697
+  },
+  {
+    "id": "okha_gu_142",
+    "city": "Okha",
+    "state": "Gujarat",
+    "lat": 22.46756,
+    "lon": 69.07002
+  },
+  {
+    "id": "ongole_an_143",
+    "city": "Ongole",
+    "state": "Andhra Pradesh",
+    "lat": 15.50357,
+    "lon": 80.04454
+  },
+  {
+    "id": "padubidri_ka_144",
+    "city": "Padubidri",
+    "state": "Karnataka",
+    "lat": 13.13838,
+    "lon": 74.77084
+  },
+  {
+    "id": "palghar_ma_145",
+    "city": "Palghar",
+    "state": "Maharashtra",
+    "lat": 19.69693,
+    "lon": 72.76543
+  },
+  {
+    "id": "palolem_go_146",
+    "city": "Palolem",
+    "state": "Goa",
+    "lat": 15.01667,
+    "lon": 74.01667
+  },
+  {
+    "id": "pamban_ta_147",
+    "city": "Pamban",
+    "state": "Tamil Nadu",
+    "lat": 9.27904,
+    "lon": 79.21086
+  },
+  {
+    "id": "panaji_go_148",
+    "city": "Panaji",
+    "state": "Goa",
+    "lat": 15.49574,
+    "lon": 73.82624
+  },
+  {
+    "id": "panvel_ma_149",
+    "city": "Panvel",
+    "state": "Maharashtra",
+    "lat": 18.98878,
+    "lon": 73.11013
+  },
+  {
+    "id": "paradip_od_150",
+    "city": "Paradip",
+    "state": "Odisha",
+    "lat": 20.31641,
+    "lon": 86.6085
+  },
+  {
+    "id": "parangipettai_ta_151",
+    "city": "Parangipettai",
+    "state": "Tamil Nadu",
+    "lat": 11.49117,
+    "lon": 79.76053
+  },
+  {
+    "id": "pazhaverkadu_ta_152",
+    "city": "Pazhaverkadu",
+    "state": "Tamil Nadu",
+    "lat": 13.41612,
+    "lon": 80.31685
+  },
+  {
+    "id": "pernem_go_153",
+    "city": "Pernem",
+    "state": "Goa",
+    "lat": 15.723,
+    "lon": 73.79511
+  },
+  {
+    "id": "pipavav_gu_154",
+    "city": "Pipavav",
+    "state": "Gujarat",
+    "lat": 20.97265,
+    "lon": 71.55822
+  },
+  {
+    "id": "ponnani_ke_155",
+    "city": "Ponnani",
+    "state": "Kerala",
+    "lat": 10.76695,
+    "lon": 75.92523
+  },
+  {
+    "id": "poompuhar_ta_156",
+    "city": "Poompuhar",
+    "state": "Tamil Nadu",
+    "lat": 13.11444,
+    "lon": 80.20861
+  },
+  {
+    "id": "porbandar_gu_157",
+    "city": "Porbandar",
+    "state": "Gujarat",
+    "lat": 21.64219,
+    "lon": 69.60929
+  },
+  {
+    "id": "port_blair_an_158",
+    "city": "Port Blair",
+    "state": "Andaman and Nicobar Islands",
+    "lat": 11.66613,
+    "lon": 92.74635
+  },
+  {
+    "id": "puducherry_pu_159",
+    "city": "Puducherry",
+    "state": "Puducherry",
+    "lat": 11.93381,
+    "lon": 79.82979
+  },
+  {
+    "id": "pulicat_ta_160",
+    "city": "Pulicat",
+    "state": "Tamil Nadu",
+    "lat": 13.41612,
+    "lon": 80.31685
+  },
+  {
+    "id": "puri_od_161",
+    "city": "Puri",
+    "state": "Odisha",
+    "lat": 19.79825,
+    "lon": 85.82494
+  },
+  {
+    "id": "quilandy_ke_162",
+    "city": "Quilandy",
+    "state": "Kerala",
+    "lat": 11.4381,
+    "lon": 75.69306
+  },
+  {
+    "id": "rajapur_ma_163",
+    "city": "Rajapur",
+    "state": "Maharashtra",
+    "lat": 16.65679,
+    "lon": 73.51701
+  },
+  {
+    "id": "rajula_gu_164",
+    "city": "Rajula",
+    "state": "Gujarat",
+    "lat": 21.03854,
+    "lon": 71.44345
+  },
+  {
+    "id": "ramanathapuram_ta_165",
+    "city": "Ramanathapuram",
+    "state": "Tamil Nadu",
+    "lat": 9.37158,
+    "lon": 78.83077
+  },
+  {
+    "id": "ramayapatnam_an_166",
+    "city": "Ramayapatnam",
+    "state": "Andhra Pradesh",
+    "lat": 15.04677,
+    "lon": 80.04431
+  },
+  {
+    "id": "rameswaram_ta_167",
+    "city": "Rameswaram",
+    "state": "Tamil Nadu",
+    "lat": 9.2885,
+    "lon": 79.31271
+  },
+  {
+    "id": "rangat_an_168",
+    "city": "Rangat",
+    "state": "Andaman and Nicobar Islands",
+    "lat": 12.50595,
+    "lon": 92.9155
+  },
+  {
+    "id": "ratnagiri_ma_169",
+    "city": "Ratnagiri",
+    "state": "Maharashtra",
+    "lat": 16.99154,
+    "lon": 73.31022
+  },
+  {
+    "id": "revdanda_ma_170",
+    "city": "Revdanda",
+    "state": "Maharashtra",
+    "lat": 18.55363,
+    "lon": 72.92559
+  },
+  {
+    "id": "rushikulya_od_171",
+    "city": "Rushikulya",
+    "state": "Odisha",
+    "lat": 19.3789,
+    "lon": 85.0758
+  },
+  {
+    "id": "sagar_island_we_172",
+    "city": "Sagar Island",
+    "state": "West Bengal",
+    "lat": 21.74448,
+    "lon": 88.11843
+  },
+  {
+    "id": "satapada_od_173",
+    "city": "Satapada",
+    "state": "Odisha",
+    "lat": 19.6736,
+    "lon": 85.4419
+  },
+  {
+    "id": "shankarpur_we_174",
+    "city": "Shankarpur",
+    "state": "West Bengal",
+    "lat": 21.6385,
+    "lon": 87.5714
+  },
+  {
+    "id": "shrivardhan_ma_175",
+    "city": "Shrivardhan",
+    "state": "Maharashtra",
+    "lat": 18.05318,
+    "lon": 73.0011
+  },
+  {
+    "id": "sikka_gu_176",
+    "city": "Sikka",
+    "state": "Gujarat",
+    "lat": 22.43218,
+    "lon": 69.84158
+  },
+  {
+    "id": "sindhudurg_ma_177",
+    "city": "Sindhudurg",
+    "state": "Maharashtra",
+    "lat": 15.99894,
+    "lon": 73.5347
+  },
+  {
+    "id": "sirkazhi_ta_178",
+    "city": "Sirkazhi",
+    "state": "Tamil Nadu",
+    "lat": 11.23725,
+    "lon": 79.73585
+  },
+  {
+    "id": "somnath_gu_179",
+    "city": "Somnath",
+    "state": "Gujarat",
+    "lat": 22.06655,
+    "lon": 71.36747
+  },
+  {
+    "id": "srikakulam_an_180",
+    "city": "Srikakulam",
+    "state": "Andhra Pradesh",
+    "lat": 18.2989,
+    "lon": 83.89751
+  },
+  {
+    "id": "sullurpeta_an_181",
+    "city": "Sullurpeta",
+    "state": "Andhra Pradesh",
+    "lat": 13.7,
+    "lon": 80.0167
+  },
+  {
+    "id": "surat_gu_182",
+    "city": "Surat",
+    "state": "Gujarat",
+    "lat": 21.19594,
+    "lon": 72.83023
+  },
+  {
+    "id": "surathkal_ka_183",
+    "city": "Surathkal",
+    "state": "Karnataka",
+    "lat": 12.98068,
+    "lon": 74.80312
+  },
+  {
+    "id": "surya_lanka_an_184",
+    "city": "Surya Lanka",
+    "state": "Andhra Pradesh",
+    "lat": 15.8333,
+    "lon": 80.5
+  },
+  {
+    "id": "tajpur_we_185",
+    "city": "Tajpur",
+    "state": "West Bengal",
+    "lat": 24.04434,
+    "lon": 87.58002
+  },
+  {
+    "id": "talasari_od_186",
+    "city": "Talasari",
+    "state": "Odisha",
+    "lat": 21.5889,
+    "lon": 87.4314
+  },
+  {
+    "id": "tarkarli_ma_187",
+    "city": "Tarkarli",
+    "state": "Maharashtra",
+    "lat": 16.0177,
+    "lon": 73.4659
+  },
+  {
+    "id": "thalassery_ke_188",
+    "city": "Thalassery",
+    "state": "Kerala",
+    "lat": 11.74811,
+    "lon": 75.4929
+  },
+  {
+    "id": "thane_ma_189",
+    "city": "Thane",
+    "state": "Maharashtra",
+    "lat": 19.19704,
+    "lon": 72.96355
+  },
+  {
+    "id": "thiruvananthapuram_ke_190",
+    "city": "Thiruvananthapuram",
+    "state": "Kerala",
+    "lat": 8.4855,
+    "lon": 76.94924
+  },
+  {
+    "id": "thiruvottiyur_ta_191",
+    "city": "Thiruvottiyur",
+    "state": "Tamil Nadu",
+    "lat": 13.15823,
+    "lon": 80.30181
+  },
+  {
+    "id": "thoothukudi_ta_192",
+    "city": "Thoothukudi",
+    "state": "Tamil Nadu",
+    "lat": 8.76735,
+    "lon": 78.13425
+  },
+  {
+    "id": "tiruchendur_ta_193",
+    "city": "Tiruchendur",
+    "state": "Tamil Nadu",
+    "lat": 8.49725,
+    "lon": 78.11906
+  },
+  {
+    "id": "tranquebar_ta_194",
+    "city": "Tranquebar",
+    "state": "Tamil Nadu",
+    "lat": 11.02764,
+    "lon": 79.85425
+  },
+  {
+    "id": "udupi_ka_195",
+    "city": "Udupi",
+    "state": "Karnataka",
+    "lat": 13.33467,
+    "lon": 74.74617
+  },
+  {
+    "id": "ullal_ka_196",
+    "city": "Ullal",
+    "state": "Karnataka",
+    "lat": 12.80569,
+    "lon": 74.86058
+  },
+  {
+    "id": "uppada_an_197",
+    "city": "Uppada",
+    "state": "Andhra Pradesh",
+    "lat": 17.08333,
+    "lon": 82.33333
+  },
+  {
+    "id": "uran_ma_198",
+    "city": "Uran",
+    "state": "Maharashtra",
+    "lat": 18.87813,
+    "lon": 72.93924
+  },
+  {
+    "id": "valsad_gu_199",
+    "city": "Valsad",
+    "state": "Gujarat",
+    "lat": 20.61013,
+    "lon": 72.93428
+  },
+  {
+    "id": "varkala_ke_200",
+    "city": "Varkala",
+    "state": "Kerala",
+    "lat": 8.7333,
+    "lon": 76.7167
+  },
+  {
+    "id": "vasai-virar_ma_201",
+    "city": "Vasai-Virar",
+    "state": "Maharashtra",
+    "lat": 19.36071,
+    "lon": 72.79558
+  },
+  {
+    "id": "vasco_da_gama_go_202",
+    "city": "Vasco da Gama",
+    "state": "Goa",
+    "lat": 15.39585,
+    "lon": 73.81568
+  },
+  {
+    "id": "vedaranyam_ta_203",
+    "city": "Vedaranyam",
+    "state": "Tamil Nadu",
+    "lat": 10.3752,
+    "lon": 79.8511
+  },
+  {
+    "id": "velankanni_ta_204",
+    "city": "Velankanni",
+    "state": "Tamil Nadu",
+    "lat": 10.68333,
+    "lon": 79.83333
+  },
+  {
+    "id": "vengurla_ma_205",
+    "city": "Vengurla",
+    "state": "Maharashtra",
+    "lat": 15.86125,
+    "lon": 73.63182
+  },
+  {
+    "id": "veraval_gu_206",
+    "city": "Veraval",
+    "state": "Gujarat",
+    "lat": 20.9077,
+    "lon": 70.36786
+  },
+  {
+    "id": "visakhapatnam_an_207",
+    "city": "Visakhapatnam",
+    "state": "Andhra Pradesh",
+    "lat": 17.68009,
+    "lon": 83.20161
+  },
+  {
+    "id": "vizhinjam_ke_208",
+    "city": "Vizhinjam",
+    "state": "Kerala",
+    "lat": 8.38284,
+    "lon": 76.98893
+  },
+  {
+    "id": "vodarevu_an_209",
+    "city": "Vodarevu",
+    "state": "Andhra Pradesh",
+    "lat": 15.795,
+    "lon": 80.415
+  },
+  {
+    "id": "wandoor_an_210",
+    "city": "Wandoor",
+    "state": "Andaman and Nicobar Islands",
+    "lat": 11.5955,
+    "lon": 92.6081
+  },
+  {
+    "id": "yanam_pu_211",
+    "city": "Yanam",
+    "state": "Puducherry",
+    "lat": 16.7333,
+    "lon": 82.2167
+  }
 ]
