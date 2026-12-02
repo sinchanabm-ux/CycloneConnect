@@ -29,6 +29,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.cycloneconnect.AppRoutes
 import com.example.cycloneconnect.ui.theme.emergencyRed
 import com.example.cycloneconnect.ui.theme.onEmergencyRed
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import java.util.Locale
+import kotlin.math.roundToInt
+import com.example.cycloneconnect.*   // or import each: CoastalCities, LOCATION_PERMISSIONS, getCurrentFix, hasLocationPermission
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,6 +53,39 @@ fun HomeScreen(
 
     // Allows us to open and close the drawer using coroutines.
     val scope = rememberCoroutineScope()
+
+
+
+    val context = LocalContext.current
+    var locationState by remember { mutableStateOf<LocationUiState>(LocationUiState.Loading) }
+
+    suspend fun refreshLocation() {
+        locationState = LocationUiState.Loading
+        val fix = getCurrentFix(context)
+        locationState = if (fix == null) {
+            LocationUiState.Unavailable
+        } else {
+            val nearest = CoastalCities.nearest(CoastalCities.load(context), fix.lat, fix.lon)
+            LocationUiState.Found(
+                placeName = getPlaceName(context, fix.lat, fix.lon),
+                coords = String.format(Locale.US, "%.4f, %.4f", fix.lat, fix.lon),
+                coastLabel = nearest?.first?.label,
+                distanceKm = nearest?.second
+            )
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        if (result.values.any { it }) scope.launch { refreshLocation() }
+        else locationState = LocationUiState.Denied
+    }
+
+    LaunchedEffect(Unit) {
+        if (hasLocationPermission(context)) refreshLocation()
+        else permissionLauncher.launch(LOCATION_PERMISSIONS)
+    }
 
     // Main navigation drawer containing the app menu.
     ModalNavigationDrawer(
@@ -241,7 +280,11 @@ fun HomeScreen(
 
                     // LOCATION
                     item {
-                        LocationSection()
+                        LocationSection(
+                            state = locationState,
+                            onRequestPermission = { permissionLauncher.launch(LOCATION_PERMISSIONS) },
+                            onRetry = { scope.launch { refreshLocation() } }
+                        )
                     }
 
                     // CURRENT AND PREDICTED CYCLONE CONDITIONS
@@ -314,6 +357,24 @@ fun HomeScreen(
     }
 }
 
+  // <- end of HomeScreen
+
+sealed interface LocationUiState {
+    data object Loading : LocationUiState
+    data object Denied : LocationUiState
+    data object Unavailable : LocationUiState
+    data class Found(
+        val placeName: String?,
+        val coords: String,
+        val coastLabel: String?,
+        val distanceKm: Float?
+    ) : LocationUiState
+}
+
+// --------------------------------------------------
+// LOCATION SECTION
+
+
 
 // --------------------------------------------------
 // LOCATION SECTION
@@ -322,29 +383,57 @@ fun HomeScreen(
 // --------------------------------------------------
 
 @Composable
-fun LocationSection() {
+fun LocationSection(
+    state: LocationUiState,
+    onRequestPermission: () -> Unit,
+    onRetry: () -> Unit
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(
-            imageVector = Icons.Default.LocationOn,
-            contentDescription = "Location",
-            tint = MaterialTheme.colorScheme.primary
-        )
+        Icon(Icons.Default.LocationOn, "Location", tint = MaterialTheme.colorScheme.primary)
 
         Column {
             Text(
-                text = "YOUR LOCATION",
+                "YOUR LOCATION",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            when (state) {
+                LocationUiState.Loading ->
+                    Text("Detecting location…", style = MaterialTheme.typography.titleMedium)
 
-            Text(
-                text = "Location not detected",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+                is LocationUiState.Found -> {
+                    Text(
+                        state.placeName ?: state.coords,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(state.coords, style = MaterialTheme.typography.bodySmall)
+                    if (state.coastLabel != null && state.distanceKm != null) {
+                        Text(
+                            "Nearest coast: ${state.coastLabel} · ${state.distanceKm.roundToInt()} km",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                LocationUiState.Denied -> {
+                    Text("Location permission needed", style = MaterialTheme.typography.titleMedium)
+                    TextButton(onClick = onRequestPermission, contentPadding = PaddingValues(0.dp)) {
+                        Text("Allow location")
+                    }
+                }
+
+                LocationUiState.Unavailable -> {
+                    Text("Location not detected", style = MaterialTheme.typography.titleMedium)
+                    TextButton(onClick = onRetry, contentPadding = PaddingValues(0.dp)) {
+                        Text("Try again")
+                    }
+                }
+            }
         }
     }
 }

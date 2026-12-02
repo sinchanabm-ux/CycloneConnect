@@ -5,7 +5,12 @@ import org.json.JSONArray
 import java.util.Locale
 
 // One searchable coastal place.
-data class CoastalCity(val name: String, val state: String) {
+data class CoastalCity(
+    val name: String,
+    val state: String,
+    val lat: Double = 0.0,
+    val lon: Double = 0.0
+) {
     val label: String get() = "$name, $state"
 }
 
@@ -28,7 +33,12 @@ object CoastalCities {
         val array = JSONArray(text)
         return List(array.length()) { i ->
             val item = array.getJSONObject(i)
-            CoastalCity(item.getString("city"), item.getString("state"))
+            CoastalCity(
+                item.getString("city"),
+                item.getString("state"),
+                item.optDouble("lat", 0.0),
+                item.optDouble("lon", 0.0)
+            )
         }
     }
 
@@ -55,5 +65,16 @@ object CoastalCities {
         return all.firstOrNull {
             it.name.equals(t, ignoreCase = true) || it.label.equals(t, ignoreCase = true)
         }
+    }
+
+    fun nearest(all: List<CoastalCity>, lat: Double, lon: Double): Pair<CoastalCity, Float>? {
+        val out = FloatArray(1)
+        return all
+            .filter { it.lat != 0.0 || it.lon != 0.0 }
+            .map { city ->
+                android.location.Location.distanceBetween(lat, lon, city.lat, city.lon, out)
+                city to out[0] / 1000f   // metres -> km
+            }
+            .minByOrNull { it.second }
     }
 }
