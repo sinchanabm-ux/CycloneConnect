@@ -1,5 +1,6 @@
-package com.example.cycloneconnect.ui.screens
+package com.example.cycloneconnect.ui.screens.auth
 
+import android.util.Patterns
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -353,7 +354,7 @@ fun RegisterScreen(
                                 "Please enter your name"
 
                             email.isBlank() ||
-                                    !android.util.Patterns.EMAIL_ADDRESS
+                                    !Patterns.EMAIL_ADDRESS
                                         .matcher(email.trim()).matches() ->
                                 "Enter a valid email address"
 

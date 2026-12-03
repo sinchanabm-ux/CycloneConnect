@@ -22,7 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.cycloneconnect.AppRoutes
+import com.example.cycloneconnect.navigation.AppRoutes
 import com.example.cycloneconnect.ui.theme.emergencyRed
 
 @Composable
