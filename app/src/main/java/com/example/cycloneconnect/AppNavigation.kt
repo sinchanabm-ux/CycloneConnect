@@ -26,6 +26,7 @@ import androidx.credentials.ClearCredentialStateRequest
 import com.example.cycloneconnect.ui.screens.AboutScreen
 import com.example.cycloneconnect.ui.screens.HelpSupportScreen
 import com.example.cycloneconnect.ui.screens.RegionalNewsScreen
+import com.example.cycloneconnect.ui.screens.EmergencyHelpScreen
 
 // Stores the names of all app destinations.
 object AppRoutes {
@@ -110,9 +111,14 @@ fun AppNavigation(
         }
 
         composable(AppRoutes.SOS) {
-            ComingSoonScreen("Emergency SOS") {
-                navController.popBackStack()
-            }
+            EmergencyHelpScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onNavigate = { route ->
+                    navController.navigate(route)
+                }
+            )
         }
 
         // Search screen

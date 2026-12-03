@@ -34,7 +34,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import java.util.Locale
 import kotlin.math.roundToInt
-import com.example.cycloneconnect.*   // or import each: CoastalCities, LOCATION_PERMISSIONS, getCurrentFix, hasLocationPermission
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import com.example.cycloneconnect.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,14 +58,26 @@ fun HomeScreen(
     // Allows us to open and close the drawer using coroutines.
     val scope = rememberCoroutineScope()
 
-
-
     val context = LocalContext.current
+
+    val windViewModel: WindViewModel = viewModel()
+
+    val windData by windViewModel.windData.collectAsState()
+    val isWindLoading by windViewModel.isLoading.collectAsState()
+    val windError by windViewModel.error.collectAsState()
+    val localWindIntensity by windViewModel.localWindIntensity.collectAsState()
+
     var locationState by remember { mutableStateOf<LocationUiState>(LocationUiState.Loading) }
 
     suspend fun refreshLocation() {
         locationState = LocationUiState.Loading
         val fix = getCurrentFix(context)
+
+        if (fix != null) {
+            // Fetch live wind conditions for the user's GPS coordinates.
+            windViewModel.fetchWind(fix.lat, fix.lon)
+        }
+
         locationState = if (fix == null) {
             LocationUiState.Unavailable
         } else {
@@ -258,7 +274,6 @@ fun HomeScreen(
                     .padding(innerPadding)
             ) {
 
-                // Only the content below the SOS button scrolls.
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(
@@ -287,41 +302,21 @@ fun HomeScreen(
                         )
                     }
 
-                    // CURRENT AND PREDICTED CYCLONE CONDITIONS
+                    // WEATHER AND CYCLONE CONDITIONS
                     item {
-                        CycloneForecastCard()
+                        CycloneForecastCard(
+                            windData = windData,
+                            isLoading = isWindLoading,
+                            error = windError,
+                            localWindIntensity = localWindIntensity
+                        )
                     }
-
                     // SEARCH OTHER LOCATIONS
                     item {
                         CoastalCitySearch(
                             onCitySelected = { city: CoastalCity ->
-                                onNavigate(AppRoutes.searchRoute(city.name))
+                                windViewModel.fetchWind(city.lat, city.lon)
                             }
-                        )
-                    }
-
-                    // EMERGENCY RESOURCES
-                    item {
-                        SectionHeading("Emergency Assistance")
-                    }
-
-
-                    item {
-                        NewsCard(
-                            title = "Emergency Information",
-                            description = "Safety instructions and preparedness",
-                            icon = Icons.AutoMirrored.Filled.MenuBook,
-                            onClick = { onNavigate(AppRoutes.EMERGENCY) }
-                        )
-                    }
-
-                    item {
-                        NewsCard(
-                            title = "Family & Friends",
-                            description = "Your important contacts",
-                            icon = Icons.Default.People,
-                            onClick = { onNavigate(AppRoutes.FAMILY) }
                         )
                     }
 
@@ -438,15 +433,20 @@ fun LocationSection(
     }
 }
 
-
 // --------------------------------------------------
 // CYCLONE FORECAST CARD
 // Displays sample current and predicted conditions.
 // --------------------------------------------------
 
-@Composable
-fun CycloneForecastCard() {
 
+
+@Composable
+fun CycloneForecastCard(
+    windData: WindResponse?,
+    isLoading: Boolean,
+    error: String?,
+    localWindIntensity: String
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -455,130 +455,158 @@ fun CycloneForecastCard() {
         )
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
+            // CARD HEADER
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Local Cyclone Updates",
-                    style = MaterialTheme.typography.titleLarge,
+                    text = "Weather & Cyclone",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
 
                 Icon(
                     imageVector = Icons.Default.Cloud,
-                    contentDescription = "Weather"
+                    contentDescription = "Weather",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(23.dp)
                 )
             }
 
-            // Current conditions.
             Text(
                 text = "CURRENT CONDITIONS",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Text(
-                text = "Cyclonic Storm",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
 
+            // WIND SPEED AND DIRECTION SIDE BY SIDE
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 ForecastMetric(
                     title = "Wind speed",
-                    value = "75 km/h",
+                    value = when {
+                        isLoading -> "Loading..."
+                        windData != null -> {
+                            val speedKmh = windData.current.windSpeed
+                            val speedKnots = speedKmh / 1.852
+
+                            String.format(
+                                Locale.US,
+                                "%.1f km/h\n%.1f knots",
+                                speedKmh,
+                                speedKnots
+                            )
+                        }
+                        else -> "--"
+                    },
                     modifier = Modifier.weight(1f)
                 )
+
 
                 ForecastMetric(
-                    title = "Intensity",
-                    value = "CS",
+                    title = "Wind direction",
+                    value = when {
+                        isLoading -> "Loading..."
+                        windData != null -> {
+                            val degrees = windData.current.windDirection.roundToInt()
+                            "$degrees° · ${getCompassDirection(degrees)}"
+                        }
+                        else -> "--"
+                    },
                     modifier = Modifier.weight(1f)
                 )
+
             }
 
-            HorizontalDivider()
-
-            // Predicted conditions.
-            Text(
-                text = "PREDICTED CONDITIONS",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
+            // FULL-WIDTH INTENSITY BOX WITH GUIDE
+            IntensitySection(
+                intensity = localWindIntensity
             )
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                ForecastMetric(
-                    title = "Predicted wind",
-                    value = "85 km/h",
-                    modifier = Modifier.weight(1f)
-                )
-
-                ForecastMetric(
-                    title = "Predicted intensity",
-                    value = "SCS",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            // Placeholder for the future interactive cyclone map.
+            // MAP PLACEHOLDER
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(130.dp)
                     .background(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
                         shape = RoundedCornerShape(12.dp)
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Map,
-                        contentDescription = "Storm map",
-                        modifier = Modifier.size(36.dp),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        contentDescription = "Map placeholder",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(28.dp)
                     )
 
                     Text(
-                        text = "Cyclone tracking map",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                        text = "Cyclone Map",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Text(
-                        text = "Map integration coming later",
+                        text = "Map integration coming soon",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
+
+
+            // DATA SOURCE
+
             Text(
-                text = "Illustrative sample data – not an official warning.",
+                text = buildString {
+                    append("Wind data: Open-Meteo · Measured at 10 m")
+
+                    if (windData != null) {
+                        append("\nWeather time: ")
+                        append(formatWeatherTime(windData.current.time))
+                    }
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+
+            if (error != null) {
+                Text(
+                    text = "Unable to retrieve wind data.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
         }
     }
 }
+
+
 
 
 // --------------------------------------------------
 // REUSABLE FORECAST METRIC
 // Used for wind speed and intensity values.
 // --------------------------------------------------
+
+
 
 @Composable
 fun ForecastMetric(
@@ -588,27 +616,45 @@ fun ForecastMetric(
 ) {
     Column(
         modifier = modifier
+            .height(100.dp)
             .background(
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 shape = RoundedCornerShape(12.dp)
             )
-            .padding(12.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal
+            ),
             color = MaterialTheme.colorScheme.onSecondaryContainer
         )
 
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            ),
             color = MaterialTheme.colorScheme.onSecondaryContainer
         )
     }
 }
 
+fun getCompassDirection(degrees: Int): String {
+    val directions = listOf(
+        "N", "NE", "E", "SE",
+        "S", "SW", "W", "NW"
+    )
+
+    val normalizedDegrees = ((degrees % 360) + 360) % 360
+    val index = ((normalizedDegrees + 22.5) / 45).toInt() % 8
+
+    return directions[index]
+}
 
 // --------------------------------------------------
 // SECTION HEADING
@@ -803,3 +849,166 @@ fun DrawerItem(
         )
     )
 }
+
+
+
+@Composable
+fun IntensitySection(intensity: String) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (expanded) Modifier
+                else Modifier.height(84.dp)
+            )
+            .background(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = RoundedCornerShape(12.dp)
+            )
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .animateContentSize()
+    ) {
+        Text(
+            text = "Intensity",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = intensity,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+
+            TextButton(
+                onClick = { expanded = !expanded },
+                contentPadding = PaddingValues(
+                    horizontal = 8.dp,
+                    vertical = 0.dp
+                )
+            ) {
+                Text(
+                    text = if (expanded) "Hide ↑" else "Guide ↓",
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        }
+
+        AnimatedVisibility(visible = expanded) {
+            IntensityGuideTable()
+        }
+    }
+}
+
+
+
+
+@Composable
+fun IntensityGuideTable() {
+
+    val intensityRows = listOf(
+        Triple("< 17 kt", "< 31.5 km/h", "Below Depression threshold"),
+        Triple("17–27 kt", "31.5–50.0 km/h", "Depression (D)"),
+        Triple("28–33 kt", "51.9–61.1 km/h", "Deep Depression (DD)"),
+        Triple("34–47 kt", "63.0–87.0 km/h", "Cyclonic Storm (CS)"),
+        Triple("48–63 kt", "88.9–116.7 km/h", "Severe Cyclonic Storm (SCS)"),
+        Triple("64–89 kt", "118.5–164.8 km/h", "Very Severe Cyclonic Storm (VSCS)"),
+        Triple("90–119 kt", "166.7–220.4 km/h", "Extremely Severe Cyclonic Storm (ESCS)"),
+        Triple("≥ 120 kt", "≥ 222.2 km/h", "Super Cyclonic Storm (SuCS)")
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+
+        Text(
+            text = "Wind speed reference",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSecondaryContainer
+        )
+
+        intensityRows.forEachIndexed { index, row ->
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = row.first,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+
+                    Text(
+                        text = row.second,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+
+                Text(
+                    text = row.third,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
+
+            if (index != intensityRows.lastIndex) {
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(
+                        alpha = 0.6f
+                    )
+                )
+            }
+        }
+
+        Text(
+            text = "Reference: IMD intensity categories. km/h values are approximate conversions from knots.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+fun formatWeatherTime(time: String): String {
+    val timePart = time.substringAfter("T", time)
+
+    val parts = timePart.split(":")
+    if (parts.size < 2) return timePart
+
+    val hour = parts[0].toIntOrNull() ?: return timePart
+    val minute = parts[1]
+
+    val period = if (hour >= 12) "PM" else "AM"
+    val displayHour = when (hour % 12) {
+        0 -> 12
+        else -> hour % 12
+    }
+
+    return "$displayHour:$minute $period"
+}
+
+
