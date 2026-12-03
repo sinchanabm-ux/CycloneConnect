@@ -24,6 +24,7 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.CredentialManager
 import androidx.credentials.ClearCredentialStateRequest
 import com.example.cycloneconnect.ui.screens.AboutScreen
+import com.example.cycloneconnect.ui.screens.HelpSupportScreen
 
 // Stores the names of all app destinations.
 object AppRoutes {
@@ -160,9 +161,11 @@ fun AppNavigation(
         }
 
         composable(AppRoutes.HELP) {
-            ComingSoonScreen("Help & Support") {
-                navController.popBackStack()
-            }
+            HelpSupportScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
         }
 
         composable(AppRoutes.SETTINGS) {
@@ -173,6 +176,14 @@ fun AppNavigation(
 
         composable(AppRoutes.ABOUT) {
             AboutScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable("help_support") {
+            HelpSupportScreen(
                 onBackClick = {
                     navController.popBackStack()
                 }
@@ -324,7 +335,7 @@ fun AppNavigation(
                             }
 
                         } catch (_: GetCredentialCancellationException) {
-                            // User cancelled Google Sign-In.
+                            // User canceled Google Sign-In.
 
                         } catch (exception: Exception) {
                             onResult(
