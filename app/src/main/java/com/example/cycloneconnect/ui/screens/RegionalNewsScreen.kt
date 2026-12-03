@@ -31,6 +31,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 import androidx.compose.runtime.LaunchedEffect
+import androidx.core.net.toUri
 
 private data class NewsRegion(
     val name: String,
@@ -264,7 +265,7 @@ fun RegionalNewsScreen(
                                     try {
                                         val intent = Intent(
                                             Intent.ACTION_VIEW,
-                                            Uri.parse(article.link)
+                                            article.link.toUri()
                                         )
                                         context.startActivity(intent)
                                     } catch (_: Exception) {
