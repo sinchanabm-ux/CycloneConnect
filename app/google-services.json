@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "493798998839",
+    "project_id": "cycloneconnect-10b07",
+    "storage_bucket": "cycloneconnect-10b07.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:493798998839:android:c23653c8fc982d9a86d0b2",
+        "android_client_info": {
+          "package_name": "com.example.cycloneconnect"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "493798998839-74ugtfe12h2266ngug5lol2de1qnkl1i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.cycloneconnect",
+            "certificate_hash": "5de31b72f2c4f6149dfdde6a7d1184ebb5af4e95"
+          }
+        },
+        {
+          "client_id": "493798998839-8u1609kb2pc9ern35rhb8qe1gp3o53bh.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB6ZilxaQkPj5g8g3UqqrwhIK6chwcE2OY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "493798998839-8u1609kb2pc9ern35rhb8qe1gp3o53bh.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
