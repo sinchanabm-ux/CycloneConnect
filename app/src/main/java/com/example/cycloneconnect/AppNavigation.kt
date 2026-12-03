@@ -25,6 +25,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.ClearCredentialStateRequest
 import com.example.cycloneconnect.ui.screens.AboutScreen
 import com.example.cycloneconnect.ui.screens.HelpSupportScreen
+import com.example.cycloneconnect.ui.screens.RegionalNewsScreen
 
 // Stores the names of all app destinations.
 object AppRoutes {
@@ -136,9 +137,11 @@ fun AppNavigation(
         }
 
         composable(AppRoutes.REGIONAL_NEWS) {
-            ComingSoonScreen("Regional News") {
-                navController.popBackStack()
-            }
+            RegionalNewsScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
         }
 
         // Other app screens
