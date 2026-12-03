@@ -1,13 +1,16 @@
-package com.example.cycloneconnect
+package com.example.cycloneconnect.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.launch
+import com.example.cycloneconnect.cyclone.intensityCategory
+import com.example.cycloneconnect.data.weather.WeatherRepository
+import com.example.cycloneconnect.data.weather.WindResponse
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.launch
 
 class WindViewModel : ViewModel() {
 

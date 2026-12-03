@@ -1,4 +1,4 @@
-package com.example.cycloneconnect
+package com.example.cycloneconnect.cyclone
 
 // The models predict wind speed (knots) only.
 // The intensity label is derived from that wind speed using the IMD table.

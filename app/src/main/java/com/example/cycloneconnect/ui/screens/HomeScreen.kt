@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Help
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,9 +23,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import com.example.cycloneconnect.CoastalCity
+import com.example.cycloneconnect.data.location.CoastalCity
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.example.cycloneconnect.AppRoutes
+import com.example.cycloneconnect.navigation.AppRoutes
 import com.example.cycloneconnect.ui.theme.emergencyRed
 import com.example.cycloneconnect.ui.theme.onEmergencyRed
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -38,7 +37,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import com.example.cycloneconnect.*
+import com.example.cycloneconnect.data.location.CoastalCities
+import com.example.cycloneconnect.data.location.LOCATION_PERMISSIONS
+import com.example.cycloneconnect.data.location.getCurrentFix
+import com.example.cycloneconnect.data.location.getPlaceName
+import com.example.cycloneconnect.data.location.hasLocationPermission
+import com.example.cycloneconnect.data.weather.WindResponse
+import com.example.cycloneconnect.ui.components.CoastalCitySearch
+import com.example.cycloneconnect.viewmodel.WindViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

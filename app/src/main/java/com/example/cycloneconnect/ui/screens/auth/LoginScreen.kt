@@ -1,5 +1,6 @@
-package com.example.cycloneconnect.ui.screens
+package com.example.cycloneconnect.ui.screens.auth
 
+import android.util.Patterns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,6 +17,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.res.painterResource
 import com.example.cycloneconnect.R
 import androidx.compose.material.icons.Icons
@@ -137,7 +139,7 @@ fun LoginScreen(
                 },
                 label = { Text("Email Address") },
                 placeholder = { Text("Enter your email") },
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Email,
                     imeAction = ImeAction.Next
                 ),
@@ -171,7 +173,7 @@ fun LoginScreen(
                         Text(if (passwordVisible) "Hide" else "Show")
                     }
                 },
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done
                 ),
@@ -199,7 +201,7 @@ fun LoginScreen(
                         email.isBlank() ->
                             "Please enter your email"
 
-                        !android.util.Patterns.EMAIL_ADDRESS
+                        !Patterns.EMAIL_ADDRESS
                             .matcher(email.trim()).matches() ->
                             "Please enter a valid email address"
 

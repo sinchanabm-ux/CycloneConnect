@@ -1,5 +1,6 @@
-package com.example.cycloneconnect
+package com.example.cycloneconnect.navigation
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -7,9 +8,9 @@ import androidx.navigation.compose.rememberNavController
 import com.example.cycloneconnect.ui.screens.HomeScreen
 import com.example.cycloneconnect.ui.screens.ComingSoonScreen
 import com.example.cycloneconnect.ui.screens.ProfileScreen
-import com.example.cycloneconnect.ui.screens.LoginScreen
-import com.example.cycloneconnect.ui.screens.RegisterScreen
-import com.example.cycloneconnect.data.AuthManager
+import com.example.cycloneconnect.ui.screens.auth.LoginScreen
+import com.example.cycloneconnect.ui.screens.auth.RegisterScreen
+import com.example.cycloneconnect.auth.AuthManager
 import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -19,13 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import com.example.cycloneconnect.data.GoogleAuthManager
+import com.example.cycloneconnect.auth.GoogleAuthManager
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.CredentialManager
 import androidx.credentials.ClearCredentialStateRequest
 import com.example.cycloneconnect.ui.screens.AboutScreen
 import com.example.cycloneconnect.ui.screens.HelpSupportScreen
-import com.example.cycloneconnect.ui.screens.RegionalNewsScreen
+import com.example.cycloneconnect.ui.screens.news.RegionalNewsScreen
 import com.example.cycloneconnect.ui.screens.EmergencyHelpScreen
 
 // Stores the names of all app destinations.
@@ -34,7 +35,7 @@ object AppRoutes {
     const val EMERGENCY = "emergency"
     const val FAMILY = "family"
     const val SEARCH = "search/{city}"
-    fun searchRoute(city: String) = "search/${android.net.Uri.encode(city)}"
+    fun searchRoute(city: String) = "search/${Uri.encode(city)}"
     const val NOTIFICATIONS = "notifications"
     const val VOLUNTEER = "volunteer"
     const val DONATE = "donate"
