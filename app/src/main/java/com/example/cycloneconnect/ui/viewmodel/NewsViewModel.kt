@@ -1,4 +1,3 @@
-
 package com.example.cycloneconnect.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -10,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 
 data class NewsUiState(
     val articles: List<CycloneArticle> = emptyList(),
@@ -24,13 +24,14 @@ class NewsViewModel(
     private val _uiState = MutableStateFlow(NewsUiState())
     val uiState: StateFlow<NewsUiState> = _uiState.asStateFlow()
 
-    init {
-        fetchNews()
-    }
+
+    private var fetchJob: Job? = null
 
     fun fetchNews(query: String = "cyclone India") {
 
-        viewModelScope.launch {
+        fetchJob?.cancel()
+
+        fetchJob = viewModelScope.launch {
 
             _uiState.value = _uiState.value.copy(
                 isLoading = true,
@@ -47,6 +48,7 @@ class NewsViewModel(
                     )
                 },
                 onFailure = { exception ->
+
                     if (exception is CancellationException) {
                         throw exception
                     }

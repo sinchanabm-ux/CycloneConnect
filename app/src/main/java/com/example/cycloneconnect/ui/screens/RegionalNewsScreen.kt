@@ -28,25 +28,53 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.mutableIntStateOf
 import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import androidx.compose.runtime.LaunchedEffect
 
 private data class NewsRegion(
     val name: String,
     val query: String
 )
 
+
+
 private val newsRegions = listOf(
-    NewsRegion("All India", "cyclone India"),
-    NewsRegion("Bay of Bengal", "cyclone Bay of Bengal"),
-    NewsRegion("Arabian Sea", "cyclone Arabian Sea"),
-    NewsRegion("Odisha", "cyclone Odisha"),
-    NewsRegion("Andhra Pradesh", "cyclone Andhra Pradesh"),
-    NewsRegion("Tamil Nadu", "cyclone Tamil Nadu"),
-    NewsRegion("West Bengal", "cyclone West Bengal"),
-    NewsRegion("Gujarat", "cyclone Gujarat")
+    NewsRegion(
+        "All India",
+        "(cyclone OR cyclonic storm OR tropical cyclone OR cyclone warning OR cyclone alert) India"
+    ),
+    NewsRegion(
+        "Bay of Bengal",
+        "(cyclone OR cyclonic storm OR tropical cyclone OR cyclone warning OR cyclone alert) \"Bay of Bengal\""
+    ),
+    NewsRegion(
+        "Arabian Sea",
+        "(cyclone OR cyclonic storm OR tropical cyclone OR cyclone warning OR cyclone alert) \"Arabian Sea\""
+    ),
+    NewsRegion(
+        "Odisha",
+        "(cyclone OR cyclonic storm OR tropical cyclone OR cyclone warning OR cyclone alert) Odisha"
+    ),
+    NewsRegion(
+        "Andhra Pradesh",
+        "(cyclone OR cyclonic storm OR tropical cyclone OR cyclone warning OR cyclone alert) \"Andhra Pradesh\""
+    ),
+    NewsRegion(
+        "Tamil Nadu",
+        "(cyclone OR cyclonic storm OR tropical cyclone OR cyclone warning OR cyclone alert) \"Tamil Nadu\""
+    ),
+    NewsRegion(
+        "West Bengal",
+        "(cyclone OR cyclonic storm OR tropical cyclone OR cyclone warning OR cyclone alert) \"West Bengal\""
+    ),
+    NewsRegion(
+        "Gujarat",
+        "(cyclone OR cyclonic storm OR tropical cyclone OR cyclone warning OR cyclone alert) Gujarat"
+    )
 )
+
+
 
 
 private fun formatNewsDate(pubDate: String): String {
@@ -87,6 +115,10 @@ fun RegionalNewsScreen(
     }
 
     val selectedRegion = newsRegions[selectedRegionIndex]
+
+    LaunchedEffect(Unit) {
+        newsViewModel.fetchNews(selectedRegion.query)
+    }
 
     Column(
         modifier = Modifier
