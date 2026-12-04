@@ -23,6 +23,7 @@ private data class HelpTopic(
     val answer: String
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HelpSupportScreen(
     onBackClick: () -> Unit
@@ -93,27 +94,23 @@ fun HelpSupportScreen(
                 .navigationBarsPadding()
         ) {
 
-            // Fixed top app bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Go back"
+// Fixed top app bar - consistent with Home and Settings
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "Help & Support",
+                        fontWeight = FontWeight.Bold
                     )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Go back"
+                        )
+                    }
                 }
-
-                Text(
-                    text = "Help & Support",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            )
 
             // Scrollable content
             Column(
