@@ -1,0 +1,3 @@
+Location data in indian_cities.json is derived from GeoNames (https://www.geonames.org/).
+GeoNames data is licensed under Creative Commons Attribution 4.0 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/.
+Filter used: feature class P; PPL with population > 500, plus PPLC/PPLA/PPLA2/PPLA3/PPLA4/PPLA5.

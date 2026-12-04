@@ -23,7 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import com.example.cycloneconnect.data.location.CoastalCity
+import com.example.cycloneconnect.data.location.CoastalCities
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.cycloneconnect.navigation.AppRoutes
 import com.example.cycloneconnect.ui.theme.emergencyRed
@@ -37,14 +37,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import com.example.cycloneconnect.data.location.CoastalCities
 import com.example.cycloneconnect.data.location.LOCATION_PERMISSIONS
 import com.example.cycloneconnect.data.location.getCurrentFix
 import com.example.cycloneconnect.data.location.getPlaceName
 import com.example.cycloneconnect.data.location.hasLocationPermission
 import com.example.cycloneconnect.data.weather.WindResponse
-import com.example.cycloneconnect.ui.components.CoastalCitySearch
 import com.example.cycloneconnect.viewmodel.WindViewModel
+import com.example.cycloneconnect.ui.components.LocationSearch
+import com.example.cycloneconnect.ui.components.SearchLocation
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,7 +75,15 @@ fun HomeScreen(
 
     var locationState by remember { mutableStateOf<LocationUiState>(LocationUiState.Loading) }
 
+    var isViewingSearchedLocation by remember {
+        mutableStateOf(false)
+    }
+
     suspend fun refreshLocation() {
+
+        // Returning to the user's GPS location.
+        isViewingSearchedLocation = false
+
         locationState = LocationUiState.Loading
         val fix = getCurrentFix(context)
 
@@ -303,8 +311,22 @@ fun HomeScreen(
                     item {
                         LocationSection(
                             state = locationState,
-                            onRequestPermission = { permissionLauncher.launch(LOCATION_PERMISSIONS) },
-                            onRetry = { scope.launch { refreshLocation() } }
+
+                            onRequestPermission = {
+                                permissionLauncher.launch(LOCATION_PERMISSIONS)
+                            },
+
+                            onRetry = {
+                                scope.launch { refreshLocation() }
+                            },
+
+                            isViewingSearchedLocation = isViewingSearchedLocation,
+
+                            onReturnToMyLocation = {
+                                scope.launch {
+                                    refreshLocation()
+                                }
+                            }
                         )
                     }
 
@@ -319,9 +341,37 @@ fun HomeScreen(
                     }
                     // SEARCH OTHER LOCATIONS
                     item {
-                        CoastalCitySearch(
-                            onCitySelected = { city: CoastalCity ->
-                                windViewModel.fetchWind(city.lat, city.lon)
+                        LocationSearch(
+                            onLocationSelected = { location: SearchLocation ->
+
+                                // Fetch wind data for the selected city.
+                                windViewModel.fetchWind(
+                                    location.latitude,
+                                    location.longitude
+                                )
+
+                                // Find the nearest coast for reference.
+                                val nearest = CoastalCities.nearest(
+                                    CoastalCities.load(context),
+                                    location.latitude,
+                                    location.longitude
+                                )
+
+                                // Update the displayed location.
+                                locationState = LocationUiState.Found(
+                                    placeName = location.name,
+                                    coords = String.format(
+                                        Locale.US,
+                                        "%.4f, %.4f",
+                                        location.latitude,
+                                        location.longitude
+                                    ),
+                                    coastLabel = nearest?.first?.label,
+                                    distanceKm = nearest?.second
+                                )
+
+                                // Mark this as a searched location.
+                                isViewingSearchedLocation = true
                             }
                         )
                     }
@@ -387,7 +437,9 @@ sealed interface LocationUiState {
 fun LocationSection(
     state: LocationUiState,
     onRequestPermission: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    isViewingSearchedLocation: Boolean = false,
+    onReturnToMyLocation: () -> Unit = {}
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -397,7 +449,11 @@ fun LocationSection(
 
         Column {
             Text(
-                "YOUR LOCATION",
+                text = if (isViewingSearchedLocation) {
+                    "VIEWING LOCATION"
+                } else {
+                    "YOUR LOCATION"
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -418,6 +474,23 @@ fun LocationSection(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+
+                    if (isViewingSearchedLocation) {
+                        TextButton(
+                            onClick = onReturnToMyLocation,
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MyLocation,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+
+                            Spacer(modifier = Modifier.width(6.dp))
+
+                            Text("Use my current location")
+                        }
                     }
                 }
 

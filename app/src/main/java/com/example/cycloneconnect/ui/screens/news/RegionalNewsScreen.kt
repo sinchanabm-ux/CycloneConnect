@@ -120,221 +120,229 @@ fun RegionalNewsScreen(
         newsViewModel.fetchNews(selectedRegion.query)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
     ) {
-
-        // Fixed header
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
-            IconButton(onClick = onBackClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Go back"
-                )
-            }
 
-            Text(
-                text = "Regional News",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
-            )
-
-            IconButton(
-                onClick = {
-                    newsViewModel.fetchNews(selectedRegion.query)
-                },
-                enabled = !uiState.isLoading
+            // Fixed header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = "Refresh news"
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Go back"
+                    )
+                }
+
+                Text(
+                    text = "Regional News",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
                 )
-            }
-        }
 
-        // Feed description
-        Text(
-            text = "Latest cyclone-related news and regional updates",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(
-                start = 20.dp,
-                end = 20.dp,
-                bottom = 12.dp
-            )
-        )
-
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            newsRegions.forEachIndexed { index, region ->
-
-                FilterChip(
-                    selected = selectedRegionIndex == index,
+                IconButton(
                     onClick = {
-                        selectedRegionIndex = index
-                        newsViewModel.fetchNews(region.query)
+                        newsViewModel.fetchNews(selectedRegion.query)
                     },
-                    label = {
-                        Text(region.name)
-                    }
-                )
-            }
-        }
-
-        when {
-            uiState.isLoading && uiState.articles.isEmpty() -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                    enabled = !uiState.isLoading
                 ) {
-                    CircularProgressIndicator()
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "Refresh news"
+                    )
                 }
             }
 
-            uiState.error != null && uiState.articles.isEmpty() -> {
-                NewsMessage(
-                    message = "Unable to load news.\n${uiState.error}",
-                    buttonText = "Try Again",
-                    onClick = {
-                        newsViewModel.fetchNews(selectedRegion.query)
-                    }
+            // Feed description
+            Text(
+                text = "Latest cyclone-related news and regional updates",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(
+                    start = 20.dp,
+                    end = 20.dp,
+                    bottom = 12.dp
                 )
+            )
+
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                newsRegions.forEachIndexed { index, region ->
+
+                    FilterChip(
+                        selected = selectedRegionIndex == index,
+                        onClick = {
+                            selectedRegionIndex = index
+                            newsViewModel.fetchNews(region.query)
+                        },
+                        label = {
+                            Text(region.name)
+                        }
+                    )
+                }
             }
 
-            uiState.articles.isEmpty() -> {
-                NewsMessage(
-                    message = "No news articles found at the moment.",
-                    buttonText = "Refresh",
-                    onClick = {
-                        newsViewModel.fetchNews(selectedRegion.query)
+            when {
+                uiState.isLoading && uiState.articles.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
                     }
-                )
-            }
+                }
 
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        horizontal = 16.dp,
-                        vertical = 8.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-
-                    if (uiState.isLoading) {
-                        item {
-                            LinearProgressIndicator(
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                uiState.error != null && uiState.articles.isEmpty() -> {
+                    NewsMessage(
+                        message = "Unable to load news.\n${uiState.error}",
+                        buttonText = "Try Again",
+                        onClick = {
+                            newsViewModel.fetchNews(selectedRegion.query)
                         }
-                    }
+                    )
+                }
 
-                    if (uiState.error != null) {
-                        item {
-                            Text(
-                                text = "Refresh failed. Showing previously loaded articles.",
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                uiState.articles.isEmpty() -> {
+                    NewsMessage(
+                        message = "No news articles found at the moment.",
+                        buttonText = "Refresh",
+                        onClick = {
+                            newsViewModel.fetchNews(selectedRegion.query)
                         }
-                    }
+                    )
+                }
 
-                    items(uiState.articles) { article ->
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            horizontal = 16.dp,
+                            vertical = 8.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
 
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    try {
-                                        val intent = Intent(
-                                            Intent.ACTION_VIEW,
-                                            article.link.toUri()
-                                        )
-                                        context.startActivity(intent)
-                                    } catch (_: Exception) {
-                                        // No browser available or invalid link.
-                                    }
-                                },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor =
-                                    MaterialTheme.colorScheme.surface
-                            ),
-                            elevation = CardDefaults.cardElevation(
-                                defaultElevation = 1.dp
-                            )
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement =
-                                    Arrangement.spacedBy(8.dp)
-                            ) {
-
-                                Text(
-                                    text = article.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-
-                                Text(
-                                    text = article.source.ifBlank {
-                                        "Google News"
-                                    },
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-
-                                Text(
-                                    text = formatNewsDate(article.pubDate),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-
-                                Text(
-                                    text = "Read original article →",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.secondary
+                        if (uiState.isLoading) {
+                            item {
+                                LinearProgressIndicator(
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
                         }
-                    }
 
-                    item {
-                        Text(
-                            text = "News articles are provided by third-party publishers. " +
-                                    "They are not official cyclone warnings. " +
-                                    "Follow IMD for authoritative alerts.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(
-                                vertical = 12.dp,
-                                horizontal = 4.dp
+                        if (uiState.error != null) {
+                            item {
+                                Text(
+                                    text = "Refresh failed. Showing previously loaded articles.",
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+
+                        items(uiState.articles) { article ->
+
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        try {
+                                            val intent = Intent(
+                                                Intent.ACTION_VIEW,
+                                                article.link.toUri()
+                                            )
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {
+                                            // No browser available or invalid link.
+                                        }
+                                    },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor =
+                                        MaterialTheme.colorScheme.surface
+                                ),
+                                elevation = CardDefaults.cardElevation(
+                                    defaultElevation = 1.dp
+                                )
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement =
+                                        Arrangement.spacedBy(8.dp)
+                                ) {
+
+                                    Text(
+                                        text = article.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+
+                                    Text(
+                                        text = article.source.ifBlank {
+                                            "Google News"
+                                        },
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+
+                                    Text(
+                                        text = formatNewsDate(article.pubDate),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+
+                                    Text(
+                                        text = "Read original article →",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+
+                        item {
+                            Text(
+                                text = "News articles are provided by third-party publishers. " +
+                                        "They are not official cyclone warnings. " +
+                                        "Follow IMD for authoritative alerts.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(
+                                    vertical = 12.dp,
+                                    horizontal = 4.dp
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }
         }
     }
-}
+} // End of Surface
 
+
+// Separate reusable composable
 @Composable
 private fun NewsMessage(
     message: String,

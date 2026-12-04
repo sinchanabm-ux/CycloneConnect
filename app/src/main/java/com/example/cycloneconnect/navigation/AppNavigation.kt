@@ -7,7 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.cycloneconnect.ui.screens.HomeScreen
 import com.example.cycloneconnect.ui.screens.ComingSoonScreen
-import com.example.cycloneconnect.ui.screens.ProfileScreen
+import com.example.cycloneconnect.ui.screens.sidemenu.ProfileScreen
 import com.example.cycloneconnect.ui.screens.auth.LoginScreen
 import com.example.cycloneconnect.ui.screens.auth.RegisterScreen
 import com.example.cycloneconnect.auth.AuthManager
@@ -24,8 +24,8 @@ import com.example.cycloneconnect.auth.GoogleAuthManager
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.CredentialManager
 import androidx.credentials.ClearCredentialStateRequest
-import com.example.cycloneconnect.ui.screens.AboutScreen
-import com.example.cycloneconnect.ui.screens.HelpSupportScreen
+import com.example.cycloneconnect.ui.screens.sidemenu.AboutScreen
+import com.example.cycloneconnect.ui.screens.sidemenu.HelpSupportScreen
 import com.example.cycloneconnect.ui.screens.news.RegionalNewsScreen
 import com.example.cycloneconnect.ui.screens.EmergencyHelpScreen
 
