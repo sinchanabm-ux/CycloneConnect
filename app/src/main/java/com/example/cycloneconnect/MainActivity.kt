@@ -14,6 +14,12 @@ import com.example.cycloneconnect.ui.theme.darkBackground
 import com.example.cycloneconnect.ui.theme.deepSpaceBlue
 import com.example.cycloneconnect.ui.theme.lightSurface
 import com.example.cycloneconnect.ui.theme.lightBackground
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.example.cycloneconnect.data.preferences.SettingsDataStore
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -22,9 +28,17 @@ class MainActivity : ComponentActivity() {
 
         setContent {
 
-            var isDarkTheme by remember {
-                mutableStateOf(false)
+            val context = LocalContext.current
+
+            val settingsDataStore = remember {
+                SettingsDataStore(context.applicationContext)
             }
+
+            val isDarkTheme by settingsDataStore.darkTheme.collectAsState(
+                initial = false
+            )
+
+            val coroutineScope = rememberCoroutineScope()
 
             // Apply theme to the entire application.
             CycloneConnectTheme(darkTheme = isDarkTheme) {
@@ -73,7 +87,11 @@ class MainActivity : ComponentActivity() {
 
                 AppNavigation(
                     isDarkTheme = isDarkTheme,
-                    onThemeChange = { isDarkTheme = it }
+                    onThemeChange = { enabled ->
+                        coroutineScope.launch {
+                            settingsDataStore.updateDarkTheme(enabled)
+                        }
+                    }
                 )
             }
         }

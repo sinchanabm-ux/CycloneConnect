@@ -28,6 +28,7 @@ import com.example.cycloneconnect.ui.screens.sidemenu.HelpSupportScreen
 import com.example.cycloneconnect.ui.screens.news.RegionalNewsScreen
 import com.example.cycloneconnect.ui.screens.EmergencyHelpScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.SettingsScreen
+import com.example.cycloneconnect.ui.screens.settings.CycloneAlertSettingsScreen
 
 // Stores the names of all app destinations.
 object AppRoutes {
@@ -41,6 +42,7 @@ object AppRoutes {
     const val PRIVACY = "privacy"
     const val HELP = "help"
     const val SETTINGS = "settings"
+    const val SETTINGS_DETAIL = "settings_detail/{settingKey}"
     const val ABOUT = "about"
     const val PROFILE = "profile"
     const val LOGIN = "login"
@@ -181,8 +183,47 @@ fun AppNavigation(
             SettingsScreen(
                 onBackClick = {
                     navController.popBackStack()
+                },
+                onSettingClick = { settingKey ->
+                    navController.navigate(
+                        "settings_detail/$settingKey"
+                    )
                 }
             )
+        }
+
+        composable(AppRoutes.SETTINGS_DETAIL) { backStackEntry ->
+
+            val settingKey = backStackEntry.arguments
+                ?.getString("settingKey")
+
+            val settingTitle = when (settingKey) {
+                "cyclone_alerts" -> "Cyclone Alerts"
+                "location_safety" -> "Location & Safety"
+                "offline_connectivity" -> "Offline & Connectivity"
+                "notifications" -> "Notifications"
+                "language" -> "Language"
+                "accessibility" -> "Accessibility"
+                "permissions" -> "Permissions"
+                "account_security" -> "Account Security"
+                "data_privacy" -> "Data & Privacy"
+                else -> "Settings"
+            }
+
+            if (settingKey == "cyclone_alerts") {
+                CycloneAlertSettingsScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    }
+                )
+            } else {
+                ComingSoonScreen(
+                    title = settingTitle,
+                    onBackClick = {
+                        navController.popBackStack()
+                    }
+                )
+            }
         }
 
         composable(AppRoutes.ABOUT) {
