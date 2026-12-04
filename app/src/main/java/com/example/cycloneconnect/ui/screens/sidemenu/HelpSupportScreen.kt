@@ -1,4 +1,4 @@
-package com.example.cycloneconnect.ui.screens
+package com.example.cycloneconnect.ui.screens.sidemenu
 
 import android.content.Intent
 import androidx.compose.foundation.clickable
