@@ -45,6 +45,7 @@ import com.example.cycloneconnect.data.weather.WindResponse
 import com.example.cycloneconnect.viewmodel.WindViewModel
 import com.example.cycloneconnect.ui.components.LocationSearch
 import com.example.cycloneconnect.ui.components.SearchLocation
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +68,8 @@ fun HomeScreen(
     val context = LocalContext.current
 
     val windViewModel: WindViewModel = viewModel()
+
+    val listState = rememberLazyListState()
 
     val windData by windViewModel.windData.collectAsState()
     val isWindLoading by windViewModel.isLoading.collectAsState()
@@ -289,6 +292,7 @@ fun HomeScreen(
             ) {
 
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(
                         horizontal = 16.dp,
@@ -372,6 +376,10 @@ fun HomeScreen(
 
                                 // Mark this as a searched location.
                                 isViewingSearchedLocation = true
+
+                                scope.launch {
+                                    listState.animateScrollToItem(0)
+                                }
                             }
                         )
                     }
