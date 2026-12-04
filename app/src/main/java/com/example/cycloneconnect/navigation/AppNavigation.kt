@@ -1,6 +1,5 @@
 package com.example.cycloneconnect.navigation
 
-import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -28,6 +27,7 @@ import com.example.cycloneconnect.ui.screens.sidemenu.AboutScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.HelpSupportScreen
 import com.example.cycloneconnect.ui.screens.news.RegionalNewsScreen
 import com.example.cycloneconnect.ui.screens.EmergencyHelpScreen
+import com.example.cycloneconnect.ui.screens.sidemenu.SettingsScreen
 
 // Stores the names of all app destinations.
 object AppRoutes {
@@ -35,7 +35,6 @@ object AppRoutes {
     const val EMERGENCY = "emergency"
     const val FAMILY = "family"
     const val SEARCH = "search/{city}"
-    fun searchRoute(city: String) = "search/${Uri.encode(city)}"
     const val NOTIFICATIONS = "notifications"
     const val VOLUNTEER = "volunteer"
     const val DONATE = "donate"
@@ -179,9 +178,11 @@ fun AppNavigation(
         }
 
         composable(AppRoutes.SETTINGS) {
-            ComingSoonScreen("Settings") {
-                navController.popBackStack()
-            }
+            SettingsScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
         }
 
         composable(AppRoutes.ABOUT) {

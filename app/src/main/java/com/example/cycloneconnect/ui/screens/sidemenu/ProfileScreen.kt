@@ -1,6 +1,5 @@
 package com.example.cycloneconnect.ui.screens.sidemenu
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -16,12 +15,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.example.cycloneconnect.R
+import androidx.compose.ui.text.font.FontWeight
 
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     userName: String?,
@@ -45,34 +43,23 @@ fun ProfileScreen(
                 .statusBarsPadding()
         ) {
 
-        // Fixed top bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBackClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Go back"
-                )
-            }
-
-            Text(
-                text = "My Profile",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(1f)
+            // Fixed top app bar - consistent with Home and other screens
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "My Profile",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Go back"
+                        )
+                    }
+                }
             )
-
-            Image(
-                painter = painterResource(
-                    id = R.drawable.cyclone_connect_logo
-                ),
-                contentDescription = "CycloneConnect Logo",
-                modifier = Modifier.size(40.dp)
-            )
-        }
 
         // Scrollable profile content
         Column(
