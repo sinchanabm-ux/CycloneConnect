@@ -29,6 +29,7 @@ import com.example.cycloneconnect.ui.screens.news.RegionalNewsScreen
 import com.example.cycloneconnect.ui.screens.EmergencyHelpScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.SettingsScreen
 import com.example.cycloneconnect.ui.screens.settings.CycloneAlertSettingsScreen
+import com.example.cycloneconnect.ui.screens.settings.LocationSafetySettingsScreen
 
 // Stores the names of all app destinations.
 object AppRoutes {
@@ -210,19 +211,32 @@ fun AppNavigation(
                 else -> "Settings"
             }
 
-            if (settingKey == "cyclone_alerts") {
-                CycloneAlertSettingsScreen(
-                    onBackClick = {
-                        navController.popBackStack()
-                    }
-                )
-            } else {
-                ComingSoonScreen(
-                    title = settingTitle,
-                    onBackClick = {
-                        navController.popBackStack()
-                    }
-                )
+            when (settingKey) {
+
+                "cyclone_alerts" -> {
+                    CycloneAlertSettingsScreen(
+                        onBackClick = {
+                            navController.popBackStack()
+                        }
+                    )
+                }
+
+                "location_safety" -> {
+                    LocationSafetySettingsScreen(
+                        onBackClick = {
+                            navController.popBackStack()
+                        }
+                    )
+                }
+
+                else -> {
+                    ComingSoonScreen(
+                        title = settingTitle,
+                        onBackClick = {
+                            navController.popBackStack()
+                        }
+                    )
+                }
             }
         }
 
