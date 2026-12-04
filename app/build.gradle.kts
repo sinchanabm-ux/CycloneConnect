@@ -87,6 +87,8 @@ dependencies {
     // ViewModel integration with Compose
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
+    // Jetpack DataStore - Persistent app preferences
+    implementation("androidx.datastore:datastore-preferences:1.1.7")
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
