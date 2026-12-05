@@ -30,6 +30,7 @@ import com.example.cycloneconnect.ui.screens.EmergencyHelpScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.SettingsScreen
 import com.example.cycloneconnect.ui.screens.settings.CycloneAlertSettingsScreen
 import com.example.cycloneconnect.ui.screens.settings.LocationSafetySettingsScreen
+import com.example.cycloneconnect.ui.screens.settings.OfflineConnectivitySettingsScreen
 
 // Stores the names of all app destinations.
 object AppRoutes {
@@ -226,6 +227,12 @@ fun AppNavigation(
                         onBackClick = {
                             navController.popBackStack()
                         }
+                    )
+                }
+
+                "offline_connectivity" -> {
+                    OfflineConnectivitySettingsScreen(
+                        onBackClick = { navController.popBackStack() }
                     )
                 }
 
