@@ -4,21 +4,18 @@ package com.example.cycloneconnect
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.*
-import androidx.compose.ui.graphics.toArgb
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import com.example.cycloneconnect.navigation.AppNavigation
-import com.example.cycloneconnect.ui.theme.CycloneConnectTheme
-import com.example.cycloneconnect.ui.theme.darkBackground
-import com.example.cycloneconnect.ui.theme.deepSpaceBlue
-import com.example.cycloneconnect.ui.theme.lightSurface
-import com.example.cycloneconnect.ui.theme.lightBackground
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.example.cycloneconnect.data.preferences.SettingsDataStore
+import com.example.cycloneconnect.navigation.AppNavigation
+import com.example.cycloneconnect.ui.theme.CycloneConnectTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -26,8 +23,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        setContent {
+        enableEdgeToEdge()
 
+        setContent {
             val context = LocalContext.current
 
             val settingsDataStore = remember {
@@ -40,43 +38,27 @@ class MainActivity : ComponentActivity() {
 
             val coroutineScope = rememberCoroutineScope()
 
-            // Apply theme to the entire application.
             CycloneConnectTheme(darkTheme = isDarkTheme) {
 
                 SideEffect {
-
                     val window = this@MainActivity.window
 
-                    // Allow the app to control system bar appearance.
-                    WindowCompat.setDecorFitsSystemWindows(
-                        window,
-                        true
-                    )
+                    WindowCompat.setDecorFitsSystemWindows(window, false)
 
-                    // Match the status bar with the app toolbar.
-                    window.statusBarColor = if (isDarkTheme) {
-                        deepSpaceBlue.toArgb()
-                    } else {
-                        lightSurface.toArgb()
-                    }
+                    window.statusBarColor = android.graphics.Color.TRANSPARENT
+                    window.navigationBarColor = android.graphics.Color.TRANSPARENT
 
-                    // Match the bottom navigation bar with the background.
-                    window.navigationBarColor = if (isDarkTheme) {
-                        darkBackground.toArgb()
-                    } else {
-                        lightBackground.toArgb()
-                    }
-
-                    // Configure system icon contrast.
                     val controller = WindowInsetsControllerCompat(
                         window,
                         window.decorView
                     )
 
-                    controller.isAppearanceLightStatusBars = !isDarkTheme
+                    // White status bar icons for the dark navy header.
+                    controller.isAppearanceLightStatusBars = false
+
+                    // Navigation bar icons follow the selected app theme.
                     controller.isAppearanceLightNavigationBars = !isDarkTheme
 
-                    // Prevent Android from forcing a contrasting navigation bar.
                     if (android.os.Build.VERSION.SDK_INT >=
                         android.os.Build.VERSION_CODES.Q
                     ) {
