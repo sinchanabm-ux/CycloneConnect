@@ -18,7 +18,9 @@ The modelling experiments estimate **cyclone wind speed six hours after an obser
 - [Project overview](#project-overview)
 - [What is implemented in the Android app](#what-is-implemented-in-the-android-app)
 - [Android navigation and current status](#android-navigation-and-current-status)
+- [Proposed end-to-end system architecture](#proposed-end-to-end-system-architecture)
 - [Big Data pipeline](#big-data-pipeline)
+- [Deep Learning design in the implementation draft](#deep-learning-design-in-the-implementation-draft)
 - [Datasets and sample preparation](#datasets-and-sample-preparation)
 - [Deep Learning experiments](#deep-learning-experiments)
 - [Experimental results](#experimental-results)
@@ -54,21 +56,20 @@ The mobile workstream addresses a related preparedness challenge: people need ac
 
 ## What is implemented in the Android app
 
-The Android app uses Kotlin and Jetpack Compose with Material 3. The current source contains the following user-facing functionality.
+The Android client is built with Kotlin, Jetpack Compose, and Material 3. The checked-in UI source covers the following areas.
 
-### Home dashboard and location awareness
+### Home dashboard, location, and wind information
 
-- Requests coarse/fine location permission through Android's runtime permission flow.
-- Attempts to obtain the device's current location.
-- Resolves a readable place name and displays coordinates.
-- Loads a bundled coastal-city dataset from `app/src/main/assets/coastal_cities.json`.
-- Finds the nearest listed coastal city and displays its label and distance.
-- Provides retry/permission-denied/unavailable location states.
-- Fetches current wind information for the device coordinates through the weather repository referenced by the ViewModel.
-- Displays wind speed, wind direction, a local cyclone-intensity category, and the observation time when weather data is available.
-- Includes a coastal-city search component; selecting a city requests wind information for that city's coordinates.
+- The Home screen is the main dashboard and provides the app's navigation drawer.
+- The app requests coarse and fine location permissions and attempts to obtain the device's current location.
+- The Home UI displays a readable place name and coordinates when location data is available, with permission-denied and unavailable states.
+- A bundled `coastal_cities.json` dataset is used by the Home flow to identify a nearby coastal reference location.
+- The Home screen includes a coastal-location search component. Selecting a coastal city requests wind information for that location.
+- The separate `LocationSearch` component uses the bundled `indian_cities.json` asset to suggest Indian cities and areas.
+- The wind UI is designed to show wind speed, direction, observation time, and a cyclone-intensity category.
+- `IntensityScale.kt` maps wind speed in knots to the listed IMD-style intensity bands.
 
-The Home screen labels the source as **Open-Meteo** and the wind measurement as **10 m**. The actual weather repository and response model are referenced from the app source but are missing from this uploaded repository snapshot; see [Known gaps](#known-gaps-in-this-repository-snapshot).
+**Data-layer caveat:** The UI and ViewModel source refer to weather, location, and city-data classes that are not included in this ZIP snapshot. The screen design and integration points are present, but the live workflows cannot be reproduced from this archive alone. See [Known gaps](#known-gaps-in-this-repository-snapshot).
 
 ### Regional cyclone news
 
@@ -83,65 +84,70 @@ The Regional News screen includes selectable query regions:
 - West Bengal
 - Gujarat
 
-The screen includes loading, error, refresh, and article-list states. It formats publication dates for display and can open an article externally. The UI delegates data retrieval to `NewsViewModel` and `NewsRepository`; the repository/model source files are not included in this archive, so the feed cannot be reproduced from this snapshot alone.
+The UI includes loading, error, refresh, and article-list states, formats publication dates, and provides an action to open an article externally. Data retrieval is delegated to `NewsViewModel` and a `NewsRepository` abstraction. The repository and article model source files are absent from this archive.
 
 ### Authentication and profile
 
-- Email/password registration.
-- Email/password login.
+- Email/password registration and login screens.
 - Google sign-in using Android Credential Manager and Google ID token credentials.
-- Firebase Authentication integration.
+- Firebase Authentication integration through `AuthManager`.
 - Registration updates the Firebase user's display name.
 - An authentication-state listener updates the profile screen's signed-in state.
-- Profile screen displays the available user name/email and provides login, registration, and logout actions.
+- The Profile screen displays the available user name and email and provides login, registration, and logout actions.
 - Logout signs out of Firebase and attempts to clear Credential Manager state.
 
-Firebase configuration is present in `app/google-services.json` in this archive. Configure your own Firebase project and use its matching configuration when building your own copy; do not publish private service credentials.
-
-### Help & Support
-
-The Help & Support screen includes:
-
-- A searchable FAQ list.
-- Expandable FAQ answers.
-- An email-support action that opens the device's email handler using the support address currently defined in the screen source.
+The archive includes `app/google-services.json`. Configure your own Firebase project and use its matching configuration when building your own copy. Do not publish project-specific configuration or credentials unnecessarily.
 
 ### Emergency Help
 
-The Emergency Help screen is an entry point for emergency-related resources:
+The Emergency Help screen acts as a navigation hub for emergency-related resources. It includes an SOS banner and links to Emergency Information, Family & Friends, and Volunteer Assistance. The SOS banner is currently a UI entry point only; it does not send an SOS request. The linked destinations are placeholders in the current navigation graph.
 
-- Emergency SOS banner.
-- Emergency Information navigation.
-- Family & Friends navigation.
-- Volunteer Assistance navigation.
+### Help & Support and About
 
-The SOS banner is currently a visual entry point only; its click handler does not send an SOS. The linked Emergency Information, Family & Friends, and Volunteer destinations currently lead to placeholder screens.
+- Help & Support provides searchable, expandable FAQ entries and an email-support action that opens the device's email handler.
+- About provides app information and uses the shared app-bar styling.
 
-### About, theme, and visual design
+### Settings and preferences
 
-- About screen describing the app and its purpose.
-- Light and dark Material 3 colour schemes.
-- A theme switch in the Home navigation drawer.
-- A shared Atkinson Hyperlegible font family.
-- Branded app icon and CycloneConnect logo assets.
-- Theme-aware surfaces, text, and controls.
+The Settings screen links to individual settings pages. The current navigation graph connects these pages:
+
+- **Cyclone Alerts** — alert preferences, including intensity-related settings.
+- **Location & Safety** — location and safety preferences.
+- **Offline & Connectivity** — offline/connectivity preferences.
+- **Accessibility** — accessibility preferences.
+
+The Settings UI uses `SettingsDataStore` and preference data classes for persistence. However, the corresponding `data.preferences` source package is missing from this ZIP snapshot, so the settings screens cannot be built from this archive without restoring it.
+
+### Theme and visual design
+
+- Light and dark Material 3 colour schemes are defined in the app theme.
+- The Home navigation drawer exposes the theme switch.
+- `MainActivity` reads and updates the dark-theme preference through `SettingsDataStore`.
+- Atkinson Hyperlegible font resources are included.
+- `AppTopBar` provides shared app-bar styling across screens.
+- The app includes launcher artwork and branded visual assets.
 
 ---
 
 ## Android navigation and current status
 
-The app's navigation graph is defined in `AppNavigation.kt`.
+The navigation graph is defined in `navigation/AppNavigation.kt`. The table below reflects the destinations and screen composables wired in the uploaded source snapshot.
 
 | Destination | Current implementation |
 |---|---|
-| Home | Implemented dashboard with location, wind information, coastal-city search, drawer, and navigation |
-| My Profile | Implemented profile UI connected to Firebase authentication state |
-| Login | Email/password and Google sign-in UI/flows |
+| Home | Dashboard, location/wind UI, coastal-city search, drawer, and navigation |
+| My Profile | Profile UI connected to Firebase authentication state |
+| Login | Email/password and Google sign-in flows |
 | Register | Registration UI and Firebase account creation |
 | Regional News | Regional query/filter UI backed by the `NewsViewModel` abstraction |
 | Help & Support | Searchable FAQ and email-support action |
 | About | App information screen |
-| Emergency Help / SOS | Emergency resource hub UI; SOS action is not wired to message sending |
+| Settings | Settings landing page with links to setting categories |
+| Cyclone Alerts | Settings page for cyclone-alert preferences |
+| Location & Safety | Settings page for location and safety preferences |
+| Offline & Connectivity | Settings page for offline/connectivity preferences |
+| Accessibility | Accessibility settings page |
+| Emergency Help / SOS | Emergency resource hub UI; SOS sending is not implemented |
 | Emergency Information | Placeholder (`ComingSoonScreen`) |
 | Family & Friends | Placeholder (`ComingSoonScreen`) |
 | Notifications | Placeholder (`ComingSoonScreen`) |
@@ -149,12 +155,35 @@ The app's navigation graph is defined in `AppNavigation.kt`.
 | Volunteer | Placeholder (`ComingSoonScreen`) |
 | Donate | Placeholder (`ComingSoonScreen`) |
 | Privacy | Placeholder (`ComingSoonScreen`) |
-| Settings | Placeholder (`ComingSoonScreen`) |
-| Search result destination | Currently a placeholder screen for the selected city |
+| Search result destination | Placeholder screen for the selected city |
+| Other settings categories | Placeholder screens where no dedicated page is wired |
 
-The existence of a route or navigation item does not mean the corresponding service has been implemented.
+A destination being present in the navigation graph does not mean its underlying service is implemented. In particular, emergency dispatch, official-alert ingestion, and the missing live data repositories are not available in this archive.
 
----
+## Proposed end-to-end system architecture
+
+The project implementation draft describes CycloneConnect as an integrated disaster-management concept with three connected areas: distributed cyclone-data preparation, research-model development/inference, and an Android-facing information and emergency-support application. The architecture diagram supplied with the project materials is included at [`docs/architecture/bda-architecture.webp`](docs/architecture/bda-architecture.webp).
+
+![Big Data Analytics architecture: GridSat-B1 and IBTrACS ingestion, a two-laptop HDFS/Spark cluster, MongoDB storage, and downstream model/application use](docs/architecture/bda-architecture.webp)
+
+### Big Data Analytics architecture shown in the diagram
+
+1. **Data sources:** NOAA NCEI GridSat-B1 infrared brightness-temperature NetCDF files (three-hourly) and IBTrACS best-track CSV records containing time, latitude, longitude, and wind-speed information.
+2. **Ingestion:** selected regions/years are downloaded and loaded into HDFS using Hadoop filesystem commands.
+3. **Distributed cluster:** the proposed two-laptop setup uses HDFS for distributed storage and Apache Spark for distributed processing. Laptop 1 is shown as the NameNode/DataNode and Spark Master/Worker; Laptop 2 is shown as a DataNode and Spark Worker.
+4. **Prepared data store:** the diagram shows MongoDB as the intended NoSQL destination for an ML-ready JSON/BSON dataset with storm identifiers, timestamps, locations, features, and labels.
+5. **Downstream use:** the diagram identifies ConvLSTM training, a FastAPI inference service, and an Android application for cyclone visualisation and alerts.
+
+**Implementation boundary:** the checked-in `big_data/` scripts currently demonstrate HDFS/Spark processing and write curated Parquet datasets. The uploaded repository snapshot does not contain MongoDB loading code, a FastAPI service, or an end-to-end production deployment. Those elements are represented in the supplied architecture as intended downstream components, not as verified running services in this archive.
+
+### Overall project workstreams
+
+| Workstream | Purpose | Evidence/status in this repository and project documents |
+|---|---|---|
+| Big Data Analytics | Ingest, clean, match, and prepare satellite and best-track data at scale | Python/PySpark scripts are present; cluster setup and raw datasets are external prerequisites |
+| Cyclone research modelling | Estimate future cyclone characteristics from sequential satellite observations | CNN, ResNet-style CNN, and ConvLSTM wind-speed regression notebooks are present; the separate location/intensity-classification design is described in the implementation draft |
+| Android application | Present location-aware wind information, cyclone-related content, and emergency-support navigation | Android UI/authentication source is partially present; several data-layer packages are absent from this ZIP |
+| Offline emergency communication | Prioritise SOS messages and relay them when internet/cellular service is unavailable | Proposed in the implementation draft; BLE mesh/store-and-forward and on-device SOS classifier are not implemented in the uploaded Android source |
 
 ## Big Data pipeline
 
@@ -194,6 +223,8 @@ The output paths are embedded in the scripts. Review and change them before runn
 `step6_match.py` currently uses a seven-row lag to require a 21-hour span before the current observation and a two-row lead to obtain a six-hour-ahead target. Its comment describes an eight-observation, three-hourly sequence. The filter checks the 21-hour endpoint difference and six-hour target offset; it does not independently assert that every intermediate timestamp is exactly three hours apart.
 
 The ConvLSTM notebook later constructs **four** images separated by exactly three hours. Treat the Big Data sample-selection rule and the ConvLSTM sequence-building rule as separate stages, and verify their intended alignment when regenerating the dataset.
+
+The Deep Learning implementation draft separately proposes a cyclone-level train/test split for its future-location and intensity-classification experiment. The checked-in wind-regression notebooks use the storm-year partitions described in this README. These are different experiment designs and should not be conflated.
 
 ### Operational assumptions and script-specific paths
 
@@ -316,28 +347,74 @@ These are experimental results on the prepared dataset and split. They do not de
 
 ---
 
+## Deep Learning design in the implementation draft
+
+The separate *Implementation Draft for Deep Learning* describes two research/deployment components in addition to the wind-speed regression experiments already represented by the checked-in notebooks. These are documented here as **proposed design**, not as completed model implementations.
+
+### Satellite-based cyclone location and intensity design
+
+- **Input:** time-ordered NOAA GridSat-B1 infrared satellite images.
+- **Reference labels:** corresponding IBTrACS storm-centre positions and intensity records.
+- **Preparation described in the draft:** select a fixed-size region around the storm, clean and normalise image values, and convert storm-centre latitude/longitude into image coordinates.
+- **Model:** a ConvLSTM processes image sequences, learning spatial cloud structure and how it changes over time.
+- **Intended outputs:** future storm-centre coordinates `(x, y)` and one of five intensity classes: Depression (D), Deep Depression (DD), Cyclonic Storm (CS), Severe Cyclonic Storm (SCS), or Very Severe Cyclonic Storm (VSCS).
+- **Evaluation described in the draft:** split data by cyclone so a storm in the test set is not used for training; compare predicted classes with recorded classes and measure mean location error in kilometres. Example predicted tracks and intensity classes are intended for map display.
+
+The draft explicitly positions this as a research prototype, not a replacement for official cyclone forecasts or warnings. This design is distinct from the checked-in notebooks' current six-hour-ahead `TARGET_WIND` regression task. The notebooks currently document regression rather than the five-class/location-prediction output described above.
+
+### SOS message classification design
+
+The implementation draft also proposes an on-device text classifier to assign incoming emergency messages one of three priorities:
+
+| Priority | Draft's label-mapping rule |
+|---|---|
+| Critical | Message labelled as search and rescue, medical help, or death |
+| High | Message labelled as a request and also related to water, food, or shelter |
+| Low | Message does not meet either of the above rules |
+
+The proposed training source is the Kaggle Disaster Response Messages dataset. The draft describes this preprocessing/model configuration:
+
+- Lowercase text, remove punctuation, and normalise whitespace.
+- Build a vocabulary from the 5,000 most frequent words.
+- Convert each message to a 50-token sequence, padding shorter messages and truncating longer ones.
+- Use a 64-dimensional embedding, a 1D convolution with 64 filters and kernel size 3, global max pooling, a 32-unit dense layer, dropout of 0.3, and a three-class softmax output.
+- Convert the trained model to TensorFlow Lite using dynamic-range quantization for on-device inference; measure final model size and prediction speed on the target device.
+
+The draft notes that priority labels are derived from dataset categories rather than supplied as direct urgency labels, so the mapping requires consistency checks. It also notes that the model may not reliably interpret every negation and that this must be evaluated rather than assumed.
+
+### Offline SOS delivery design
+
+The proposed Android-side flow stores message text, timestamp, predicted priority, and delivery status in a local Room database. When a device connects through the proposed BLE store-and-forward network, queued messages are sent in priority order: **Critical, then High, then Low**. Messages with the same priority are ordered oldest-first by timestamp.
+
+This is a design described in the draft. The uploaded Android source does not include the Room message store, BLE peer discovery/relay implementation, priority queue delivery, or the TensorFlow Lite SOS classifier. See [Known gaps](#known-gaps-in-this-repository-snapshot).
+
+### Evaluation measures proposed in the draft
+
+The draft lists accuracy, precision, recall/sensitivity, F1-score, confusion matrix, MAE, MSE, RMSE, R², AUC-ROC, validation loss, and training loss. The appropriate subset depends on the task: classification metrics for intensity/SOS classes, location error for storm-centre prediction, and regression metrics for numeric wind-speed prediction. These are proposed evaluation measures; do not interpret the list as evidence that every metric has already been computed.
+
 ## Technology stack
 
 | Area | Technologies evidenced in the repository |
 |---|---|
-| Android languages/UI | Kotlin, Jetpack Compose, Material 3 |
+| Android language/UI | Kotlin, Jetpack Compose, Material 3 |
 | Android navigation | Navigation Compose |
 | Android lifecycle/state | ViewModel, StateFlow, Kotlin Coroutines |
 | Authentication | Firebase Authentication |
 | Google sign-in | Android Credential Manager, Google ID |
-| Location | Google Play Services Location APIs (declared dependency) |
-| Weather/networking | Retrofit, OkHttp, Kotlin serialization dependencies; Open-Meteo named in the Home UI |
+| Location | Google Play Services Location APIs |
+| Weather/networking | Retrofit, OkHttp, kotlinx.serialization dependencies; Open-Meteo identified in the Home UI |
+| Local preferences | Jetpack DataStore Preferences (dependency declared; implementation source is absent from this ZIP) |
 | Big Data | Hadoop HDFS, Apache Spark, PySpark |
 | Scientific data | xarray, h5netcdf, NumPy, PyArrow, pandas |
 | Data formats | NetCDF, CSV, Parquet, NumPy/float16 patch bytes |
 | Deep Learning | TensorFlow, Keras |
 | Model architectures | CNN, ResNet-style CNN, ConvLSTM |
 | Analysis | scikit-learn, Matplotlib |
-| Build | Gradle Kotlin DSL, Android Gradle Plugin, Kotlin Compose plugin |
+| Build | Gradle Kotlin DSL, Android Gradle Plugin, Kotlin Compose and serialization plugins |
+
+The Android module declares `minSdk 24`, `targetSdk 37`, and `compileSdk 37`. Its application ID is `com.example.cycloneconnect`; Java source and target compatibility are set to 11. Refer to `app/build.gradle.kts` and `gradle/libs.versions.toml` for the authoritative dependency versions.
 
 The checked-in `requirements.txt` is a minimal Python list for the notebook/data-analysis workflow; it is not a complete environment specification for the distributed Spark pipeline.
-
----
 
 ## Repository structure
 
@@ -349,7 +426,9 @@ CycloneConnect/
 │   └── src/main/
 │       ├── AndroidManifest.xml
 │       ├── assets/
-│       │   └── coastal_cities.json
+│       │   ├── coastal_cities.json
+│       │   ├── indian_cities.json
+│       │   └── GEONAMES_ATTRIBUTION.txt
 │       ├── java/com/example/cycloneconnect/
 │       │   ├── MainActivity.kt
 │       │   ├── auth/
@@ -361,20 +440,29 @@ CycloneConnect/
 │       │   │   └── AppNavigation.kt
 │       │   ├── ui/
 │       │   │   ├── components/
-│       │   │   │   └── CoastalCitySearch.kt
+│       │   │   │   ├── CoastalCitySearch.kt
+│       │   │   │   └── LocationSearch.kt
 │       │   │   ├── screens/
-│       │   │   │   ├── AboutScreen.kt
-│       │   │   │   ├── ComingSoonScreen.kt
-│       │   │   │   ├── EmergencyHelpScreen.kt
-│       │   │   │   ├── HelpSupportScreen.kt
 │       │   │   │   ├── HomeScreen.kt
-│       │   │   │   ├── ProfileScreen.kt
+│       │   │   │   ├── EmergencyHelpScreen.kt
+│       │   │   │   ├── ComingSoonScreen.kt
 │       │   │   │   ├── auth/
 │       │   │   │   │   ├── LoginScreen.kt
 │       │   │   │   │   └── RegisterScreen.kt
-│       │   │   │   └── news/
-│       │   │   │       └── RegionalNewsScreen.kt
+│       │   │   │   ├── news/
+│       │   │   │   │   └── RegionalNewsScreen.kt
+│       │   │   │   ├── settings/
+│       │   │   │   │   ├── CycloneAlertSettingsScreen.kt
+│       │   │   │   │   ├── LocationSafetySettingsScreen.kt
+│       │   │   │   │   └── OfflineConnectivitySettingsScreen.kt
+│       │   │   │   └── sidemenu/
+│       │   │   │       ├── AboutScreen.kt
+│       │   │   │       ├── HelpSupportScreen.kt
+│       │   │   │       ├── ProfileScreen.kt
+│       │   │   │       ├── SettingsScreen.kt
+│       │   │   │       └── AccessibilitySettingsScreen.kt
 │       │   │   └── theme/
+│       │   │       ├── AppTopBar.kt
 │       │   │       ├── Color.kt
 │       │   │       ├── Theme.kt
 │       │   │       └── Type.kt
@@ -385,7 +473,8 @@ CycloneConnect/
 │           ├── drawable/
 │           ├── font/
 │           ├── mipmap-*/
-│           └── values/
+│           ├── values/
+│           └── xml/
 ├── big_data/
 │   ├── download_gridsat.py
 │   ├── step5_ibtracs.py
@@ -411,32 +500,59 @@ CycloneConnect/
 └── README.md
 ```
 
----
+**Snapshot note:** The tree above lists the main checked-in Android source. Some packages imported by these files (notably `data.location`, `data.weather`, `data.news`, and `data.preferences`) are referenced by the app but are not present in this ZIP. They are described under [Known gaps](#known-gaps-in-this-repository-snapshot).
 
 ## Getting started
 
 ### Android application
 
-**Requirements**
+**Project configuration in this snapshot**
 
-- Android Studio with support for the Android Gradle Plugin version declared in the project.
-- Android SDK for the configured compile/target SDK.
-- A compatible JDK (the app module sets Java source/target compatibility to 11).
-- An Android device or emulator.
-- A Firebase project configured for the application ID `com.example.cycloneconnect` if using authentication.
+- Android Gradle Plugin and Kotlin versions are declared in `gradle/libs.versions.toml`.
+- `minSdk`: 24.
+- `compileSdk` / `targetSdk`: 37.
+- Application ID: `com.example.cycloneconnect`.
+- Java source/target compatibility: 11.
+- Firebase Authentication and Google Credential Manager dependencies are declared.
+- Location, Retrofit, OkHttp, Kotlin serialization, Coroutines, ViewModel, and DataStore dependencies are declared.
 
 **Steps**
 
-1. Clone or download this repository.
-2. Open the project root in Android Studio.
-3. Configure Firebase for `com.example.cycloneconnect` and use the matching `google-services.json`.
-4. Resolve the missing Android data-layer source files listed in [Known gaps](#known-gaps-in-this-repository-snapshot).
-5. Sync Gradle.
-6. Run the `app` configuration on an emulator or Android device.
+1. Clone or download the repository.
+2. Open the project root (the directory containing `settings.gradle.kts`) in Android Studio.
+3. Configure your Firebase project for the application ID `com.example.cycloneconnect` and add the matching `google-services.json`.
+4. Restore the missing Android data-layer source packages listed in [Known gaps](#known-gaps-in-this-repository-snapshot). The uploaded ZIP does not contain these implementations.
+5. Sync Gradle and resolve any environment-specific SDK or plugin requirements.
+6. Run the `app` configuration on an Android device or emulator.
 
-The source snapshot currently references weather, location, and news data-layer classes that are not present in the archive. As a result, the Android app should not be assumed to build successfully from this ZIP without restoring those files.
+**Build note:** The uploaded ZIP snapshot is not a complete, build-ready Android source tree. `MainActivity`, screens, and ViewModels import classes from missing `data.preferences`, `data.location`, `data.weather`, and `data.news` packages. A successful build requires restoring those files first. Do not treat the presence of a dependency or UI screen as proof that the corresponding feature is fully wired.
 
-### Big Data pipeline
+### Proposed end-to-end system architecture
+
+The project implementation draft describes CycloneConnect as an integrated disaster-management concept with three connected areas: distributed cyclone-data preparation, research-model development/inference, and an Android-facing information and emergency-support application. The architecture diagram supplied with the project materials is included at [`docs/architecture/bda-architecture.webp`](docs/architecture/bda-architecture.webp).
+
+![Big Data Analytics architecture: GridSat-B1 and IBTrACS ingestion, a two-laptop HDFS/Spark cluster, MongoDB storage, and downstream model/application use](docs/architecture/bda-architecture.webp)
+
+### Big Data Analytics architecture shown in the diagram
+
+1. **Data sources:** NOAA NCEI GridSat-B1 infrared brightness-temperature NetCDF files (three-hourly) and IBTrACS best-track CSV records containing time, latitude, longitude, and wind-speed information.
+2. **Ingestion:** selected regions/years are downloaded and loaded into HDFS using Hadoop filesystem commands.
+3. **Distributed cluster:** the proposed two-laptop setup uses HDFS for distributed storage and Apache Spark for distributed processing. Laptop 1 is shown as the NameNode/DataNode and Spark Master/Worker; Laptop 2 is shown as a DataNode and Spark Worker.
+4. **Prepared data store:** the diagram shows MongoDB as the intended NoSQL destination for an ML-ready JSON/BSON dataset with storm identifiers, timestamps, locations, features, and labels.
+5. **Downstream use:** the diagram identifies ConvLSTM training, a FastAPI inference service, and an Android application for cyclone visualisation and alerts.
+
+**Implementation boundary:** the checked-in `big_data/` scripts currently demonstrate HDFS/Spark processing and write curated Parquet datasets. The uploaded repository snapshot does not contain MongoDB loading code, a FastAPI service, or an end-to-end production deployment. Those elements are represented in the supplied architecture as intended downstream components, not as verified running services in this archive.
+
+### Overall project workstreams
+
+| Workstream | Purpose | Evidence/status in this repository and project documents |
+|---|---|---|
+| Big Data Analytics | Ingest, clean, match, and prepare satellite and best-track data at scale | Python/PySpark scripts are present; cluster setup and raw datasets are external prerequisites |
+| Cyclone research modelling | Estimate future cyclone characteristics from sequential satellite observations | CNN, ResNet-style CNN, and ConvLSTM wind-speed regression notebooks are present; the separate location/intensity-classification design is described in the implementation draft |
+| Android application | Present location-aware wind information, cyclone-related content, and emergency-support navigation | Android UI/authentication source is partially present; several data-layer packages are absent from this ZIP |
+| Offline emergency communication | Prioritise SOS messages and relay them when internet/cellular service is unavailable | Proposed in the implementation draft; BLE mesh/store-and-forward and on-device SOS classifier are not implemented in the uploaded Android source |
+
+## Big Data pipeline
 
 **Environment described by the project**
 
@@ -487,20 +603,46 @@ This section records what is and is not present in the uploaded repository archi
 
 ### Missing Android data-layer source
 
-The checked-in Kotlin files import the following classes, but their source files are absent from this archive:
+The checked-in Android UI, `MainActivity`, and ViewModels import data-layer types whose source files are not present in this ZIP snapshot.
 
-- `com.example.cycloneconnect.data.location.CoastalCity`
-- `CoastalCities`
-- `LOCATION_PERMISSIONS`
-- `getCurrentFix(...)`
-- `getPlaceName(...)`
-- `hasLocationPermission(...)`
-- `com.example.cycloneconnect.data.weather.WeatherRepository`
+**Location and city data (`com.example.cycloneconnect.data.location`)**
+
+The source references:
+
+- `CoastalCity`, `CoastalCities`, and `IndianCities`.
+- `LOCATION_PERMISSIONS`.
+- `getCurrentFix(...)`.
+- `getPlaceName(...)`.
+- `hasLocationPermission(...)`.
+
+The JSON assets `coastal_cities.json` and `indian_cities.json` are included, but the Kotlin loaders/models and location helper implementations are not. An asset file alone does not provide the code that reads or searches it.
+
+**Weather (`com.example.cycloneconnect.data.weather`)**
+
+- `WeatherRepository`
 - `WindResponse`
-- `com.example.cycloneconnect.data.news.model.CycloneArticle`
-- `com.example.cycloneconnect.data.news.repository.NewsRepository`
 
-The `WindViewModel`, `NewsViewModel`, Home screen, and Regional News screen depend on these types. Restore the corresponding data-layer implementation before expecting the Android module to compile or the live wind/news workflows to run.
+`WindViewModel` and the Home screen depend on these types. The Retrofit/OkHttp/serialization dependencies are declared, and the UI identifies Open-Meteo as its weather source, but the repository and response-model implementation are absent from this archive.
+
+**News (`com.example.cycloneconnect.data.news`)**
+
+- `model.CycloneArticle`
+- `repository.NewsRepository`
+
+`NewsViewModel` and the Regional News screen depend on these types. The UI is present, but the data repository and article model are not included.
+
+**Preferences (`com.example.cycloneconnect.data.preferences`)**
+
+The source references `SettingsDataStore` and preference models including:
+
+- `AlertPreferences`
+- `LocationSafetyPreferences`
+- `OfflineConnectivityPreferences`
+- `AccessibilityPreferences`
+
+`MainActivity` also expects the DataStore dark-theme flow and update function. The DataStore dependency and preference-consuming screens are present, but the implementation package is absent from this ZIP.
+
+Restore these data-layer and preference files before expecting the Android module to compile or the live location, weather, news, and persistent-settings workflows to run.
 
 ### Model deployment is not included in the Android source snapshot
 
@@ -512,7 +654,7 @@ The archive contains the deep-learning notebooks, but it does **not** contain:
 - Bundled sample image/sequence input assets for Android inference.
 - A backend/API service connecting trained models to the Android app.
 
-The notebooks contain model-training/export logic, but their exported model artifacts are saved to notebook/Drive output locations and are not checked into this ZIP. Therefore, the current Android source should not be described as running on-device TensorFlow Lite cyclone predictions.
+The notebooks contain model-training/export logic for wind-speed regression, but their exported model artifacts are saved to notebook/Drive output locations and are not checked into this ZIP. The separate draft proposes a TensorFlow Lite SOS-message classifier, but no trained SOS `.tflite` model or Android inference integration is included. Therefore, the current Android source should not be described as running on-device TensorFlow Lite cyclone or SOS predictions.
 
 ### Emergency/offline functionality remains future work
 
@@ -536,7 +678,7 @@ The current emergency screen is an interface/navigation prototype. This archive 
 
 ### Other implementation notes
 
-- Several navigation routes intentionally lead to `ComingSoonScreen`.
+- Several navigation routes intentionally lead to `ComingSoonScreen`; the implemented destinations are listed in the navigation table above.
 - `google-services.json` is included in this archive, but developers should configure their own Firebase app and avoid committing project-specific credentials unnecessarily.
 - The CNN notebook and model-comparison notebook currently use different Google Drive output folder paths.
 - The CNN standalone metric output differs from the CNN value in the saved three-model comparison; investigate the prediction artifacts before publishing updated results.
@@ -567,6 +709,7 @@ The current emergency screen is an interface/navigation prototype. This archive 
 - Hema Shree G — 1BM24CD071
 - Sinchana B M — 1BM24CD072
 
+**Project guide:** Dr. Kalyan N  
 **Institution:** BMS College of Engineering  
 **Project areas:** Big Data Analytics, Deep Learning, and Mobile Application Development
 
