@@ -1,43 +1,43 @@
+
 package com.example.cycloneconnect.ui.screens.news
 
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cycloneconnect.ui.theme.AppTopBar
 import com.example.cycloneconnect.viewmodel.NewsViewModel
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material3.FilterChip
-import androidx.compose.runtime.mutableIntStateOf
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
-import androidx.compose.runtime.LaunchedEffect
-import androidx.core.net.toUri
 
 private data class NewsRegion(
     val name: String,
     val query: String
 )
-
-
 
 private val newsRegions = listOf(
     NewsRegion(
@@ -74,9 +74,6 @@ private val newsRegions = listOf(
     )
 )
 
-
-
-
 private fun formatNewsDate(pubDate: String): String {
     return try {
         val inputFormat = SimpleDateFormat(
@@ -100,7 +97,6 @@ private fun formatNewsDate(pubDate: String): String {
         pubDate
     }
 }
-
 
 @Composable
 fun RegionalNewsScreen(
@@ -128,44 +124,41 @@ fun RegionalNewsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-
-            // Fixed header
-            Row(
+            // Status bar background
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(64.dp)
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Go back"
-                    )
-                }
+                    .background(MaterialTheme.colorScheme.surface)
+                    .statusBarsPadding()
+            )
 
-                Text(
-                    text = "Regional News",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
-                )
-
-                IconButton(
-                    onClick = {
-                        newsViewModel.fetchNews(selectedRegion.query)
-                    },
-                    enabled = !uiState.isLoading
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = "Refresh news"
-                    )
+            // Shared app bar
+            AppTopBar(
+                title = "Regional News",
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Go back"
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            newsViewModel.fetchNews(selectedRegion.query)
+                        },
+                        enabled = !uiState.isLoading
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Refresh news"
+                        )
+                    }
                 }
-            }
+            )
 
             // Feed description
             Text(
@@ -175,11 +168,12 @@ fun RegionalNewsScreen(
                 modifier = Modifier.padding(
                     start = 20.dp,
                     end = 20.dp,
+                    top = 12.dp,
                     bottom = 12.dp
                 )
             )
 
-
+            // Regional filters
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -188,7 +182,6 @@ fun RegionalNewsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 newsRegions.forEachIndexed { index, region ->
-
                     FilterChip(
                         selected = selectedRegionIndex == index,
                         onClick = {
@@ -202,145 +195,148 @@ fun RegionalNewsScreen(
                 }
             }
 
-            when {
-                uiState.isLoading && uiState.articles.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // News content
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                when {
+                    uiState.isLoading && uiState.articles.isEmpty() -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
                     }
-                }
 
-                uiState.error != null && uiState.articles.isEmpty() -> {
-                    NewsMessage(
-                        message = "Unable to load news.\n${uiState.error}",
-                        buttonText = "Try Again",
-                        onClick = {
-                            newsViewModel.fetchNews(selectedRegion.query)
-                        }
-                    )
-                }
-
-                uiState.articles.isEmpty() -> {
-                    NewsMessage(
-                        message = "No news articles found at the moment.",
-                        buttonText = "Refresh",
-                        onClick = {
-                            newsViewModel.fetchNews(selectedRegion.query)
-                        }
-                    )
-                }
-
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            horizontal = 16.dp,
-                            vertical = 8.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-
-                        if (uiState.isLoading) {
-                            item {
-                                LinearProgressIndicator(
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                    uiState.error != null && uiState.articles.isEmpty() -> {
+                        NewsMessage(
+                            message = "Unable to load news.\n${uiState.error}",
+                            buttonText = "Try Again",
+                            onClick = {
+                                newsViewModel.fetchNews(selectedRegion.query)
                             }
-                        }
+                        )
+                    }
 
-                        if (uiState.error != null) {
-                            item {
-                                Text(
-                                    text = "Refresh failed. Showing previously loaded articles.",
-                                    color = MaterialTheme.colorScheme.error,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
+                    uiState.articles.isEmpty() -> {
+                        NewsMessage(
+                            message = "No news articles found at the moment.",
+                            buttonText = "Refresh",
+                            onClick = {
+                                newsViewModel.fetchNews(selectedRegion.query)
                             }
-                        }
+                        )
+                    }
 
-                        items(uiState.articles) { article ->
-
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        try {
-                                            val intent = Intent(
-                                                Intent.ACTION_VIEW,
-                                                article.link.toUri()
-                                            )
-                                            context.startActivity(intent)
-                                        } catch (_: Exception) {
-                                            // No browser available or invalid link.
-                                        }
-                                    },
-                                shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor =
-                                        MaterialTheme.colorScheme.surface
-                                ),
-                                elevation = CardDefaults.cardElevation(
-                                    defaultElevation = 1.dp
-                                )
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement =
-                                        Arrangement.spacedBy(8.dp)
-                                ) {
-
-                                    Text(
-                                        text = article.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-
-                                    Text(
-                                        text = article.source.ifBlank {
-                                            "Google News"
-                                        },
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-
-                                    Text(
-                                        text = formatNewsDate(article.pubDate),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-
-                                    Text(
-                                        text = "Read original article →",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                horizontal = 16.dp,
+                                vertical = 8.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (uiState.isLoading) {
+                                item {
+                                    LinearProgressIndicator(
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                             }
-                        }
 
-                        item {
-                            Text(
-                                text = "News articles are provided by third-party publishers. " +
-                                        "They are not official cyclone warnings. " +
-                                        "Follow IMD for authoritative alerts.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(
-                                    vertical = 12.dp,
-                                    horizontal = 4.dp
+                            if (uiState.error != null) {
+                                item {
+                                    Text(
+                                        text = "Refresh failed. Showing previously loaded articles.",
+                                        color = MaterialTheme.colorScheme.error,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+
+                            items(uiState.articles) { article ->
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            try {
+                                                val intent = Intent(
+                                                    Intent.ACTION_VIEW,
+                                                    article.link.toUri()
+                                                )
+                                                context.startActivity(intent)
+                                            } catch (_: Exception) {
+                                                // No browser available or invalid link.
+                                            }
+                                        },
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = MaterialTheme.colorScheme.surface
+                                    ),
+                                    elevation = CardDefaults.cardElevation(
+                                        defaultElevation = 1.dp
+                                    )
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = article.title,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+
+                                        Text(
+                                            text = article.source.ifBlank {
+                                                "Google News"
+                                            },
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+
+                                        Text(
+                                            text = formatNewsDate(article.pubDate),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+
+                                        Text(
+                                            text = "Read original article →",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
+
+                            item {
+                                Text(
+                                    text = "News articles are provided by third-party publishers. " +
+                                            "They are not official cyclone warnings. " +
+                                            "Follow IMD for authoritative alerts.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(
+                                        vertical = 12.dp,
+                                        horizontal = 4.dp
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
                 }
             }
         }
     }
-} // End of Surface
-
+}
 
 // Separate reusable composable
 @Composable

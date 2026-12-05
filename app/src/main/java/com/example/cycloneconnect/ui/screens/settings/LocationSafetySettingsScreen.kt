@@ -1,5 +1,7 @@
+
 package com.example.cycloneconnect.ui.screens.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -9,48 +11,18 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.data.preferences.SettingsDataStore
 import com.example.cycloneconnect.data.preferences.LocationSafetyPreferences
+import com.example.cycloneconnect.ui.theme.AppTopBar
 import kotlinx.coroutines.launch
-import android.app.Activity
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalView
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LocationSafetySettingsScreen(
     onBackClick: () -> Unit
 ) {
-
     val context = LocalContext.current
-
-    val view = LocalView.current
-    val window = (view.context as Activity).window
-
-    val statusBarColor = MaterialTheme.colorScheme.background.toArgb()
-
-    val previousStatusBarColor = remember {
-        window.statusBarColor
-    }
-
-    SideEffect {
-        window.statusBarColor = statusBarColor
-    }
-
-    DisposableEffect(window) {
-        onDispose {
-            window.statusBarColor = previousStatusBarColor
-        }
-    }
 
     val settingsDataStore = remember {
         SettingsDataStore(context.applicationContext)
@@ -69,29 +41,27 @@ fun LocationSafetySettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-
-            // Fixed top app bar
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Location & Safety",
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Go back"
-                        )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .statusBarsPadding()
+            ) {
+                AppTopBar(
+                    title = "Location & Safety",
+                    navigationIcon = {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Go back"
+                            )
+                        }
                     }
-                }
-            )
+                )
+            }
 
-            // Scrollable settings content
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -99,7 +69,6 @@ fun LocationSafetySettingsScreen(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-
                 // LOCATION SERVICES
                 SettingsSectionTitle("LOCATION SERVICES")
 
