@@ -1,3 +1,4 @@
+
 package com.example.cycloneconnect.ui.screens
 
 import androidx.compose.foundation.background
@@ -20,9 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.navigation.AppRoutes
+import com.example.cycloneconnect.ui.theme.AppTopBar
 import com.example.cycloneconnect.ui.theme.emergencyRed
 
 @Composable
@@ -34,148 +35,141 @@ fun EmergencyHelpScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
             .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
-
-        // BACK BUTTON
-        Row(
-            modifier = Modifier
-                .clickable { onBackClick() }
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Go back"
-            )
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Text(
-                text = "Back",
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // SCREEN TITLE
-        Text(
-            text = "Emergency Help",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = "Access emergency assistance, safety information and your support network.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // SOS BANNER
-        Row(
+        // Status bar background
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(emergencyRed)
-                .clickable {
-                    // Keep this as an entry point only.
-                    // Actual SOS sending will be implemented separately.
+                .background(MaterialTheme.colorScheme.surface)
+                .statusBarsPadding()
+        )
+
+        // Shared app bar
+        AppTopBar(
+            title = "Emergency Help",
+            navigationIcon = {
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Go back"
+                    )
                 }
-                .padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically
+            }
+        )
+
+        // Scrollable screen content
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
-            Box(
+            Text(
+                text = "Access emergency assistance, safety information and your support network.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // SOS BANNER
+            Row(
                 modifier = Modifier
-                    .size(50.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surface.copy(
-                            alpha = 0.20f
-                        ),
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(emergencyRed)
+                    .clickable {
+                        // Keep this as an entry point only.
+                        // Actual SOS sending will be implemented separately.
+                    }
+                    .padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.Warning,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onError,
-                    modifier = Modifier.size(28.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(50.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.surface.copy(
+                                alpha = 0.20f
+                            ),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onError,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Emergency SOS",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onError
+                    )
+
+                    Spacer(modifier = Modifier.height(3.dp))
+
+                    Text(
+                        text = "Request help during an emergency",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onError
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Emergency SOS",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onError
-                )
+            // RESOURCE SECTION
+            Text(
+                text = "Emergency Resources",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
 
-                Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-                Text(
-                    text = "Request help during an emergency",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onError
-                )
-            }
+            EmergencyResourceCard(
+                title = "Emergency Information",
+                description = "Safety instructions and preparedness",
+                icon = Icons.AutoMirrored.Filled.MenuBook,
+                onClick = {
+                    onNavigate(AppRoutes.EMERGENCY)
+                }
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            EmergencyResourceCard(
+                title = "Family & Friends",
+                description = "Your important emergency contacts",
+                icon = Icons.Default.People,
+                onClick = {
+                    onNavigate(AppRoutes.FAMILY)
+                }
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            EmergencyResourceCard(
+                title = "Volunteer Assistance",
+                description = "Connect with relief volunteers",
+                icon = Icons.Default.VolunteerActivism,
+                onClick = {
+                    onNavigate(AppRoutes.VOLUNTEER)
+                }
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
         }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        // RESOURCE SECTION
-        Text(
-            text = "Emergency Resources",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        EmergencyResourceCard(
-            title = "Emergency Information",
-            description = "Safety instructions and preparedness",
-            icon = Icons.AutoMirrored.Filled.MenuBook,
-            onClick = {
-                onNavigate(AppRoutes.EMERGENCY)
-            }
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        EmergencyResourceCard(
-            title = "Family & Friends",
-            description = "Your important emergency contacts",
-            icon = Icons.Default.People,
-            onClick = {
-                onNavigate(AppRoutes.FAMILY)
-            }
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        EmergencyResourceCard(
-            title = "Volunteer Assistance",
-            description = "Connect with relief volunteers",
-            icon = Icons.Default.VolunteerActivism,
-            onClick = {
-                onNavigate(AppRoutes.VOLUNTEER)
-            }
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
     }
 }
 
@@ -203,7 +197,6 @@ fun EmergencyResourceCard(
                 .padding(horizontal = 16.dp, vertical = 17.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
             // CIRCULAR ICON BACKGROUND
             Box(
                 modifier = Modifier
@@ -234,7 +227,7 @@ fun EmergencyResourceCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimary
                 )
 

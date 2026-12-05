@@ -46,6 +46,7 @@ import com.example.cycloneconnect.viewmodel.WindViewModel
 import com.example.cycloneconnect.ui.components.LocationSearch
 import com.example.cycloneconnect.ui.components.SearchLocation
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.example.cycloneconnect.ui.theme.AppTopBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -245,42 +246,44 @@ fun HomeScreen(
         }
     ) {
 
-        // Scaffold provides the main app layout.
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = "CycloneConnect",
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    navigationIcon = {
-                        // Hamburger icon opens the navigation drawer.
-                        IconButton(
-                            onClick = {
-                                scope.launch {
-                                    drawerState.open()
+                Column {
+                    // Paint the status-bar area to match the app bar.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surface)
+                            .statusBarsPadding()
+                    )
+
+                    AppTopBar(
+                        title = "CycloneConnect",
+                        navigationIcon = {
+                            IconButton(
+                                onClick = {
+                                    scope.launch {
+                                        drawerState.open()
+                                    }
                                 }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Menu,
+                                    contentDescription = "Open menu"
+                                )
                             }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Menu,
-                                contentDescription = "Open menu"
+                        },
+                        actions = {
+                            Image(
+                                painter = painterResource(R.drawable.cyclone_connect_logo),
+                                contentDescription = "CycloneConnect logo",
+                                modifier = Modifier
+                                    .size(55.dp)
+                                    .padding(end = 8.dp)
                             )
                         }
-                    },
-                    actions = {
-                        // Your original logo is displayed without modification.
-                        Image(
-                            painter = painterResource(R.drawable.cyclone_connect_logo),
-                            contentDescription = "CycloneConnect logo",
-                            modifier = Modifier
-                                .size(44.dp)
-                                .padding(end = 8.dp)
-                        )
-                    }
-                )
+                    )
+                }
             },
             containerColor = MaterialTheme.colorScheme.background
         ) { innerPadding ->
@@ -453,7 +456,7 @@ fun LocationSection(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(Icons.Default.LocationOn, "Location", tint = MaterialTheme.colorScheme.primary)
+        Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
 
         Column {
             Text(
@@ -561,7 +564,7 @@ fun CycloneForecastCard(
 
                 Icon(
                     imageVector = Icons.Default.Cloud,
-                    contentDescription = "Weather",
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(23.dp)
                 )
@@ -703,7 +706,7 @@ fun ForecastMetric(
 ) {
     Column(
         modifier = modifier
-            .height(100.dp)
+            .heightIn(min = 100.dp)
             .background(
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 shape = RoundedCornerShape(12.dp)
@@ -928,7 +931,7 @@ fun DrawerItem(
         icon = {
             Icon(
                 imageVector = icon,
-                contentDescription = title
+                contentDescription = null
             )
         },
         modifier = Modifier.padding(
@@ -947,8 +950,7 @@ fun IntensitySection(intensity: String) {
         modifier = Modifier
             .fillMaxWidth()
             .then(
-                if (expanded) Modifier
-                else Modifier.height(84.dp)
+                if (expanded) Modifier else Modifier.heightIn(min = 84.dp)
             )
             .background(
                 color = MaterialTheme.colorScheme.secondaryContainer,

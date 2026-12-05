@@ -1,6 +1,7 @@
 package com.example.cycloneconnect.ui.screens.sidemenu
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,9 +17,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.R
-import androidx.compose.foundation.layout.padding
+import com.example.cycloneconnect.ui.theme.AppTopBar
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(
     onBackClick: () -> Unit
@@ -31,18 +31,19 @@ fun AboutScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
+            // Status bar background
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .statusBarsPadding()
+            )
 
-            // Fixed top app bar - consistent with Home and Settings
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "About",
-                        fontWeight = FontWeight.Bold
-                    )
-                },
+            // Shared app bar
+            AppTopBar(
+                title = "About",
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -61,12 +62,11 @@ fun AboutScreen(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-
                 // App identity
                 Image(
                     painter = painterResource(R.drawable.cyclone_connect_logo),
                     contentDescription = "CycloneConnect logo",
-                    modifier = Modifier.size(120.dp)
+                    modifier = Modifier.size(150.dp)
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -111,7 +111,6 @@ fun AboutScreen(
 
                 // App capabilities
                 AboutSection(title = "What CycloneConnect offers") {
-
                     AboutFeature(
                         title = "Cyclone Intelligence",
                         description = "Experimental satellite-based wind-speed prediction."

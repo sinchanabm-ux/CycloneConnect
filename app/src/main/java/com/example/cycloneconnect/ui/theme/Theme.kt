@@ -1,11 +1,15 @@
+
 package com.example.cycloneconnect.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.ui.graphics.Color
+
+// --------------------------------------------------
+// LIGHT COLOUR SCHEME
+// --------------------------------------------------
 
 private val LightColorScheme = lightColorScheme(
 
@@ -13,7 +17,7 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = eggShell,
 
     secondary = blueState,
-    onSecondary = Color(0xFFFFFFFF),
+    onSecondary = pureWhite,
 
     tertiary = dustyDenim,
     onTertiary = inkBlack,
@@ -28,16 +32,20 @@ private val LightColorScheme = lightColorScheme(
     onSurfaceVariant = blueState,
 
     primaryContainer = lightBlueContainer,
-    onPrimaryContainer = lightOnBlueContainer,
-
-    surfaceTint = deepSpaceBlue,
+    onPrimaryContainer = deepSpaceBlue,
 
     secondaryContainer = lightBlueContainer,
-    onSecondaryContainer = lightOnBlueContainer,
+    onSecondaryContainer = deepSpaceBlue,
+
+    surfaceTint = deepSpaceBlue,
 
     error = emergencyRed,
     onError = onEmergencyRed
 )
+
+// --------------------------------------------------
+// DARK COLOUR SCHEME
+// --------------------------------------------------
 
 private val DarkColorScheme = darkColorScheme(
 
@@ -50,26 +58,30 @@ private val DarkColorScheme = darkColorScheme(
     tertiary = mistBlue,
     onTertiary = inkBlack,
 
-    background = darkBackground,
+    background = inkBlack,
     onBackground = eggShell,
 
-    surface = darkSurface,
+    surface = deepSpaceBlue,
     onSurface = eggShell,
 
     surfaceVariant = darkBlueContainer,
-    onSurfaceVariant = Color(0xFFD0D9E5),
+    onSurfaceVariant = darkOnSurfaceVariant,
 
     primaryContainer = darkBlueContainer,
     onPrimaryContainer = darkOnBlueContainer,
 
-    surfaceTint = mistBlue,
-
     secondaryContainer = darkBlueContainer,
     onSecondaryContainer = darkOnBlueContainer,
+
+    surfaceTint = mistBlue,
 
     error = emergencyRedDark,
     onError = onEmergencyRedDark
 )
+
+// --------------------------------------------------
+// APPLICATION THEME
+// --------------------------------------------------
 
 @Composable
 fun CycloneConnectTheme(
