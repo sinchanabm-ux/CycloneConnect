@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import com.example.cycloneconnect.auth.GoogleAuthManager
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.CredentialManager
+import androidx.navigation.NavController
 import androidx.credentials.ClearCredentialStateRequest
 import com.example.cycloneconnect.ui.screens.sidemenu.AboutScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.HelpSupportScreen
@@ -54,6 +55,27 @@ object AppRoutes {
     const val OFFICIAL_ALERTS = "official_alerts"
     const val REGIONAL_NEWS = "regional_news"
 
+}
+
+private fun NavController.navigateSafely(
+    route: String,
+    builder: androidx.navigation.NavOptionsBuilder.() -> Unit = {
+        launchSingleTop = true
+    }
+) {
+    val currentEntry = currentBackStackEntry ?: return
+
+    if (currentEntry.lifecycle.currentState !=
+        androidx.lifecycle.Lifecycle.State.RESUMED
+    ) {
+        return
+    }
+
+    if (currentDestination?.route == route) {
+        return
+    }
+
+    navigate(route, builder)
 }
 
 // Controls navigation between app screens.
@@ -95,7 +117,12 @@ fun AppNavigation(
         composable(AppRoutes.HOME) {
             HomeScreen(
                 onNavigate = { route ->
-                    navController.navigate(route)
+                    navController.navigateSafely(route) {
+                        popUpTo(AppRoutes.HOME) {
+                            inclusive = false
+                        }
+                        launchSingleTop = true
+                    }
                 },
                 isDarkTheme = isDarkTheme,
                 onThemeChange = onThemeChange
@@ -121,7 +148,7 @@ fun AppNavigation(
                     navController.popBackStack()
                 },
                 onNavigate = { route ->
-                    navController.navigate(route)
+                    navController.navigateSafely(route)
                 }
             )
         }
@@ -188,7 +215,7 @@ fun AppNavigation(
                     navController.popBackStack()
                 },
                 onSettingClick = { settingKey ->
-                    navController.navigate(
+                    navController.navigateSafely(
                         "settings_detail/$settingKey"
                     )
                 }
@@ -277,10 +304,10 @@ fun AppNavigation(
                 userName = currentUser?.displayName,
                 userEmail = currentUser?.email,
                 onLoginClick = {
-                    navController.navigate(AppRoutes.LOGIN)
+                    navController.navigateSafely(AppRoutes.LOGIN)
                 },
                 onRegisterClick = {
-                    navController.navigate(AppRoutes.REGISTER)
+                    navController.navigateSafely(AppRoutes.REGISTER)
                 },
                 onBackClick = {
                     navController.popBackStack()
@@ -364,7 +391,7 @@ fun AppNavigation(
                 },
 
                 onRegisterClick = {
-                    navController.navigate(AppRoutes.REGISTER)
+                    navController.navigateSafely(AppRoutes.REGISTER)
                 },
 
                 onBackClick = {
@@ -430,7 +457,7 @@ fun AppNavigation(
                 },
 
                 onLoginClick = {
-                    navController.navigate(AppRoutes.LOGIN)
+                    navController.navigateSafely(AppRoutes.LOGIN)
                 },
 
                 onBackClick = {
