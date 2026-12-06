@@ -17,6 +17,9 @@ import com.example.cycloneconnect.data.preferences.SettingsDataStore
 import com.example.cycloneconnect.navigation.AppNavigation
 import com.example.cycloneconnect.ui.theme.CycloneConnectTheme
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.example.cycloneconnect.ui.screens.splash.SplashScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -40,6 +43,8 @@ class MainActivity : ComponentActivity() {
 
             CycloneConnectTheme(darkTheme = isDarkTheme) {
 
+                var showSplash by remember { mutableStateOf(true) }
+
                 SideEffect {
                     val window = this@MainActivity.window
 
@@ -53,8 +58,8 @@ class MainActivity : ComponentActivity() {
                         window.decorView
                     )
 
-                    // White status bar icons for the dark navy header.
-                    controller.isAppearanceLightStatusBars = false
+                    // Status bar icons follow the selected app theme.
+                    controller.isAppearanceLightStatusBars = !isDarkTheme
 
                     // Navigation bar icons follow the selected app theme.
                     controller.isAppearanceLightNavigationBars = !isDarkTheme
@@ -67,14 +72,22 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                AppNavigation(
-                    isDarkTheme = isDarkTheme,
-                    onThemeChange = { enabled ->
-                        coroutineScope.launch {
-                            settingsDataStore.updateDarkTheme(enabled)
+                if (showSplash) {
+                    SplashScreen(
+                        onSplashFinished = {
+                            showSplash = false
                         }
-                    }
-                )
+                    )
+                } else {
+                    AppNavigation(
+                        isDarkTheme = isDarkTheme,
+                        onThemeChange = { enabled ->
+                            coroutineScope.launch {
+                                settingsDataStore.updateDarkTheme(enabled)
+                            }
+                        }
+                    )
+                }
             }
         }
     }
