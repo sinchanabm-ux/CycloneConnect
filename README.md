@@ -155,16 +155,13 @@ The navigation graph is defined in `navigation/AppNavigation.kt`. The table belo
 | Volunteer | Placeholder (`ComingSoonScreen`) |
 | Donate | Placeholder (`ComingSoonScreen`) |
 | Privacy | Placeholder (`ComingSoonScreen`) |
-| Search result destination | Placeholder screen for the selected city |
 | Other settings categories | Placeholder screens where no dedicated page is wired |
 
 A destination being present in the navigation graph does not mean its underlying service is implemented. In particular, emergency dispatch, official-alert ingestion, and the missing live data repositories are not available in this archive.
 
 ## Proposed end-to-end system architecture
 
-The project implementation draft describes CycloneConnect as an integrated disaster-management concept with three connected areas: distributed cyclone-data preparation, research-model development/inference, and an Android-facing information and emergency-support application. The architecture diagram supplied with the project materials is included at [`docs/architecture/bda-architecture.webp`](docs/architecture/bda-architecture.webp).
-
-![Big Data Analytics architecture: GridSat-B1 and IBTrACS ingestion, a two-laptop HDFS/Spark cluster, MongoDB storage, and downstream model/application use](docs/architecture/bda-architecture.webp)
+The project implementation draft describes CycloneConnect as an integrated disaster-management concept with three connected areas: distributed cyclone-data preparation, research-model development/inference, and an Android-facing information and emergency-support application. The architecture diagram supplied with the project materials is included at 
 
 ### Big Data Analytics architecture shown in the diagram
 
@@ -527,12 +524,6 @@ CycloneConnect/
 
 **Build note:** The uploaded ZIP snapshot is not a complete, build-ready Android source tree. `MainActivity`, screens, and ViewModels import classes from missing `data.preferences`, `data.location`, `data.weather`, and `data.news` packages. A successful build requires restoring those files first. Do not treat the presence of a dependency or UI screen as proof that the corresponding feature is fully wired.
 
-### Proposed end-to-end system architecture
-
-The project implementation draft describes CycloneConnect as an integrated disaster-management concept with three connected areas: distributed cyclone-data preparation, research-model development/inference, and an Android-facing information and emergency-support application. The architecture diagram supplied with the project materials is included at [`docs/architecture/bda-architecture.webp`](docs/architecture/bda-architecture.webp).
-
-![Big Data Analytics architecture: GridSat-B1 and IBTrACS ingestion, a two-laptop HDFS/Spark cluster, MongoDB storage, and downstream model/application use](docs/architecture/bda-architecture.webp)
-
 ### Big Data Analytics architecture shown in the diagram
 
 1. **Data sources:** NOAA NCEI GridSat-B1 infrared brightness-temperature NetCDF files (three-hourly) and IBTrACS best-track CSV records containing time, latitude, longitude, and wind-speed information.
@@ -709,9 +700,9 @@ The current emergency screen is an interface/navigation prototype. This archive 
 - Hema Shree G — 1BM24CD071
 - Sinchana B M — 1BM24CD072
 
-**Project guide:** Dr. Kalyan N  
+**Project guide:** Dr. Shyamala G, Dr. Kalyan N, Prof. Sandhya G  
 **Institution:** BMS College of Engineering  
-**Project areas:** Big Data Analytics, Deep Learning, and Mobile Application Development
+**Project areas:** Mobile Application Development, Deep Learning, and Big Data Analytics
 
 ---
 
@@ -722,6 +713,8 @@ The current emergency screen is an interface/navigation prototype. This archive 
 3. Manju et al. (2025). *ConvLSTM-based Tropical Cyclone Intensity Estimation and Classification Using Satellite Imagery over the North Indian Ocean*. PLOS ONE. [https://doi.org/10.1371/journal.pone.0330705](https://doi.org/10.1371/journal.pone.0330705).
 4. Duong et al. (2023). *Objective Satellite Methods Including AI Algorithms Reviewed for the Tenth International Workshop on Tropical Cyclones*. Tropical Cyclone Research and Review. [https://doi.org/10.1016/j.tcrr.2023.11.001](https://doi.org/10.1016/j.tcrr.2023.11.001).
 5. Kabir and Madria (2019). *A Deep Learning Approach for Tweet Classification and Rescue Scheduling for Effective Disaster Management*. ACM SIGSPATIAL GIS.
+6. [Open-Meteo API – weather and wind observations](https://api.open-meteo.com/v1/forecast)
+7. Google News RSS – regional news retrieval.
 
 ---
 
