@@ -1,47 +1,43 @@
+
 package com.example.cycloneconnect.ui.screens.auth
 
 import android.util.Patterns
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.R
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.example.cycloneconnect.viewmodel.AuthViewModel
 
 @Composable
 fun LoginScreen(
-    onLoginClick: (
-        String,
-        String,
-        (Boolean, String?) -> Unit
-    ) -> Unit,
+    authViewModel: AuthViewModel,
     onRegisterClick: () -> Unit,
-    onGoogleSignInClick: (
-            (Boolean, String?) -> Unit
-    ) -> Unit,
+    onGoogleSignInClick: () -> Unit,
     onBackClick: () -> Unit
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf("") }
+    var validationError by remember { mutableStateOf<String?>(null) }
+
+    val uiState by authViewModel.uiState.collectAsState()
 
     Column(
         modifier = Modifier
@@ -96,7 +92,6 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-
             Spacer(modifier = Modifier.height(8.dp))
 
             // Welcome card
@@ -107,9 +102,7 @@ fun LoginScreen(
                 ),
                 shape = RoundedCornerShape(18.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(20.dp)
-                ) {
+                Column(modifier = Modifier.padding(20.dp)) {
                     Text(
                         text = "Welcome Back!",
                         style = MaterialTheme.typography.headlineMedium,
@@ -135,7 +128,8 @@ fun LoginScreen(
                 value = email,
                 onValueChange = {
                     email = it
-                    errorMessage = ""
+                    validationError = null
+                    authViewModel.clearError()
                 },
                 label = { Text("Email Address") },
                 placeholder = { Text("Enter your email") },
@@ -145,7 +139,8 @@ fun LoginScreen(
                 ),
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !uiState.isLoading
             )
 
             Spacer(modifier = Modifier.height(18.dp))
@@ -155,7 +150,8 @@ fun LoginScreen(
                 value = password,
                 onValueChange = {
                     password = it
-                    errorMessage = ""
+                    validationError = null
+                    authViewModel.clearError()
                 },
                 label = { Text("Password") },
                 placeholder = { Text("Enter your password") },
@@ -179,14 +175,18 @@ fun LoginScreen(
                 ),
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !uiState.isLoading
             )
 
-            if (errorMessage.isNotEmpty()) {
+            // Error message
+            val displayedError = validationError ?: uiState.errorMessage
+
+            if (displayedError != null) {
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = errorMessage,
+                    text = displayedError,
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -197,7 +197,7 @@ fun LoginScreen(
             // Login button
             Button(
                 onClick = {
-                    errorMessage = when {
+                    validationError = when {
                         email.isBlank() ->
                             "Please enter your email"
 
@@ -208,28 +208,32 @@ fun LoginScreen(
                         password.isBlank() ->
                             "Please enter your password"
 
-                        else -> ""
+                        else -> null
                     }
 
-                    if (errorMessage.isEmpty()) {
-                        onLoginClick(email.trim(), password) { success, message ->
-
-                            if (!success) {
-                                errorMessage = message ?: "Login failed. Please try again."
-                            }
-                        }
+                    if (validationError == null) {
+                        authViewModel.login(email.trim(), password)
                     }
                 },
+                enabled = !uiState.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Text(
-                    text = "Login",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+                    Text(
+                        text = "Login",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -261,16 +265,8 @@ fun LoginScreen(
 
             // Google Sign-In button
             OutlinedButton(
-                onClick = {
-                    errorMessage = ""
-
-                    onGoogleSignInClick { success, message ->
-                        if (!success) {
-                            errorMessage = message
-                                ?: "Google Sign-In failed. Please try again."
-                        }
-                    }
-                },
+                onClick = onGoogleSignInClick,
+                enabled = !uiState.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
@@ -280,7 +276,6 @@ fun LoginScreen(
                     contentColor = MaterialTheme.colorScheme.onSurface
                 )
             ) {
-
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
@@ -299,22 +294,22 @@ fun LoginScreen(
                         fontWeight = FontWeight.Medium
                     )
                 }
-
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
             // Registration navigation
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "New to CycloneConnect?",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium
                 )
 
-                TextButton(onClick = onRegisterClick) {
+                TextButton(
+                    onClick = onRegisterClick,
+                    enabled = !uiState.isLoading
+                ) {
                     Text(
                         text = "Create Account",
                         fontWeight = FontWeight.Bold
