@@ -1,4 +1,3 @@
-
 package com.example.cycloneconnect
 
 import android.os.Bundle
@@ -20,6 +19,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.cycloneconnect.ui.screens.splash.SplashScreen
+import androidx.compose.runtime.saveable.rememberSaveable
 
 class MainActivity : ComponentActivity() {
 
@@ -43,7 +43,9 @@ class MainActivity : ComponentActivity() {
 
             CycloneConnectTheme(darkTheme = isDarkTheme) {
 
-                var showSplash by remember { mutableStateOf(true) }
+                var showSplash by rememberSaveable {
+                    mutableStateOf(savedInstanceState == null)
+                }
 
                 SideEffect {
                     val window = this@MainActivity.window

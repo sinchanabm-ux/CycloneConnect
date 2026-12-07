@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import com.example.cycloneconnect.data.location.CoastalCities
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.cycloneconnect.navigation.AppRoutes
 import com.example.cycloneconnect.ui.theme.emergencyRed
@@ -31,15 +30,13 @@ import com.example.cycloneconnect.ui.theme.onEmergencyRed
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
-import java.util.Locale
 import kotlin.math.roundToInt
+import java.util.Locale
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import com.example.cycloneconnect.data.location.LOCATION_PERMISSIONS
-import com.example.cycloneconnect.data.location.getCurrentFix
-import com.example.cycloneconnect.data.location.getPlaceName
 import com.example.cycloneconnect.data.location.hasLocationPermission
 import com.example.cycloneconnect.data.weather.WindResponse
 import com.example.cycloneconnect.viewmodel.WindViewModel
@@ -47,6 +44,8 @@ import com.example.cycloneconnect.ui.components.LocationSearch
 import com.example.cycloneconnect.ui.components.SearchLocation
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.example.cycloneconnect.ui.theme.AppTopBar
+import com.example.cycloneconnect.viewmodel.HomeViewModel
+import com.example.cycloneconnect.viewmodel.LocationUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,57 +67,50 @@ fun HomeScreen(
 
     val context = LocalContext.current
 
+
     val windViewModel: WindViewModel = viewModel()
+    val homeViewModel: HomeViewModel = viewModel()
 
     val listState = rememberLazyListState()
 
+    // Observe wind data
     val windData by windViewModel.windData.collectAsState()
     val isWindLoading by windViewModel.isLoading.collectAsState()
     val windError by windViewModel.error.collectAsState()
     val localWindIntensity by windViewModel.localWindIntensity.collectAsState()
 
-    var locationState by remember { mutableStateOf<LocationUiState>(LocationUiState.Loading) }
+    // Observe location data
+    val locationState by homeViewModel.locationState.collectAsState()
+    val isViewingSearchedLocation by
+    homeViewModel.isViewingSearchedLocation.collectAsState()
+    val selectedCoordinates by
+    homeViewModel.selectedCoordinates.collectAsState()
 
-    var isViewingSearchedLocation by remember {
-        mutableStateOf(false)
-    }
-
-    suspend fun refreshLocation() {
-
-        // Returning to the user's GPS location.
-        isViewingSearchedLocation = false
-
-        locationState = LocationUiState.Loading
-        val fix = getCurrentFix(context)
-
-        if (fix != null) {
-            // Fetch live wind conditions for the user's GPS coordinates.
+    // Fetch wind whenever the selected coordinates change
+    LaunchedEffect(selectedCoordinates) {
+        selectedCoordinates?.let { fix ->
             windViewModel.fetchWind(fix.lat, fix.lon)
         }
-
-        locationState = if (fix == null) {
-            LocationUiState.Unavailable
-        } else {
-            val nearest = CoastalCities.nearest(CoastalCities.load(context), fix.lat, fix.lon)
-            LocationUiState.Found(
-                placeName = getPlaceName(context, fix.lat, fix.lon),
-                coords = String.format(Locale.US, "%.4f, %.4f", fix.lat, fix.lon),
-                coastLabel = nearest?.first?.label,
-                distanceKm = nearest?.second
-            )
-        }
     }
 
+    // Handle Android location permissions
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { result ->
-        if (result.values.any { it }) scope.launch { refreshLocation() }
-        else locationState = LocationUiState.Denied
+        if (result.values.any { it }) {
+            homeViewModel.refreshLocation()
+        } else {
+            homeViewModel.onPermissionDenied()
+        }
     }
 
+    // Initial location check
     LaunchedEffect(Unit) {
-        if (hasLocationPermission(context)) refreshLocation()
-        else permissionLauncher.launch(LOCATION_PERMISSIONS)
+        if (hasLocationPermission(context)) {
+            homeViewModel.refreshLocation()
+        } else {
+            permissionLauncher.launch(LOCATION_PERMISSIONS)
+        }
     }
 
     // Main navigation drawer containing the app menu.
@@ -324,15 +316,13 @@ fun HomeScreen(
                             },
 
                             onRetry = {
-                                scope.launch { refreshLocation() }
+                                homeViewModel.refreshLocation()
                             },
 
                             isViewingSearchedLocation = isViewingSearchedLocation,
 
                             onReturnToMyLocation = {
-                                scope.launch {
-                                    refreshLocation()
-                                }
+                                homeViewModel.refreshLocation()
                             }
                         )
                     }
@@ -351,39 +341,19 @@ fun HomeScreen(
                         LocationSearch(
                             onLocationSelected = { location: SearchLocation ->
 
-                                // Fetch wind data for the selected city.
-                                windViewModel.fetchWind(
-                                    location.latitude,
-                                    location.longitude
+                                // Update the selected location in HomeViewModel.
+                                homeViewModel.selectLocation(
+                                    name = location.name,
+                                    latitude = location.latitude,
+                                    longitude = location.longitude
                                 )
 
-                                // Find the nearest coast for reference.
-                                val nearest = CoastalCities.nearest(
-                                    CoastalCities.load(context),
-                                    location.latitude,
-                                    location.longitude
-                                )
-
-                                // Update the displayed location.
-                                locationState = LocationUiState.Found(
-                                    placeName = location.name,
-                                    coords = String.format(
-                                        Locale.US,
-                                        "%.4f, %.4f",
-                                        location.latitude,
-                                        location.longitude
-                                    ),
-                                    coastLabel = nearest?.first?.label,
-                                    distanceKm = nearest?.second
-                                )
-
-                                // Mark this as a searched location.
-                                isViewingSearchedLocation = true
-
+                                // Scroll back to the top of the dashboard.
                                 scope.launch {
                                     listState.animateScrollToItem(0)
                                 }
                             }
+
                         )
                     }
 
@@ -419,19 +389,7 @@ fun HomeScreen(
     }
 }
 
-  // <- end of HomeScreen
-
-sealed interface LocationUiState {
-    data object Loading : LocationUiState
-    data object Denied : LocationUiState
-    data object Unavailable : LocationUiState
-    data class Found(
-        val placeName: String?,
-        val coords: String,
-        val coastLabel: String?,
-        val distanceKm: Float?
-    ) : LocationUiState
-}
+// <- end of HomeScreen
 
 // --------------------------------------------------
 // LOCATION SECTION
