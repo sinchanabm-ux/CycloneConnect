@@ -9,7 +9,6 @@ import com.example.cycloneconnect.ui.screens.ComingSoonScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.ProfileScreen
 import com.example.cycloneconnect.ui.screens.auth.LoginScreen
 import com.example.cycloneconnect.ui.screens.auth.RegisterScreen
-import com.example.cycloneconnect.auth.AuthManager
 import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +32,10 @@ import com.example.cycloneconnect.ui.screens.settings.CycloneAlertSettingsScreen
 import com.example.cycloneconnect.ui.screens.settings.LocationSafetySettingsScreen
 import com.example.cycloneconnect.ui.screens.settings.OfflineConnectivitySettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.AccessibilitySettingsScreen
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.LaunchedEffect
+import com.example.cycloneconnect.viewmodel.AuthViewModel
+import androidx.compose.runtime.collectAsState
 
 // Stores the names of all app destinations.
 object AppRoutes {
@@ -115,6 +118,8 @@ fun AppNavigation(
     var currentUser by remember {
         mutableStateOf(auth.currentUser)
     }
+
+    val authViewModel: AuthViewModel = viewModel()
 
     DisposableEffect(auth) {
         val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
@@ -235,7 +240,7 @@ fun AppNavigation(
                 },
                 onSettingClick = { settingKey ->
                     navController.navigateSafely(
-                        "settings_detail/$settingKey"
+                        AppRoutes.SETTINGS_DETAIL.replace("{settingKey}", settingKey)
                     )
                 }
             )
@@ -310,14 +315,6 @@ fun AppNavigation(
             )
         }
 
-        composable("help_support") {
-            HelpSupportScreen(
-                onBackClick = {
-                    navController.popBackSafely()
-                }
-            )
-        }
-
         composable(AppRoutes.PROFILE) {
             ProfileScreen(
                 userName = currentUser?.displayName,
@@ -357,51 +354,40 @@ fun AppNavigation(
         }
 
         composable(AppRoutes.LOGIN) {
-            LoginScreen(
-                onLoginClick = { email, password, onResult ->
-                    AuthManager().loginUser(
-                        email = email,
-                        password = password
-                    ) { success, message ->
-                        onResult(success, message)
 
-                        if (success) {
-                            navController.navigate(AppRoutes.HOME) {
-                                popUpTo(AppRoutes.HOME) {
-                                    inclusive = false
-                                }
-                                launchSingleTop = true
-                            }
+            val authState by authViewModel.uiState.collectAsState()
+
+            // Navigate only after successful authentication.
+            LaunchedEffect(authState.isSuccess) {
+                if (authState.isSuccess) {
+                    navController.navigate(AppRoutes.HOME) {
+                        popUpTo(AppRoutes.HOME) {
+                            inclusive = false
                         }
+                        launchSingleTop = true
                     }
-                },
 
-                onGoogleSignInClick = { onResult ->
+                    authViewModel.resetState()
+                }
+            }
+
+            LoginScreen(
+                authViewModel = authViewModel,
+
+                onGoogleSignInClick = {
                     coroutineScope.launch {
                         try {
                             val idToken = GoogleAuthManager()
                                 .getGoogleIdToken(context)
 
-                            AuthManager().signInWithGoogle(idToken) { success, message ->
-                                onResult(success, message)
-
-                                if (success) {
-                                    navController.navigate(AppRoutes.HOME) {
-                                        popUpTo(AppRoutes.HOME) {
-                                            inclusive = false
-                                        }
-                                        launchSingleTop = true
-                                    }
-                                }
-                            }
+                            authViewModel.signInWithGoogle(idToken)
 
                         } catch (_: GetCredentialCancellationException) {
                             // User canceled Google Sign-In.
-                            // Do not display an error message.
 
                         } catch (exception: Exception) {
-                            onResult(
-                                false,
+                            // Display Google credential errors.
+                            authViewModel.reportError(
                                 exception.localizedMessage
                                     ?: "Google Sign-In failed. Please try again."
                             )
@@ -410,64 +396,56 @@ fun AppNavigation(
                 },
 
                 onRegisterClick = {
+                    authViewModel.resetState()
                     navController.navigateSafely(AppRoutes.REGISTER)
                 },
 
                 onBackClick = {
+                    authViewModel.resetState()
                     navController.popBackSafely()
                 }
             )
         }
 
         composable(AppRoutes.REGISTER) {
-            RegisterScreen(
 
-                onRegisterClick = { name, email, password, onResult ->
-                    AuthManager().registerUser(
-                        name = name,
-                        email = email,
-                        password = password
-                    ) { success, message ->
+            val authState by authViewModel.uiState.collectAsState()
 
-                        onResult(success, message)
+            // Reset any previous authentication result when entering registration.
+            LaunchedEffect(Unit) {
+                authViewModel.resetState()
+            }
 
-                        if (success) {
-                            navController.navigate(AppRoutes.HOME) {
-                                popUpTo(AppRoutes.HOME) {
-                                    inclusive = false
-                                }
-                                launchSingleTop = true
-                            }
+            // Navigate when registration or Google Sign-In succeeds.
+            LaunchedEffect(authState.isSuccess) {
+                if (authState.isSuccess) {
+                    navController.navigate(AppRoutes.HOME) {
+                        popUpTo(AppRoutes.HOME) {
+                            inclusive = false
                         }
+                        launchSingleTop = true
                     }
-                },
 
-                onGoogleSignInClick = { onResult ->
+                    authViewModel.resetState()
+                }
+            }
+
+            RegisterScreen(
+                authViewModel = authViewModel,
+
+                onGoogleSignInClick = {
                     coroutineScope.launch {
                         try {
                             val idToken = GoogleAuthManager()
                                 .getGoogleIdToken(context)
 
-                            AuthManager().signInWithGoogle(idToken) { success, message ->
-
-                                onResult(success, message)
-
-                                if (success) {
-                                    navController.navigate(AppRoutes.HOME) {
-                                        popUpTo(AppRoutes.HOME) {
-                                            inclusive = false
-                                        }
-                                        launchSingleTop = true
-                                    }
-                                }
-                            }
+                            authViewModel.signInWithGoogle(idToken)
 
                         } catch (_: GetCredentialCancellationException) {
                             // User canceled Google Sign-In.
 
                         } catch (exception: Exception) {
-                            onResult(
-                                false,
+                            authViewModel.reportError(
                                 exception.localizedMessage
                                     ?: "Google Sign-In failed. Please try again."
                             )
@@ -476,10 +454,12 @@ fun AppNavigation(
                 },
 
                 onLoginClick = {
+                    authViewModel.resetState()
                     navController.navigateSafely(AppRoutes.LOGIN)
                 },
 
                 onBackClick = {
+                    authViewModel.resetState()
                     navController.popBackSafely()
                 }
             )

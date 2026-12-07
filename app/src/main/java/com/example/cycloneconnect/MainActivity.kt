@@ -9,17 +9,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.cycloneconnect.data.preferences.SettingsDataStore
 import com.example.cycloneconnect.navigation.AppNavigation
-import com.example.cycloneconnect.ui.theme.CycloneConnectTheme
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.example.cycloneconnect.ui.screens.splash.SplashScreen
-import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.cycloneconnect.ui.theme.CycloneConnectTheme
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -35,9 +36,21 @@ class MainActivity : ComponentActivity() {
                 SettingsDataStore(context.applicationContext)
             }
 
-            val isDarkTheme by settingsDataStore.darkTheme.collectAsState(
-                initial = false
+            // Wait for the saved theme preference to load.
+            val darkThemeFlow = remember(settingsDataStore) {
+                settingsDataStore.darkTheme.map { it as Boolean? }
+            }
+
+            val darkThemePreference by darkThemeFlow.collectAsState(
+                initial = null
             )
+
+            // Do not render the app with a temporary light theme.
+            if (darkThemePreference == null) {
+                return@setContent
+            }
+
+            val isDarkTheme = darkThemePreference == true
 
             val coroutineScope = rememberCoroutineScope()
 
@@ -52,8 +65,11 @@ class MainActivity : ComponentActivity() {
 
                     WindowCompat.setDecorFitsSystemWindows(window, false)
 
-                    window.statusBarColor = android.graphics.Color.TRANSPARENT
-                    window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                    window.statusBarColor =
+                        android.graphics.Color.TRANSPARENT
+
+                    window.navigationBarColor =
+                        android.graphics.Color.TRANSPARENT
 
                     val controller = WindowInsetsControllerCompat(
                         window,
