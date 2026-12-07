@@ -1,3 +1,4 @@
+
 package com.example.cycloneconnect.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -5,6 +6,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.cycloneconnect.cyclone.intensityCategory
 import com.example.cycloneconnect.data.weather.WeatherRepository
 import com.example.cycloneconnect.data.weather.WindResponse
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +30,8 @@ class WindViewModel : ViewModel() {
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
 
+    private var fetchJob: Job? = null
+
     val localWindIntensity: StateFlow<String> =
         windData.map { response ->
             response?.current?.windSpeed?.let { speedKmh ->
@@ -39,19 +46,38 @@ class WindViewModel : ViewModel() {
 
     fun fetchWind(latitude: Double, longitude: Double) {
 
-        viewModelScope.launch {
+        // Cancel any previous wind request
+        fetchJob?.cancel()
+
+        // Start the latest request
+        fetchJob = viewModelScope.launch {
+
             _isLoading.value = true
             _error.value = null
 
             try {
-                _windData.value = repository.getCurrentWind(
+                val response = repository.getCurrentWind(
                     latitude = latitude,
                     longitude = longitude
                 )
+
+                // Prevent a canceled request from updating the UI
+                currentCoroutineContext().ensureActive()
+
+                _windData.value = response
+                _isLoading.value = false
+
+            } catch (e: CancellationException) {
+                // Never treat cancellation as a normal API error
+                throw e
+
             } catch (e: Exception) {
+
+                currentCoroutineContext().ensureActive()
+
                 _error.value = e.localizedMessage
                     ?: "Unable to fetch wind data"
-            } finally {
+
                 _isLoading.value = false
             }
         }
