@@ -16,7 +16,7 @@ local.properties
 .idea
 
 .venv/
-data/
+/data/
 *.parquet
 *.npz
 *.npy

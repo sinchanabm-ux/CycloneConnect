@@ -78,6 +78,25 @@ private fun NavController.navigateSafely(
     navigate(route, builder)
 }
 
+// Pops the current screen only when it is safe to do so.
+// Rapid taps on a back button would otherwise pop the start destination
+// (HOME) too, leaving an empty back stack and a blank screen.
+private fun NavController.popBackSafely() {
+    val currentEntry = currentBackStackEntry ?: return
+
+    if (currentEntry.lifecycle.currentState !=
+        androidx.lifecycle.Lifecycle.State.RESUMED
+    ) {
+        return
+    }
+
+    if (previousBackStackEntry == null) {
+        return
+    }
+
+    popBackStack()
+}
+
 // Controls navigation between app screens.
 @Composable
 fun AppNavigation(
@@ -132,20 +151,20 @@ fun AppNavigation(
         // Emergency-related screens
         composable(AppRoutes.EMERGENCY) {
             ComingSoonScreen("Emergency Information") {
-                navController.popBackStack()
+                navController.popBackSafely()
             }
         }
 
         composable(AppRoutes.FAMILY) {
             ComingSoonScreen("Family & Friends") {
-                navController.popBackStack()
+                navController.popBackSafely()
             }
         }
 
         composable(AppRoutes.SOS) {
             EmergencyHelpScreen(
                 onBackClick = {
-                    navController.popBackStack()
+                    navController.popBackSafely()
                 },
                 onNavigate = { route ->
                     navController.navigateSafely(route)
@@ -157,27 +176,27 @@ fun AppNavigation(
         composable(AppRoutes.SEARCH) { backStackEntry ->
             val city = backStackEntry.arguments?.getString("city") ?: "Search Locations"
             ComingSoonScreen(city) {
-                navController.popBackStack()
+                navController.popBackSafely()
             }
         }
 
         // News and notification screens
         composable(AppRoutes.NOTIFICATIONS) {
             ComingSoonScreen("Notifications") {
-                navController.popBackStack()
+                navController.popBackSafely()
             }
         }
 
         composable(AppRoutes.OFFICIAL_ALERTS) {
             ComingSoonScreen("Official Cyclone Alerts") {
-                navController.popBackStack()
+                navController.popBackSafely()
             }
         }
 
         composable(AppRoutes.REGIONAL_NEWS) {
             RegionalNewsScreen(
                 onBackClick = {
-                    navController.popBackStack()
+                    navController.popBackSafely()
                 }
             )
         }
@@ -185,26 +204,26 @@ fun AppNavigation(
         // Other app screens
         composable(AppRoutes.VOLUNTEER) {
             ComingSoonScreen("Volunteer") {
-                navController.popBackStack()
+                navController.popBackSafely()
             }
         }
 
         composable(AppRoutes.DONATE) {
             ComingSoonScreen("Donate") {
-                navController.popBackStack()
+                navController.popBackSafely()
             }
         }
 
         composable(AppRoutes.PRIVACY) {
             ComingSoonScreen("Privacy") {
-                navController.popBackStack()
+                navController.popBackSafely()
             }
         }
 
         composable(AppRoutes.HELP) {
             HelpSupportScreen(
                 onBackClick = {
-                    navController.popBackStack()
+                    navController.popBackSafely()
                 }
             )
         }
@@ -212,7 +231,7 @@ fun AppNavigation(
         composable(AppRoutes.SETTINGS) {
             SettingsScreen(
                 onBackClick = {
-                    navController.popBackStack()
+                    navController.popBackSafely()
                 },
                 onSettingClick = { settingKey ->
                     navController.navigateSafely(
@@ -245,7 +264,7 @@ fun AppNavigation(
                 "cyclone_alerts" -> {
                     CycloneAlertSettingsScreen(
                         onBackClick = {
-                            navController.popBackStack()
+                            navController.popBackSafely()
                         }
                     )
                 }
@@ -253,21 +272,21 @@ fun AppNavigation(
                 "location_safety" -> {
                     LocationSafetySettingsScreen(
                         onBackClick = {
-                            navController.popBackStack()
+                            navController.popBackSafely()
                         }
                     )
                 }
 
                 "offline_connectivity" -> {
                     OfflineConnectivitySettingsScreen(
-                        onBackClick = { navController.popBackStack() }
+                        onBackClick = { navController.popBackSafely() }
                     )
                 }
 
                 "accessibility" -> {
                     AccessibilitySettingsScreen(
                         onBackClick = {
-                            navController.popBackStack()
+                            navController.popBackSafely()
                         }
                     )
                 }
@@ -276,7 +295,7 @@ fun AppNavigation(
                     ComingSoonScreen(
                         title = settingTitle,
                         onBackClick = {
-                            navController.popBackStack()
+                            navController.popBackSafely()
                         }
                     )
                 }
@@ -286,7 +305,7 @@ fun AppNavigation(
         composable(AppRoutes.ABOUT) {
             AboutScreen(
                 onBackClick = {
-                    navController.popBackStack()
+                    navController.popBackSafely()
                 }
             )
         }
@@ -294,7 +313,7 @@ fun AppNavigation(
         composable("help_support") {
             HelpSupportScreen(
                 onBackClick = {
-                    navController.popBackStack()
+                    navController.popBackSafely()
                 }
             )
         }
@@ -310,7 +329,7 @@ fun AppNavigation(
                     navController.navigateSafely(AppRoutes.REGISTER)
                 },
                 onBackClick = {
-                    navController.popBackStack()
+                    navController.popBackSafely()
                 },
                 onLogoutClick = {
                     auth.signOut()
@@ -395,7 +414,7 @@ fun AppNavigation(
                 },
 
                 onBackClick = {
-                    navController.popBackStack()
+                    navController.popBackSafely()
                 }
             )
         }
@@ -461,7 +480,7 @@ fun AppNavigation(
                 },
 
                 onBackClick = {
-                    navController.popBackStack()
+                    navController.popBackSafely()
                 }
             )
         }
