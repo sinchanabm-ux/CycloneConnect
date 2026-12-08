@@ -1,3 +1,4 @@
+
 package com.example.cycloneconnect.data.news.repository
 
 import android.util.Log
@@ -13,7 +14,6 @@ import java.util.Locale
 class NewsRepository {
 
     private val api = RetrofitClient.googleNewsApi
-
 
     private fun parsePubDate(pubDate: String): Long {
         val formats = listOf(
@@ -37,7 +37,6 @@ class NewsRepository {
         return Long.MIN_VALUE
     }
 
-
     suspend fun getCycloneNews(
         query: String = "cyclone India"
     ): Result<List<CycloneArticle>> {
@@ -52,10 +51,7 @@ class NewsRepository {
                 }
             }
 
-
-
             val thirtyDaysInMillis = 30L * 24 * 60 * 60 * 1000
-
             val cutoffTime = System.currentTimeMillis() - thirtyDaysInMillis
 
             // Remove duplicate article links.
@@ -90,8 +86,6 @@ class NewsRepository {
             }
 
             Result.success(sortedArticles)
-
-
 
         } catch (exception: CancellationException) {
             throw exception

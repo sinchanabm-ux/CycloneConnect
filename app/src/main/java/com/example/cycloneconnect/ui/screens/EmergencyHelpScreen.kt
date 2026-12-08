@@ -1,4 +1,3 @@
-
 package com.example.cycloneconnect.ui.screens
 
 import androidx.compose.foundation.background
@@ -21,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.navigation.AppRoutes
 import com.example.cycloneconnect.ui.theme.AppTopBar
@@ -111,7 +111,7 @@ fun EmergencyHelpScreen(
                     Text(
                         text = "Emergency SOS",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onError
                     )
 
@@ -131,7 +131,7 @@ fun EmergencyHelpScreen(
             Text(
                 text = "Emergency Resources",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
 
@@ -227,7 +227,7 @@ fun EmergencyResourceCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimary
                 )
 
