@@ -1,5 +1,4 @@
-
-package com.example.cycloneconnect.ui.screens.settings
+package com.example.cycloneconnect.ui.screens.sidemenu.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*

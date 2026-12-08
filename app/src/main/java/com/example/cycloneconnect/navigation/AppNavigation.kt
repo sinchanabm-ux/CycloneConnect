@@ -28,9 +28,9 @@ import com.example.cycloneconnect.ui.screens.sidemenu.HelpSupportScreen
 import com.example.cycloneconnect.ui.screens.news.RegionalNewsScreen
 import com.example.cycloneconnect.ui.screens.EmergencyHelpScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.SettingsScreen
-import com.example.cycloneconnect.ui.screens.settings.CycloneAlertSettingsScreen
-import com.example.cycloneconnect.ui.screens.settings.LocationSafetySettingsScreen
-import com.example.cycloneconnect.ui.screens.settings.OfflineConnectivitySettingsScreen
+import com.example.cycloneconnect.ui.screens.sidemenu.settings.CycloneAlertSettingsScreen
+import com.example.cycloneconnect.ui.screens.sidemenu.settings.LocationSafetySettingsScreen
+import com.example.cycloneconnect.ui.screens.sidemenu.settings.OfflineConnectivitySettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.AccessibilitySettingsScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.LaunchedEffect

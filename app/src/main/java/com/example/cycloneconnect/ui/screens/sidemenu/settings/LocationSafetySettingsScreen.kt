@@ -1,5 +1,4 @@
-
-package com.example.cycloneconnect.ui.screens.settings
+package com.example.cycloneconnect.ui.screens.sidemenu.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -14,12 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.data.preferences.SettingsDataStore
-import com.example.cycloneconnect.data.preferences.OfflineConnectivityPreferences
+import com.example.cycloneconnect.data.preferences.LocationSafetyPreferences
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import kotlinx.coroutines.launch
 
 @Composable
-fun OfflineConnectivitySettingsScreen(
+fun LocationSafetySettingsScreen(
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -28,8 +27,8 @@ fun OfflineConnectivitySettingsScreen(
         SettingsDataStore(context.applicationContext)
     }
 
-    val preferences by settingsDataStore.offlineConnectivityPreferences
-        .collectAsState(initial = OfflineConnectivityPreferences())
+    val preferences by settingsDataStore.locationSafetyPreferences
+        .collectAsState(initial = LocationSafetyPreferences())
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -50,7 +49,7 @@ fun OfflineConnectivitySettingsScreen(
                     .statusBarsPadding()
             ) {
                 AppTopBar(
-                    title = "Offline & Connectivity",
+                    title = "Location & Safety",
                     navigationIcon = {
                         IconButton(onClick = onBackClick) {
                             Icon(
@@ -69,88 +68,66 @@ fun OfflineConnectivitySettingsScreen(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                // OFFLINE RESOURCES
-                OfflineSectionTitle("OFFLINE RESOURCES")
+                // LOCATION SERVICES
+                SettingsSectionTitle("LOCATION SERVICES")
 
-                OfflineToggleCard(
-                    title = "Download Safety Guides",
-                    description = "Keep cyclone preparedness and emergency safety guides available offline.",
-                    checked = preferences.downloadGuides,
+                SettingsToggleCard(
+                    title = "Use Device Location",
+                    description = "Allow CycloneConnect to use your device location for relevant safety features.",
+                    checked = preferences.useDeviceLocation,
                     onCheckedChange = { enabled ->
                         coroutineScope.launch {
-                            settingsDataStore.updateDownloadGuides(enabled)
+                            settingsDataStore.updateUseDeviceLocation(enabled)
                         }
                     }
                 )
 
-                OfflineToggleCard(
-                    title = "Save Emergency Contacts Offline",
-                    description = "Keep important emergency contact information accessible without internet.",
-                    checked = preferences.saveEmergencyContacts,
+                SettingsToggleCard(
+                    title = "Location-Based Cyclone Alerts",
+                    description = "Receive alerts relevant to your current location.",
+                    checked = preferences.locationBasedAlerts,
                     onCheckedChange = { enabled ->
                         coroutineScope.launch {
-                            settingsDataStore.updateSaveEmergencyContacts(enabled)
+                            settingsDataStore.updateLocationBasedAlerts(enabled)
                         }
                     }
                 )
 
-                OfflineToggleCard(
-                    title = "Enable Offline Access",
-                    description = "Allow access to previously downloaded resources when you are offline.",
-                    checked = preferences.offlineAccess,
+                // EMERGENCY LOCATION SHARING
+                SettingsSectionTitle("EMERGENCY LOCATION SHARING")
+
+                SettingsToggleCard(
+                    title = "Share Location During SOS",
+                    description = "Include your location when sending an SOS message to rescuers or volunteers.",
+                    checked = preferences.shareLocationWithSOS,
                     onCheckedChange = { enabled ->
                         coroutineScope.launch {
-                            settingsDataStore.updateOfflineAccess(enabled)
+                            settingsDataStore.updateShareLocationWithSOS(enabled)
                         }
                     }
                 )
 
-                // CONNECTIVITY
-                OfflineSectionTitle("CONNECTIVITY")
-
-                OfflineToggleCard(
-                    title = "Bluetooth Mesh Communication",
-                    description = "Enable your preference for using Bluetooth mesh communication during network outages.",
-                    checked = preferences.bluetoothMesh,
+                SettingsToggleCard(
+                    title = "Include Coordinates",
+                    description = "Attach your geographical coordinates to emergency messages.",
+                    checked = preferences.includeCoordinates,
                     onCheckedChange = { enabled ->
                         coroutineScope.launch {
-                            settingsDataStore.updateBluetoothMesh(enabled)
+                            settingsDataStore.updateIncludeCoordinates(enabled)
                         }
                     }
                 )
 
-                OfflineToggleCard(
-                    title = "Allow Device Discovery",
-                    description = "Allow CycloneConnect to discover nearby devices for mesh communication.",
-                    checked = preferences.deviceDiscovery,
+                // SAFETY INFORMATION
+                SettingsSectionTitle("SAFETY INFORMATION")
+
+                SettingsToggleCard(
+                    title = "Nearby Emergency Shelters",
+                    description = "Use your location to find nearby emergency shelters when this feature is available.",
+                    checked = preferences.nearbyShelters,
                     onCheckedChange = { enabled ->
                         coroutineScope.launch {
-                            settingsDataStore.updateDeviceDiscovery(enabled)
-                        }
-                    }
-                )
-
-                OfflineToggleCard(
-                    title = "Automatically Reconnect",
-                    description = "Allow automatic reconnection to available mesh devices.",
-                    checked = preferences.autoReconnect,
-                    onCheckedChange = { enabled ->
-                        coroutineScope.launch {
-                            settingsDataStore.updateAutoReconnect(enabled)
-                        }
-                    }
-                )
-
-                // DATA & STORAGE
-                OfflineSectionTitle("DATA & STORAGE")
-
-                OfflineToggleCard(
-                    title = "Download on Wi-Fi Only",
-                    description = "Restrict automatic resource downloads to Wi-Fi connections.",
-                    checked = preferences.wifiOnlyDownloads,
-                    onCheckedChange = { enabled ->
-                        coroutineScope.launch {
-                            settingsDataStore.updateWifiOnlyDownloads(enabled)
+                            settingsDataStore.updateNearbyShelters(enabled)
                         }
                     }
                 )
@@ -162,7 +139,7 @@ fun OfflineConnectivitySettingsScreen(
 }
 
 @Composable
-private fun OfflineSectionTitle(title: String) {
+private fun SettingsSectionTitle(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.labelMedium,
@@ -171,7 +148,7 @@ private fun OfflineSectionTitle(title: String) {
 }
 
 @Composable
-private fun OfflineToggleCard(
+private fun SettingsToggleCard(
     title: String,
     description: String,
     checked: Boolean,
