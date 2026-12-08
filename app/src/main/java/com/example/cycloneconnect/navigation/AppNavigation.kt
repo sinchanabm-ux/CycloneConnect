@@ -151,7 +151,8 @@ fun AppNavigation(
                     }
                 },
                 isDarkTheme = isDarkTheme,
-                onThemeChange = onThemeChange
+                onThemeChange = onThemeChange,
+                connectivityState = connectivityState
             )
         }
 
@@ -466,6 +467,5 @@ fun AppNavigation(
                 }
             )
         }
-
     }
 }
