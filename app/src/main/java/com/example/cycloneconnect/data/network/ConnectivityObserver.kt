@@ -1,3 +1,4 @@
+
 package com.example.cycloneconnect.data.network
 
 import android.content.Context
@@ -17,7 +18,9 @@ class ConnectivityObserver(context: Context) {
             Context.CONNECTIVITY_SERVICE
         ) as ConnectivityManager
 
-    private fun hasInternet(capabilities: NetworkCapabilities?): Boolean {
+    private fun hasInternet(
+        capabilities: NetworkCapabilities?
+    ): Boolean {
         return capabilities?.hasCapability(
             NetworkCapabilities.NET_CAPABILITY_INTERNET
         ) == true &&
@@ -26,52 +29,71 @@ class ConnectivityObserver(context: Context) {
                 )
     }
 
-    private fun isCurrentlyOnline(): Boolean {
-        val network = connectivityManager.activeNetwork
-            ?: return false
+    private fun getNetworkStatus(network: Network?): Boolean {
+        if (network == null) return false
 
-        val capabilities =
+        return hasInternet(
             connectivityManager.getNetworkCapabilities(network)
-
-        return hasInternet(capabilities)
+        )
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val isOnline: Flow<Boolean> = callbackFlow {
 
+        var currentDefaultNetwork: Network? = null
+
         val networkCallback =
             object : ConnectivityManager.NetworkCallback() {
 
                 override fun onAvailable(network: Network) {
-                    trySend(isCurrentlyOnline())
+                    currentDefaultNetwork = network
+                    trySend(getNetworkStatus(network))
                 }
 
                 override fun onCapabilitiesChanged(
                     network: Network,
                     networkCapabilities: NetworkCapabilities
                 ) {
-                    trySend(hasInternet(networkCapabilities))
+                    if (network == currentDefaultNetwork) {
+                        trySend(hasInternet(networkCapabilities))
+                    }
                 }
 
                 override fun onLost(network: Network) {
-                    trySend(isCurrentlyOnline())
+                    // Ignore loss notifications for an older network.
+                    if (network != currentDefaultNetwork) return
+
+                    // The current default network has been lost.
+                    currentDefaultNetwork = null
+
+                    // Check whether another network has taken over.
+                    val replacementNetwork =
+                        connectivityManager.activeNetwork
+
+                    if (replacementNetwork != null &&
+                        replacementNetwork != network
+                    ) {
+                        currentDefaultNetwork = replacementNetwork
+                        trySend(getNetworkStatus(replacementNetwork))
+                    } else {
+                        trySend(false)
+                    }
                 }
             }
 
-        // Get the current connectivity status.
-        trySend(isCurrentlyOnline())
-
-        // Listen for network changes.
         connectivityManager.registerDefaultNetworkCallback(
             networkCallback
         )
 
-        // Stop listening when the Flow is no longer collected.
+        // Read the initial network state.
+        val initialNetwork = connectivityManager.activeNetwork
+        currentDefaultNetwork = initialNetwork
+        trySend(getNetworkStatus(initialNetwork))
+
         awaitClose {
             connectivityManager.unregisterNetworkCallback(
                 networkCallback
             )
         }
-
     }.distinctUntilChanged()
 }
