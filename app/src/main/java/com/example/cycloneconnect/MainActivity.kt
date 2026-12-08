@@ -21,6 +21,9 @@ import com.example.cycloneconnect.ui.screens.splash.SplashScreen
 import com.example.cycloneconnect.ui.theme.CycloneConnectTheme
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cycloneconnect.viewmodel.ConnectivityViewModel
+import com.example.cycloneconnect.viewmodel.ConnectivityState
 
 class MainActivity : ComponentActivity() {
 
@@ -35,6 +38,11 @@ class MainActivity : ComponentActivity() {
             val settingsDataStore = remember {
                 SettingsDataStore(context.applicationContext)
             }
+
+            val connectivityViewModel: ConnectivityViewModel = viewModel()
+
+            val connectivityState by connectivityViewModel.connectivityState
+                .collectAsState()
 
             // Wait for the saved theme preference to load.
             val darkThemeFlow = remember(settingsDataStore) {
@@ -103,7 +111,8 @@ class MainActivity : ComponentActivity() {
                             coroutineScope.launch {
                                 settingsDataStore.updateDarkTheme(enabled)
                             }
-                        }
+                        },
+                        connectivityState = connectivityState
                     )
                 }
             }

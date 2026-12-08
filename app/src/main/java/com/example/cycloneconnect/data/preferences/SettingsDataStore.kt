@@ -42,7 +42,8 @@ data class OfflineConnectivityPreferences(
     val bluetoothMesh: Boolean = true,
     val deviceDiscovery: Boolean = true,
     val autoReconnect: Boolean = true,
-    val wifiOnlyDownloads: Boolean = false
+    val wifiOnlyDownloads: Boolean = false,
+    val forceOfflineMode: Boolean = false
 )
 
 data class AccessibilityPreferences(
@@ -123,6 +124,9 @@ class SettingsDataStore(context: Context) {
 
         private val COLOUR_INDEPENDENT_ALERTS =
             booleanPreferencesKey("accessibility_colour_independent_alerts")
+
+        private val FORCE_OFFLINE_MODE =
+            booleanPreferencesKey("force_offline_mode")
     }
 
     // Observe saved theme preference.
@@ -228,7 +232,10 @@ class SettingsDataStore(context: Context) {
                         preferences[AUTO_RECONNECT] ?: true,
 
                     wifiOnlyDownloads =
-                        preferences[WIFI_ONLY_DOWNLOADS] ?: false
+                        preferences[WIFI_ONLY_DOWNLOADS] ?: false,
+
+                    forceOfflineMode =
+                        preferences[FORCE_OFFLINE_MODE] ?: false
                 )
             }
 
@@ -363,6 +370,12 @@ class SettingsDataStore(context: Context) {
     suspend fun updateColourIndependentAlerts(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[COLOUR_INDEPENDENT_ALERTS] = enabled
+        }
+    }
+
+    suspend fun updateForceOfflineMode(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[FORCE_OFFLINE_MODE] = enabled
         }
     }
 }

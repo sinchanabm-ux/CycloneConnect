@@ -36,6 +36,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.LaunchedEffect
 import com.example.cycloneconnect.viewmodel.AuthViewModel
 import androidx.compose.runtime.collectAsState
+import com.example.cycloneconnect.viewmodel.ConnectivityState
 
 // Stores the names of all app destinations.
 object AppRoutes {
@@ -104,7 +105,8 @@ private fun NavController.popBackSafely() {
 @Composable
 fun AppNavigation(
     isDarkTheme: Boolean,
-    onThemeChange: (Boolean) -> Unit
+    onThemeChange: (Boolean) -> Unit,
+    connectivityState: ConnectivityState
 ) {
     val navController = rememberNavController()
 
