@@ -1,5 +1,6 @@
 package com.example.cycloneconnect.ui.screens
 
+import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,7 +50,9 @@ import com.example.cycloneconnect.viewmodel.LocationUiState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.example.cycloneconnect.viewmodel.ConnectivityState
-
+import java.text.SimpleDateFormat
+import java.util.Date
+import androidx.compose.runtime.saveable.rememberSaveable
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -83,6 +86,10 @@ fun HomeScreen(
     val windError by windViewModel.error.collectAsState()
     val localWindIntensity by windViewModel.localWindIntensity.collectAsState()
 
+    // Observe live versus cached data
+    val isLiveData by windViewModel.isLiveData.collectAsState()
+    val lastUpdatedMillis by windViewModel.lastUpdatedMillis.collectAsState()
+
     // Observe location data
     val locationState by homeViewModel.locationState.collectAsState()
     val isViewingSearchedLocation by
@@ -90,10 +97,13 @@ fun HomeScreen(
     val selectedCoordinates by
     homeViewModel.selectedCoordinates.collectAsState()
 
-    // Fetch wind whenever the selected coordinates change
-    LaunchedEffect(selectedCoordinates) {
-        selectedCoordinates?.let { fix ->
-            windViewModel.fetchWind(fix.lat, fix.lon)
+    // Fetch wind when the location or internet connectivity changes.
+    // When internet returns, this automatically refreshes the weather.
+    LaunchedEffect(selectedCoordinates, connectivityState.isOnline) {
+        if (connectivityState.isOnline != null) {
+            selectedCoordinates?.let { fix ->
+                windViewModel.fetchWind(fix.lat, fix.lon)
+            }
         }
     }
 
@@ -114,6 +124,26 @@ fun HomeScreen(
             homeViewModel.refreshLocation()
         } else {
             permissionLauncher.launch(LOCATION_PERMISSIONS)
+        }
+    }
+
+    // Show the offline warning only once when the app starts.
+    var startupConnectivityChecked by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var showStartupOfflineDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(connectivityState.isOnline) {
+        if (!startupConnectivityChecked &&
+            connectivityState.isOnline != null
+        ) {
+            showStartupOfflineDialog =
+                connectivityState.isOnline == false
+
+            startupConnectivityChecked = true
         }
     }
 
@@ -248,6 +278,50 @@ fun HomeScreen(
         }
     ) {
 
+        if (showStartupOfflineDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    showStartupOfflineDialog = false
+                },
+                icon = {
+                    Icon(
+                        imageVector = Icons.Default.WifiOff,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                },
+                title = {
+                    Text("You're offline")
+                },
+                text = {
+                    Text(
+                        "Internet connection is unavailable. " +
+                                "CycloneConnect will display your previously " +
+                                "saved weather data until you're connected again."
+                    )
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            (context as? Activity)?.finish()
+                        }
+                    ) {
+                        Text("Cancel")
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showStartupOfflineDialog = false
+                        }
+                    ) {
+                        Text("Continue offline")
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        }
+
         Scaffold(
 
             topBar = {
@@ -330,36 +404,6 @@ fun HomeScreen(
                             }
                         }
                     )
-
-                    // Show additional information only when offline.
-                    if (connectivityState.isOnline == false) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(
-                                    horizontal = 16.dp,
-                                    vertical = 9.dp
-                                ),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.WifiOff,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-
-                                Spacer(modifier = Modifier.width(10.dp))
-
-                                Text(
-                                    text = "Showing saved data • Internet unavailable",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                        }
-                    }
                 }
             },
 
@@ -419,7 +463,9 @@ fun HomeScreen(
                             windData = windData,
                             isLoading = isWindLoading,
                             error = windError,
-                            localWindIntensity = localWindIntensity
+                            localWindIntensity = localWindIntensity,
+                            isLiveData = isLiveData,
+                            lastUpdatedMillis = lastUpdatedMillis
                         )
                     }
                     // SEARCH OTHER LOCATIONS
@@ -579,7 +625,9 @@ fun CycloneForecastCard(
     windData: WindResponse?,
     isLoading: Boolean,
     error: String?,
-    localWindIntensity: String
+    localWindIntensity: String,
+    isLiveData: Boolean?,
+    lastUpdatedMillis: Long?
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -620,6 +668,53 @@ fun CycloneForecastCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            // Live / cached data indicator
+            if (windData != null) {
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+
+                    Surface(
+                        color = if (isLiveData == true) {
+                            MaterialTheme.colorScheme.tertiaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        },
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text(
+                            text = if (isLiveData == true) {
+                                "LIVE DATA"
+                            } else {
+                                "SAVED DATA"
+                            },
+                            modifier = Modifier.padding(
+                                horizontal = 10.dp,
+                                vertical = 5.dp
+                            ),
+                            color = if (isLiveData == true) {
+                                MaterialTheme.colorScheme.onTertiaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    if (lastUpdatedMillis != null) {
+                        Text(
+                            text = "Updated: ${formatSavedTimestamp(lastUpdatedMillis)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
 
             // WIND SPEED AND DIRECTION SIDE BY SIDE
             Row(
@@ -650,7 +745,7 @@ fun CycloneForecastCard(
                 ForecastMetric(
                     title = "Wind direction",
                     value = when {
-                        isLoading -> "Loading..."
+                        isLoading && windData == null -> "Loading..."
                         windData != null -> {
                             val degrees = windData.current.windDirection.roundToInt()
                             "$degrees° · ${getCompassDirection(degrees)}"
@@ -709,12 +804,7 @@ fun CycloneForecastCard(
 
             Text(
                 text = buildString {
-                    append("Wind data: Open-Meteo · Measured at 10 m")
-
-                    if (windData != null) {
-                        append("\nWeather time: ")
-                        append(formatWeatherTime(windData.current.time))
-                    }
+                    append("Wind data: Open-Meteo")
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1125,23 +1215,11 @@ fun IntensityGuideTable() {
         )
     }
 }
+fun formatSavedTimestamp(timestamp: Long): String {
+    val formatter = SimpleDateFormat(
+        "dd MMM yyyy, h:mm a",
+        Locale.getDefault()
+    )
 
-fun formatWeatherTime(time: String): String {
-    val timePart = time.substringAfter("T", time)
-
-    val parts = timePart.split(":")
-    if (parts.size < 2) return timePart
-
-    val hour = parts[0].toIntOrNull() ?: return timePart
-    val minute = parts[1]
-
-    val period = if (hour >= 12) "PM" else "AM"
-    val displayHour = when (hour % 12) {
-        0 -> 12
-        else -> hour % 12
-    }
-
-    return "$displayHour:$minute $period"
+    return formatter.format(Date(timestamp))
 }
-
-

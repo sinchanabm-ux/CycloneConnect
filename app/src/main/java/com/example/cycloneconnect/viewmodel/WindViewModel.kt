@@ -1,7 +1,7 @@
-
 package com.example.cycloneconnect.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.cycloneconnect.cyclone.intensityCategory
 import com.example.cycloneconnect.data.weather.WeatherRepository
@@ -17,9 +17,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class WindViewModel : ViewModel() {
+class WindViewModel(
+    application: Application
+) : AndroidViewModel(application) {
 
-    private val repository = WeatherRepository()
+    private val repository = WeatherRepository(
+        application.applicationContext
+    )
 
     private val _windData = MutableStateFlow<WindResponse?>(null)
     val windData: StateFlow<WindResponse?> = _windData
@@ -29,6 +33,16 @@ class WindViewModel : ViewModel() {
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
+
+    // True = fresh API data.
+    // False = saved offline data.
+    // Null = no data loaded yet.
+    private val _isLiveData = MutableStateFlow<Boolean?>(null)
+    val isLiveData: StateFlow<Boolean?> = _isLiveData
+
+    // Timestamp of the last successful API retrieval.
+    private val _lastUpdatedMillis = MutableStateFlow<Long?>(null)
+    val lastUpdatedMillis: StateFlow<Long?> = _lastUpdatedMillis
 
     private var fetchJob: Job? = null
 
@@ -46,29 +60,28 @@ class WindViewModel : ViewModel() {
 
     fun fetchWind(latitude: Double, longitude: Double) {
 
-        // Cancel any previous wind request
         fetchJob?.cancel()
 
-        // Start the latest request
         fetchJob = viewModelScope.launch {
 
             _isLoading.value = true
             _error.value = null
 
             try {
-                val response = repository.getCurrentWind(
+                val result = repository.getCurrentWind(
                     latitude = latitude,
                     longitude = longitude
                 )
 
-                // Prevent a canceled request from updating the UI
                 currentCoroutineContext().ensureActive()
 
-                _windData.value = response
+                _windData.value = result.response
+                _isLiveData.value = result.isLive
+                _lastUpdatedMillis.value = result.savedAtMillis
+
                 _isLoading.value = false
 
             } catch (e: CancellationException) {
-                // Never treat cancellation as a normal API error
                 throw e
 
             } catch (e: Exception) {
