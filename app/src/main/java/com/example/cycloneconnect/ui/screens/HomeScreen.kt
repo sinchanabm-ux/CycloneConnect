@@ -46,6 +46,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import com.example.cycloneconnect.viewmodel.HomeViewModel
 import com.example.cycloneconnect.viewmodel.LocationUiState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,6 +122,11 @@ fun HomeScreen(
             ModalDrawerSheet(
                 drawerContainerColor = MaterialTheme.colorScheme.surface
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                ) {
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
@@ -228,10 +235,11 @@ fun HomeScreen(
                     )
                 }
 
-                DrawerItem("About", Icons.Default.Info) {
-                    scope.launch {
-                        drawerState.close()
-                        onNavigate(AppRoutes.ABOUT)
+                    DrawerItem("About", Icons.Default.Info) {
+                        scope.launch {
+                            drawerState.close()
+                            onNavigate(AppRoutes.ABOUT)
+                        }
                     }
                 }
             }
