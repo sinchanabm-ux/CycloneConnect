@@ -1,3 +1,4 @@
+
 package com.example.cycloneconnect.ui.theme
 
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,18 @@ val lightBlueContainer = Color(0xFFDCE6F1)
 val darkBlueContainer = Color(0xFF2B4058)
 val darkOnBlueContainer = Color(0xFFE6EDF5)
 val darkOnSurfaceVariant = Color(0xFFD0D9E5)
+
+// --------------------------------------------------
+// ONLINE STATUS COLOURS
+// --------------------------------------------------
+
+// Light theme: soft mint-teal background
+val onlineContainerLight = Color(0xFFDDF2E9)
+val onOnlineContainerLight = Color(0xFF176B57)
+
+// Dark theme: deep teal background
+val onlineContainerDark = Color(0xFF174B45)
+val onOnlineContainerDark = Color(0xFFC1EBDD)
 
 // --------------------------------------------------
 // COMMON COLOURS

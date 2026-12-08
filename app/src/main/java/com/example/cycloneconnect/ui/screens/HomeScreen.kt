@@ -48,13 +48,15 @@ import com.example.cycloneconnect.viewmodel.HomeViewModel
 import com.example.cycloneconnect.viewmodel.LocationUiState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.example.cycloneconnect.viewmodel.ConnectivityState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onNavigate: (String) -> Unit,
     isDarkTheme: Boolean,
-    onThemeChange: (Boolean) -> Unit
+    onThemeChange: (Boolean) -> Unit,
+    connectivityState: ConnectivityState
 ) {
 
     // Gets the current Android context for simple feedback messages.
@@ -247,9 +249,10 @@ fun HomeScreen(
     ) {
 
         Scaffold(
+
             topBar = {
                 Column {
-                    // Paint the status-bar area to match the app bar.
+                    // Keep the status bar matching the app header.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -274,17 +277,92 @@ fun HomeScreen(
                             }
                         },
                         actions = {
-                            Image(
-                                painter = painterResource(R.drawable.cyclone_connect_logo),
-                                contentDescription = "CycloneConnect logo",
-                                modifier = Modifier
-                                    .size(55.dp)
-                                    .padding(end = 8.dp)
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                when (connectivityState.isOnline) {
+                                    true -> {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            shape = RoundedCornerShape(50)
+                                        ) {
+                                            Text(
+                                                text = "ONLINE",
+                                                modifier = Modifier.padding(
+                                                    horizontal = 10.dp,
+                                                    vertical = 5.dp
+                                                ),
+                                                style = MaterialTheme.typography.labelSmall
+                                            )
+                                        }
+                                    }
+
+                                    false -> {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.errorContainer,
+                                            shape = RoundedCornerShape(50)
+                                        ) {
+                                            Text(
+                                                text = "OFFLINE",
+                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                modifier = Modifier.padding(
+                                                    horizontal = 10.dp,
+                                                    vertical = 5.dp
+                                                )
+                                            )
+                                        }
+                                    }
+
+                                    null -> Unit
+                                }
+
+                                Image(
+                                    painter = painterResource(
+                                        R.drawable.cyclone_connect_logo
+                                    ),
+                                    contentDescription = "CycloneConnect logo",
+                                    modifier = Modifier
+                                        .size(55.dp)
+                                        .padding(start = 8.dp, end = 8.dp)
+                                )
+                            }
                         }
                     )
+
+                    // Show additional information only when offline.
+                    if (connectivityState.isOnline == false) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    horizontal = 16.dp,
+                                    vertical = 9.dp
+                                ),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.WifiOff,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+
+                                Spacer(modifier = Modifier.width(10.dp))
+
+                                Text(
+                                    text = "Showing saved data • Internet unavailable",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
                 }
             },
+
             containerColor = MaterialTheme.colorScheme.background
         ) { innerPadding ->
 

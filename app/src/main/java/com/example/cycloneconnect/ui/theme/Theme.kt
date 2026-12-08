@@ -37,6 +37,10 @@ private val LightColorScheme = lightColorScheme(
     secondaryContainer = lightBlueContainer,
     onSecondaryContainer = deepSpaceBlue,
 
+    // Online status
+    tertiaryContainer = onlineContainerLight,
+    onTertiaryContainer = onOnlineContainerLight,
+
     surfaceTint = deepSpaceBlue,
 
     error = emergencyRed,
@@ -72,6 +76,10 @@ private val DarkColorScheme = darkColorScheme(
 
     secondaryContainer = darkBlueContainer,
     onSecondaryContainer = darkOnBlueContainer,
+
+    // Online status
+    tertiaryContainer = onlineContainerDark,
+    onTertiaryContainer = onOnlineContainerDark,
 
     surfaceTint = mistBlue,
 
