@@ -5,9 +5,9 @@
 CycloneConnect is an academic project combining **Big Data Analytics, Deep Learning, and Android application development**. It has two connected workstreams:
 
 1. A data pipeline that prepares NOAA GridSat-B1 satellite observations and IBTrACS best-track records for cyclone wind-speed modelling.
-2. An Android application prototype that brings together location-aware wind information, coastal-location search, regional cyclone news, account screens, and emergency-support navigation.
+2. An Android application prototype that brings together location-aware wind information, Indian city search, regional cyclone news, account screens, persisted settings, and emergency-support navigation.
 
-The modelling experiments estimate **cyclone wind speed six hours after an observation time** from satellite imagery. The Android app currently includes a live-weather/location workflow and user-facing information screens, but it is not yet connected to the research models as a live forecasting service.
+The modelling experiments estimate **cyclone wind speed six hours after an observation time** from satellite imagery. The Android app has a working live-weather/location workflow and user-facing information screens, but it is not yet connected to the research models. The wind it shows is the *current observed* wind from Open-Meteo, not a model prediction.
 
 > **Important:** CycloneConnect is a research and software prototype, not an operational forecast, warning, or emergency-response system. Do not use its experimental model results or app content as a substitute for official advisories from the India Meteorological Department (IMD), local authorities, or emergency services.
 
@@ -20,10 +20,10 @@ The modelling experiments estimate **cyclone wind speed six hours after an obser
 - [Android navigation and current status](#android-navigation-and-current-status)
 - [Proposed end-to-end system architecture](#proposed-end-to-end-system-architecture)
 - [Big Data pipeline](#big-data-pipeline)
-- [Deep Learning design in the implementation draft](#deep-learning-design-in-the-implementation-draft)
 - [Datasets and sample preparation](#datasets-and-sample-preparation)
 - [Deep Learning experiments](#deep-learning-experiments)
 - [Experimental results](#experimental-results)
+- [Deep Learning design in the implementation draft](#deep-learning-design-in-the-implementation-draft)
 - [Technology stack](#technology-stack)
 - [Repository structure](#repository-structure)
 - [Getting started](#getting-started)
@@ -38,7 +38,7 @@ The modelling experiments estimate **cyclone wind speed six hours after an obser
 
 Tropical cyclones affecting the Bay of Bengal and Arabian Sea can create serious risks for coastal communities. Satellite imagery captures cloud structures over time, while best-track archives provide storm positions and observed intensity values. Combining these sources requires cleaning, time alignment, spatial extraction, and careful dataset splitting before model training.
 
-The mobile workstream addresses a related preparedness challenge: people need accessible cyclone-related information and emergency resources, including in areas where connectivity may be unreliable. The current Android implementation provides location-aware wind information, coastal-city search, regional news browsing, account management, and help/about screens. Offline SOS relay and other emergency coordination functions remain proposed work.
+The mobile workstream addresses a related preparedness challenge: people need accessible cyclone-related information and emergency resources, including in areas where connectivity may be unreliable. The current Android implementation provides location-aware wind information with an offline cache, Indian city search, regional news browsing, account management, persisted preferences, and help/about screens. Offline SOS relay and other emergency coordination functions remain proposed work.
 
 ### Main objectives
 
@@ -49,27 +49,29 @@ The mobile workstream addresses a related preparedness challenge: people need ac
 - Evaluate six-hour-ahead wind-speed estimates using MAE and RMSE.
 - Build an Android application using Kotlin, Jetpack Compose, and Material 3.
 - Provide location-aware wind information and regional cyclone-news browsing.
-- Develop account, profile, help/support, emergency-information, and app-information screens.
+- Develop account, profile, settings, help/support, emergency-information, and app-information screens.
 - Explore future on-device prediction and offline emergency communication.
 
 ---
 
 ## What is implemented in the Android app
 
-The Android client is built with Kotlin, Jetpack Compose, and Material 3. The checked-in UI source covers the following areas.
+The Android client is built with Kotlin, Jetpack Compose, and Material 3, using an MVVM structure (`AndroidViewModel` + `StateFlow`). The checked-in source covers the following areas.
 
 ### Home dashboard, location, and wind information
 
-- The Home screen is the main dashboard and provides the app's navigation drawer.
-- The app requests coarse and fine location permissions and attempts to obtain the device's current location.
-- The Home UI displays a readable place name and coordinates when location data is available, with permission-denied and unavailable states.
-- A bundled `coastal_cities.json` dataset is used by the Home flow to identify a nearby coastal reference location.
-- The Home screen includes a coastal-location search component. Selecting a coastal city requests wind information for that location.
-- The separate `LocationSearch` component uses the bundled `indian_cities.json` asset to suggest Indian cities and areas.
-- The wind UI is designed to show wind speed, direction, observation time, and a cyclone-intensity category.
-- `IntensityScale.kt` maps wind speed in knots to the listed IMD-style intensity bands.
+- The Home screen is the main dashboard and provides the app's navigation drawer (Home, Profile, Notifications, Volunteer, Donate, Privacy, Help, Settings, About, and a dark-theme switch).
+- The app requests coarse and fine location permission and obtains the device's current GPS fix through the Play Services fused location provider. It also reverse-geocodes a readable place name.
+- The Home UI shows the place name and coordinates, with loading, permission-denied, and unavailable states and a "Use my current location" action.
+- A bundled `coastal_cities.json` (212 coastal places with coordinates) is used to compute the **nearest coastal reference location and its distance in km**.
+- The `LocationSearch` component searches the bundled `indian_cities.json` (7,205 places, derived from GeoNames) and lets the user view another location instead of their GPS position.
+- **Weather & Cyclone card:** fetches current wind speed and direction from Open-Meteo for the selected coordinates and shows speed in km/h and knots, direction in degrees with a compass point, and the observation/last-updated time.
+- **Live vs saved data:** every successful response is cached with DataStore. If a later request fails, the last response is shown with a "SAVED DATA" badge, but only if it was fetched within about 0.05° of the requested latitude and longitude.
+- **Intensity classification:** `IntensityScale.kt` converts the wind speed to knots and maps it to IMD bands, from "Below Depression threshold" through Depression (D), Deep Depression (DD), Cyclonic Storm (CS), Severe Cyclonic Storm (SCS), Very Severe Cyclonic Storm (VSCS) and Extremely Severe Cyclonic Storm (ESCS), up to Super Cyclonic Storm (SuCS). The Home screen shows the category and an expandable guide table.
+- A "Cyclone Map" card is present, but it is a placeholder ("Map integration coming soon").
+- When the device is offline (or "Force offline mode" is on), the Home screen shows an "You're offline" dialog with a "Continue offline" option.
 
-**Data-layer caveat:** The UI and ViewModel source refer to weather, location, and city-data classes that are not included in this ZIP snapshot. The screen design and integration points are present, but the live workflows cannot be reproduced from this archive alone. See [Known gaps](#known-gaps-in-this-repository-snapshot).
+**Note:** the category shown on Home is derived from the *current local wind speed*. It does not mean a cyclone is present, because ordinary winds simply fall in the lowest bands.
 
 ### Regional cyclone news
 
@@ -84,19 +86,19 @@ The Regional News screen includes selectable query regions:
 - West Bengal
 - Gujarat
 
-The UI includes loading, error, refresh, and article-list states, formats publication dates, and provides an action to open an article externally. Data retrieval is delegated to `NewsViewModel` and a `NewsRepository` abstraction. The repository and article model source files are absent from this archive.
+Articles come from the Google News RSS search feed (`en-IN` edition) through Retrofit, and are parsed with `XmlPullParser`. `NewsRepository` removes duplicate links, keeps only articles from the last 30 days, and sorts them newest first. The UI includes loading, error, refresh, and article-list states, formats publication dates, and opens an article externally.
 
 ### Authentication and profile
 
 - Email/password registration and login screens.
 - Google sign-in using Android Credential Manager and Google ID token credentials.
-- Firebase Authentication integration through `AuthManager`.
+- Firebase Authentication integration through `AuthManager` and `AuthViewModel`.
 - Registration updates the Firebase user's display name.
 - An authentication-state listener updates the profile screen's signed-in state.
 - The Profile screen displays the available user name and email and provides login, registration, and logout actions.
 - Logout signs out of Firebase and attempts to clear Credential Manager state.
 
-The archive includes `app/google-services.json`. Configure your own Firebase project and use its matching configuration when building your own copy. Do not publish project-specific configuration or credentials unnecessarily.
+The archive includes `app/google-services.json` (Firebase project `cycloneconnect-10b07`). Configure your own Firebase project and use its matching configuration when building your own copy. Do not publish project-specific configuration or credentials unnecessarily.
 
 ### Emergency Help
 
@@ -109,20 +111,19 @@ The Emergency Help screen acts as a navigation hub for emergency-related resourc
 
 ### Settings and preferences
 
-The Settings screen links to individual settings pages. The current navigation graph connects these pages:
+The Settings screen links to individual settings pages. `SettingsDataStore` persists them with Jetpack DataStore:
 
-- **Cyclone Alerts** — alert preferences, including intensity-related settings.
-- **Location & Safety** — location and safety preferences.
-- **Offline & Connectivity** — offline/connectivity preferences.
-- **Accessibility** — accessibility preferences.
+- **Cyclone Alerts** — intensity updates, minimum intensity, forecast updates, alert sound, vibration.
+- **Location & Safety** — use device location, location-based alerts, share location with SOS, include coordinates, nearby shelters.
+- **Offline & Connectivity** — download guides, save emergency contacts, offline access, Bluetooth mesh, device discovery, auto-reconnect, Wi-Fi-only downloads, and **force offline mode**.
+- **Accessibility** — text size, high contrast, reduce animations, colour-independent alerts.
 
-The Settings UI uses `SettingsDataStore` and preference data classes for persistence. However, the corresponding `data.preferences` source package is missing from this ZIP snapshot, so the settings screens cannot be built from this archive without restoring it.
+**Which settings actually change behaviour:** dark theme (applied app-wide) and force-offline mode (combined with live network state in `ConnectivityViewModel`) are consumed by the app. For the other toggles, the code only stores and displays the values. No code was found that reads them to send alerts, apply accessibility changes outside the settings screen, or drive Bluetooth behaviour, and the app declares no Bluetooth or notification permissions.
 
 ### Theme and visual design
 
 - Light and dark Material 3 colour schemes are defined in the app theme.
-- The Home navigation drawer exposes the theme switch.
-- `MainActivity` reads and updates the dark-theme preference through `SettingsDataStore`.
+- `MainActivity` waits for the saved dark-theme preference before rendering, to avoid a flash of the wrong theme, and shows a splash screen on a fresh launch.
 - Atkinson Hyperlegible font resources are included.
 - `AppTopBar` provides shared app-bar styling across screens.
 - The app includes launcher artwork and branded visual assets.
@@ -131,22 +132,22 @@ The Settings UI uses `SettingsDataStore` and preference data classes for persist
 
 ## Android navigation and current status
 
-The navigation graph is defined in `navigation/AppNavigation.kt`. The table below reflects the destinations and screen composables wired in the uploaded source snapshot.
+The navigation graph is defined in `navigation/AppNavigation.kt` (start destination: Home).
 
 | Destination | Current implementation |
 |---|---|
-| Home | Dashboard, location/wind UI, coastal-city search, drawer, and navigation |
+| Home | Dashboard, GPS/city location, nearest coast, live/cached wind, IMD category, drawer |
 | My Profile | Profile UI connected to Firebase authentication state |
 | Login | Email/password and Google sign-in flows |
 | Register | Registration UI and Firebase account creation |
-| Regional News | Regional query/filter UI backed by the `NewsViewModel` abstraction |
+| Regional News | Region filter, Google News RSS feed, 30-day window |
 | Help & Support | Searchable FAQ and email-support action |
 | About | App information screen |
 | Settings | Settings landing page with links to setting categories |
-| Cyclone Alerts | Settings page for cyclone-alert preferences |
-| Location & Safety | Settings page for location and safety preferences |
-| Offline & Connectivity | Settings page for offline/connectivity preferences |
-| Accessibility | Accessibility settings page |
+| Cyclone Alerts | Settings page; preferences persisted, not yet acted on |
+| Location & Safety | Settings page; preferences persisted, not yet acted on |
+| Offline & Connectivity | Settings page; force-offline is applied, the rest are persisted only |
+| Accessibility | Settings page; preferences persisted, not yet applied |
 | Emergency Help / SOS | Emergency resource hub UI; SOS sending is not implemented |
 | Emergency Information | Placeholder (`ComingSoonScreen`) |
 | Family & Friends | Placeholder (`ComingSoonScreen`) |
@@ -155,13 +156,14 @@ The navigation graph is defined in `navigation/AppNavigation.kt`. The table belo
 | Volunteer | Placeholder (`ComingSoonScreen`) |
 | Donate | Placeholder (`ComingSoonScreen`) |
 | Privacy | Placeholder (`ComingSoonScreen`) |
-| Other settings categories | Placeholder screens where no dedicated page is wired |
+| Search results | Placeholder (`ComingSoonScreen`) |
+| Language, Permissions, Account Security, Data & Privacy | Placeholder screens (settings keys with no dedicated page) |
 
-A destination being present in the navigation graph does not mean its underlying service is implemented. In particular, emergency dispatch, official-alert ingestion, and the missing live data repositories are not available in this archive.
+A destination being present in the navigation graph does not mean its underlying service is implemented. In particular, emergency dispatch, official-alert ingestion, push notifications, and mesh messaging are not available in this archive.
 
 ## Proposed end-to-end system architecture
 
-The project implementation draft describes CycloneConnect as an integrated disaster-management concept with three connected areas: distributed cyclone-data preparation, research-model development/inference, and an Android-facing information and emergency-support application. The architecture diagram supplied with the project materials is included at 
+The project implementation draft describes CycloneConnect as an integrated disaster-management concept with three connected areas: distributed cyclone-data preparation, research-model development/inference, and an Android-facing information and emergency-support application. The architecture diagram supplied with the project materials is not included in this repository, so the description below summarises it.
 
 ### Big Data Analytics architecture shown in the diagram
 
@@ -171,16 +173,16 @@ The project implementation draft describes CycloneConnect as an integrated disas
 4. **Prepared data store:** the diagram shows MongoDB as the intended NoSQL destination for an ML-ready JSON/BSON dataset with storm identifiers, timestamps, locations, features, and labels.
 5. **Downstream use:** the diagram identifies ConvLSTM training, a FastAPI inference service, and an Android application for cyclone visualisation and alerts.
 
-**Implementation boundary:** the checked-in `big_data/` scripts currently demonstrate HDFS/Spark processing and write curated Parquet datasets. The uploaded repository snapshot does not contain MongoDB loading code, a FastAPI service, or an end-to-end production deployment. Those elements are represented in the supplied architecture as intended downstream components, not as verified running services in this archive.
+**Implementation boundary:** the checked-in `big_data/` scripts currently demonstrate HDFS/Spark processing and write curated Parquet datasets. The repository does not contain MongoDB loading code, a FastAPI service, or an end-to-end production deployment. Those elements are intended downstream components, not verified running services.
 
 ### Overall project workstreams
 
-| Workstream | Purpose | Evidence/status in this repository and project documents |
+| Workstream | Purpose | Evidence/status in this repository |
 |---|---|---|
 | Big Data Analytics | Ingest, clean, match, and prepare satellite and best-track data at scale | Python/PySpark scripts are present; cluster setup and raw datasets are external prerequisites |
-| Cyclone research modelling | Estimate future cyclone characteristics from sequential satellite observations | CNN, ResNet-style CNN, and ConvLSTM wind-speed regression notebooks are present; the separate location/intensity-classification design is described in the implementation draft |
-| Android application | Present location-aware wind information, cyclone-related content, and emergency-support navigation | Android UI/authentication source is partially present; several data-layer packages are absent from this ZIP |
-| Offline emergency communication | Prioritise SOS messages and relay them when internet/cellular service is unavailable | Proposed in the implementation draft; BLE mesh/store-and-forward and on-device SOS classifier are not implemented in the uploaded Android source |
+| Cyclone research modelling | Estimate future cyclone wind speed from satellite observations | CNN, ResNet-style CNN, and ConvLSTM wind-speed regression notebooks are present; the separate location/intensity-classification design is described in the implementation draft only |
+| Android application | Present location-aware wind information, cyclone-related content, and emergency-support navigation | Android source is present and the location, weather, news, auth, and settings data layers are implemented; emergency features are placeholders |
+| Offline emergency communication | Prioritise SOS messages and relay them when internet/cellular service is unavailable | Proposed in the implementation draft; BLE mesh/store-and-forward and on-device SOS classifier are not implemented |
 
 ## Big Data pipeline
 
@@ -188,11 +190,11 @@ The `big_data/` directory contains Python scripts for acquiring GridSat-B1 files
 
 ### Processing workflow
 
-1. **Satellite acquisition** — `download_gridsat.py` downloads selected GridSat-B1 NetCDF files from NOAA and places them in HDFS. It supports parallel downloads, retries failed transfers, skips files already in HDFS, and stops if local free disk space falls below its configured threshold.
-2. **IBTrACS cleaning** — `step5_ibtracs.py` reads the raw CSV from HDFS, trims fields, removes the units row, parses timestamps, derives year, casts coordinates and wind/pressure values, removes duplicate storm-time rows, and writes Parquet output.
-3. **Time matching and labels** — `step6_match.py` matches IBTrACS timestamps to available GridSat scan times, keeps records with valid coordinates, derives `TARGET_WIND` from a later best-track observation, and assigns storm-year-based train/validation/test labels.
-4. **Satellite patch extraction** — `step7_patches.py` reads matching NetCDF files, extracts 64 × 64 storm-centred patches for the infrared-window and water-vapour channels, stores pixel data as `float16` bytes, and writes Parquet output.
-5. **Validation and inspection** — `check_patches.py`, `check_runs.py`, and `plot_patches.py` inspect patch values, satellite time coverage, and example imagery.
+1. **Satellite acquisition** — `download_gridsat.py` downloads selected GridSat-B1 NetCDF files from NOAA and places them in HDFS. It supports parallel downloads, retries failed transfers, validates the file header and minimum size, skips files already in HDFS, and stops if local free disk space falls below its configured threshold.
+2. **IBTrACS cleaning** — `step5_ibtracs.py` reads the raw CSV from HDFS, trims fields, removes the units row, parses timestamps, derives year, casts coordinates and wind/pressure values, removes duplicate storm-time rows, writes Parquet output, and prints summary queries (top years by cyclone count, cyclones per basin for a year, most affected basin per year).
+3. **Time matching and labels** — `step6_match.py` keeps track points from 2016 onward that have a GridSat image at exactly that time, derives `TARGET_WIND` from the observation two rows later, and assigns storm-year-based splits: storms starting 2016–2022 are `1_train`, 2023 is `2_val`, and 2024 onward is `3_test`. It also reports hurricane-strength (≥ 64 kt) and major (≥ 96 kt) sample counts per split and writes `samples_6h`.
+4. **Satellite patch extraction** — `step7_patches.py` reads matching NetCDF files, extracts 64 × 64 storm-centred patches for the infrared-window and water-vapour channels (with longitude wrap-around), stores pixel data as `float16` bytes, and writes Parquet output.
+5. **Validation and inspection** — `check_patches.py`, `check_runs.py`, and `plot_patches.py` inspect patch values, satellite time coverage, and example imagery (`screenshots/patch_check.png`).
 6. **Distributed analytics** — `demo_queries.py` uses Spark DataFrames to explore cyclone counts by year and basin, peak wind speed, and basin-specific yearly counts.
 
 ### HDFS layout used by the scripts
@@ -213,19 +215,20 @@ The scripts refer to the following logical directories:
     └── patches/
 ```
 
-The output paths are embedded in the scripts. Review and change them before running the pipeline in another environment.
+The output paths are embedded in the scripts. Review and change them before running the pipeline in another environment. (The notebooks refer to the patch dataset as `patches_full`, which is the folder name used in the exported archive.)
 
 ### Important timing detail
 
-`step6_match.py` currently uses a seven-row lag to require a 21-hour span before the current observation and a two-row lead to obtain a six-hour-ahead target. Its comment describes an eight-observation, three-hourly sequence. The filter checks the 21-hour endpoint difference and six-hour target offset; it does not independently assert that every intermediate timestamp is exactly three hours apart.
+`step6_match.py` uses a seven-row lag to require a 21-hour span before the current observation and a two-row lead to obtain a six-hour-ahead target. Its comment describes an eight-observation, three-hourly sequence. The filter checks the 21-hour endpoint difference and the six-hour target offset; it does not independently assert that every intermediate timestamp is exactly three hours apart.
 
 The ConvLSTM notebook later constructs **four** images separated by exactly three hours. Treat the Big Data sample-selection rule and the ConvLSTM sequence-building rule as separate stages, and verify their intended alignment when regenerating the dataset.
 
-The Deep Learning implementation draft separately proposes a cyclone-level train/test split for its future-location and intensity-classification experiment. The checked-in wind-regression notebooks use the storm-year partitions described in this README. These are different experiment designs and should not be conflated.
+The Deep Learning implementation draft separately proposes a cyclone-level train/test split for its future-location and intensity-classification experiment. The checked-in wind-regression notebooks use the storm-year partitions described here. These are different experiment designs and should not be conflated.
 
 ### Operational assumptions and script-specific paths
 
-- The acquisition script expects a text file of relative GridSat paths as its first argument, a worker count as its second argument, and an optional file limit as its third argument.
+- The acquisition script expects a text file of relative GridSat paths as its first argument, a worker count as its second argument, and an optional file limit as its third argument. It also checks free space on `/mnt/c` (a WSL-style path) and uses `~/gridsat_tmp` for temporary files.
+- `step5_ibtracs.py` accepts an optional year (default 2020) for its per-basin query.
 - `step7_patches.py` accepts an optional row limit and output path.
 - Several validation/plotting scripts use machine-specific paths such as `/home/sinchu/...`.
 - The patch extraction script uses xarray with the `h5netcdf` engine inside Spark tasks.
@@ -240,7 +243,7 @@ The Deep Learning implementation draft separately proposes a cyclone-level train
 - **Source:** [NOAA NCEI GridSat-B1 Climate Data Record](https://www.ncei.noaa.gov/data/geostationary-ir-channel-brightness-temperature-gridsat-b1/access/)
 - **Format:** NetCDF
 - **Role:** Satellite infrared brightness-temperature imagery.
-- **Patch format in the pipeline:** Two channels, each 64 × 64 pixels, stored together as `float16` bytes in the `PATCH` column.
+- **Patch format in the pipeline:** Two channels, each 64 × 64 pixels, stored together as `float16` bytes (16,384 bytes) in the `PATCH` column.
 - **Channels extracted by `step7_patches.py`:** `irwin_cdr` (infrared-window) and `irwvp` (water-vapour).
 
 ### IBTrACS
@@ -252,11 +255,16 @@ The Deep Learning implementation draft separately proposes a cyclone-level train
 
 The Spark cleaning step maps `WMO_WIND` to `WIND_KT` and `WMO_PRES` to `PRES_MB`. The later matching step derives `TARGET_WIND` from the wind observation six hours after the current satellite-matched timestamp. The target is in knots.
 
+### Other datasets bundled in the Android app
+
+- `indian_cities.json` — 7,205 Indian places derived from [GeoNames](https://www.geonames.org/) under CC BY 4.0 (feature class P: populated places with population > 500, plus administrative-seat codes). Attribution is in `GEONAMES_ATTRIBUTION.txt`.
+- `coastal_cities.json` — 212 Indian coastal places with state and coordinates.
+
 ### Model-ready image data
 
-The notebooks decode the two-channel patch bytes and select **Channel 1 only** (`patch[0]`) for the CNN, ResNet, and ConvLSTM experiments documented here.
+The notebooks decode the two-channel patch bytes and select **Channel 1 only** (`patch[0]`, the infrared window) for the CNN, ResNet, and ConvLSTM experiments documented here.
 
-The executed notebook outputs report:
+The executed notebook outputs report (311 distinct cyclones):
 
 | Preparation result | Count |
 |---|---:|
@@ -275,43 +283,43 @@ The image-level split shown in the notebooks is:
 | Test | 1,013 |
 | **Total** | **4,290** |
 
-The ConvLSTM sequence preparation loses four samples that do not form valid four-image sequences. Its resulting split is 2,797 training, 476 validation, and 1,013 test sequences.
+The ConvLSTM sequence preparation loses four samples that do not form valid four-image sequences. Its resulting split is 2,797 training, 476 validation, and 1,013 test sequences. Target wind speed over the 4,290 samples has a mean of about 48.8 kt, a standard deviation of about 24.6 kt, and a range of 15–165 kt.
 
-The notebooks calculate pixel-normalisation statistics from the training partition only, replace missing pixel values using the training mean, and then standardise the inputs. This avoids calculating normalisation parameters from validation/test imagery.
+The notebooks calculate pixel-normalisation statistics from the training partition only, replace missing pixel values using the training mean, and then standardise the inputs. Each cyclone is assigned to exactly one split, and the notebooks raise an error if a cyclone appears in more than one, to avoid leakage.
 
 ---
 
 ## Deep Learning experiments
 
-All three model experiments use Channel 1 satellite imagery and perform **regression**, predicting `TARGET_WIND` in knots six hours after the final input timestamp.
+All three model experiments use Channel 1 satellite imagery and perform **regression**, predicting `TARGET_WIND` in knots six hours after the final input timestamp. They share the same recipe: Adam, mean-squared-error loss, early stopping on validation loss (patience 8), learning-rate reduction on plateau, up to 50 epochs, and seed 42.
 
 ### CNN baseline
 
 - Input: one 64 × 64 grayscale satellite image (`64 × 64 × 1`).
-- Architecture: convolution, batch normalisation, pooling, global feature aggregation, and a dense regression output.
+- Architecture: three convolution blocks (16, 32, 64 filters) with batch normalisation and pooling, global average pooling, a 32-unit dense layer with dropout, and a single linear output.
 - Parameters reported in the notebook: 25,857.
-- Training uses validation monitoring and callbacks.
+- The notebook also exports a TensorFlow Lite model (`cyclone_cnn.tflite`) and a `preprocessing.json` (training pixel mean/std) for a mobile demonstration, but these export artifacts are not checked into this repository.
 - Notebook: `01_CNN_Channel1.ipynb`.
 
 ### ConvLSTM
 
 - Input: four 64 × 64 grayscale satellite images (`4 × 64 × 64 × 1`).
-- The four images are spaced exactly three hours apart.
-- Architecture: ConvLSTM2D followed by batch normalisation, convolution, global average pooling, and a dense regression output.
+- The four images are spaced exactly three hours apart (a nine-hour window), and a sequence may not cross a train/validation/test boundary.
+- Architecture: ConvLSTM2D (16 filters) followed by batch normalisation, convolution, global average pooling, and a dense regression output.
 - Parameters reported in the notebook: 12,817.
 - Notebook: `02_ConvLSTM_Channel1.ipynb`.
 
 ### ResNet-style CNN
 
 - Input: one 64 × 64 grayscale satellite image (`64 × 64 × 1`).
-- Architecture: compact residual network with skip connections, trained from scratch.
+- Architecture: compact residual network with skip connections (projection shortcuts where shapes change), trained from scratch.
 - Parameters reported in the notebook: 409,377.
 - Notebook: `04_ResNet_Channel1.ipynb`.
 
 ### Training and evaluation
 
 - Target: six-hour-ahead wind speed (`TARGET_WIND`), in knots.
-- The notebooks use storm-year partitions already assigned during data preparation.
+- The notebooks use the storm-year partitions already assigned during data preparation.
 - Normalisation uses training-set pixel statistics.
 - Training notebooks save model metrics and test predictions to Google Drive paths configured in the notebooks.
 - MAE and RMSE are used to measure regression error; lower values indicate smaller errors.
@@ -320,7 +328,7 @@ All three model experiments use Channel 1 satellite imagery and perform **regres
 
 `03_Model_Comparison.ipynb` loads the saved model metrics and prediction CSV files, matches predictions by storm identifier and timestamp, checks that actual target values agree, and recomputes MAE/RMSE on the common observations.
 
-Run the individual model notebooks first, then run the comparison notebook. The output files are expected under a Google Drive `cyclone/model_results/` directory; the CNN notebook currently writes to a slightly different folder path (`CycloneConnect/DLG_docs/cyclone/model_results`) from the comparison notebook (`cyclone/model_results`). Align those paths before running the complete workflow.
+Run the individual model notebooks first, then run the comparison notebook. The output files are expected under a Google Drive `cyclone/model_results/` directory; the CNN notebook currently reads its archive from, and writes to, a different folder (`CycloneConnect/dataset_from_BDA/...` and `CycloneConnect/DLG_docs/cyclone/model_results`) from the other notebooks (`cyclone/...`). Align those paths before running the complete workflow.
 
 ---
 
@@ -338,15 +346,15 @@ The executed output in `03_Model_Comparison.ipynb` reports all three models on t
 
 On this common-sample comparison, the ResNet-style model has the lowest MAE and RMSE. ConvLSTM performs better than the CNN in this comparison.
 
-**Reproducibility note:** The standalone output saved in `01_CNN_Channel1.ipynb` reports CNN MAE 12.8231 and RMSE 17.6671, while the three-model comparison notebook's saved-prediction comparison reports 13.6508 and 18.3410 for CNN. The README preserves the comparison notebook's common-sample table as the cross-model comparison, but this CNN discrepancy should be investigated by ensuring the standalone CNN notebook and comparison notebook use the same saved prediction file/model run.
+**Reproducibility note:** The standalone output saved in `01_CNN_Channel1.ipynb` reports CNN MAE 12.8231 and RMSE 17.6671, while the comparison notebook reports 13.6508 and 18.3410 for the CNN. This README keeps the comparison notebook's common-sample table as the cross-model comparison, but the discrepancy should be investigated by ensuring the standalone CNN notebook and the comparison notebook use the same saved prediction file/model run.
 
-These are experimental results on the prepared dataset and split. They do not demonstrate operational forecasting skill, calibration, uncertainty, or generalisation to future storms.
+These are experimental results on the prepared dataset and split. With a target standard deviation of roughly 24.6 kt, errors of 11–14 kt are substantial. They do not demonstrate operational forecasting skill, calibration, uncertainty, or generalisation to future storms.
 
 ---
 
 ## Deep Learning design in the implementation draft
 
-The separate *Implementation Draft for Deep Learning* describes two research/deployment components in addition to the wind-speed regression experiments already represented by the checked-in notebooks. These are documented here as **proposed design**, not as completed model implementations.
+The separate *Implementation Draft for Deep Learning* describes two research/deployment components in addition to the wind-speed regression experiments represented by the checked-in notebooks. These are documented here as **proposed design**, not as completed model implementations.
 
 ### Satellite-based cyclone location and intensity design
 
@@ -357,7 +365,7 @@ The separate *Implementation Draft for Deep Learning* describes two research/dep
 - **Intended outputs:** future storm-centre coordinates `(x, y)` and one of five intensity classes: Depression (D), Deep Depression (DD), Cyclonic Storm (CS), Severe Cyclonic Storm (SCS), or Very Severe Cyclonic Storm (VSCS).
 - **Evaluation described in the draft:** split data by cyclone so a storm in the test set is not used for training; compare predicted classes with recorded classes and measure mean location error in kilometres. Example predicted tracks and intensity classes are intended for map display.
 
-The draft explicitly positions this as a research prototype, not a replacement for official cyclone forecasts or warnings. This design is distinct from the checked-in notebooks' current six-hour-ahead `TARGET_WIND` regression task. The notebooks currently document regression rather than the five-class/location-prediction output described above.
+The draft explicitly positions this as a research prototype, not a replacement for official cyclone forecasts or warnings. This design is distinct from the notebooks' six-hour-ahead `TARGET_WIND` regression task, which does not produce the five-class or location output described above. (In the app, the IMD category is instead derived from wind speed by a fixed lookup.)
 
 ### SOS message classification design
 
@@ -383,35 +391,39 @@ The draft notes that priority labels are derived from dataset categories rather 
 
 The proposed Android-side flow stores message text, timestamp, predicted priority, and delivery status in a local Room database. When a device connects through the proposed BLE store-and-forward network, queued messages are sent in priority order: **Critical, then High, then Low**. Messages with the same priority are ordered oldest-first by timestamp.
 
-This is a design described in the draft. The uploaded Android source does not include the Room message store, BLE peer discovery/relay implementation, priority queue delivery, or the TensorFlow Lite SOS classifier. See [Known gaps](#known-gaps-in-this-repository-snapshot).
+This is a design described in the draft. The Android source does not include the Room message store, BLE peer discovery/relay implementation, priority queue delivery, or the TensorFlow Lite SOS classifier. See [Known gaps](#known-gaps-in-this-repository-snapshot).
 
 ### Evaluation measures proposed in the draft
 
 The draft lists accuracy, precision, recall/sensitivity, F1-score, confusion matrix, MAE, MSE, RMSE, R², AUC-ROC, validation loss, and training loss. The appropriate subset depends on the task: classification metrics for intensity/SOS classes, location error for storm-centre prediction, and regression metrics for numeric wind-speed prediction. These are proposed evaluation measures; do not interpret the list as evidence that every metric has already been computed.
 
+---
+
 ## Technology stack
 
 | Area | Technologies evidenced in the repository |
 |---|---|
-| Android language/UI | Kotlin, Jetpack Compose, Material 3 |
+| Android language/UI | Kotlin 2.2.10, Jetpack Compose (BOM 2026.02.01), Material 3, Material icons extended |
 | Android navigation | Navigation Compose |
 | Android lifecycle/state | ViewModel, StateFlow, Kotlin Coroutines |
-| Authentication | Firebase Authentication |
+| Authentication | Firebase Authentication (BoM 34.15.0) |
 | Google sign-in | Android Credential Manager, Google ID |
-| Location | Google Play Services Location APIs |
-| Weather/networking | Retrofit, OkHttp, kotlinx.serialization dependencies; Open-Meteo identified in the Home UI |
-| Local preferences | Jetpack DataStore Preferences (dependency declared; implementation source is absent from this ZIP) |
+| Location | Google Play Services Location (fused provider), Android `Geocoder`/`Location` APIs |
+| Weather | Open-Meteo `v1/forecast`, Retrofit + OkHttp + kotlinx.serialization |
+| News | Google News RSS via Retrofit/OkHttp, `XmlPullParser` |
+| Local storage | Jetpack DataStore Preferences (settings and weather cache) |
+| Connectivity | `ConnectivityManager` network callbacks exposed as a Flow |
 | Big Data | Hadoop HDFS, Apache Spark, PySpark |
 | Scientific data | xarray, h5netcdf, NumPy, PyArrow, pandas |
-| Data formats | NetCDF, CSV, Parquet, NumPy/float16 patch bytes |
-| Deep Learning | TensorFlow, Keras |
+| Data formats | NetCDF, CSV, Parquet, JSON, NumPy/float16 patch bytes |
+| Deep Learning | TensorFlow, Keras (TensorFlow Lite export in the CNN notebook) |
 | Model architectures | CNN, ResNet-style CNN, ConvLSTM |
 | Analysis | scikit-learn, Matplotlib |
-| Build | Gradle Kotlin DSL, Android Gradle Plugin, Kotlin Compose and serialization plugins |
+| Build | Gradle Kotlin DSL, Android Gradle Plugin 9.4.1, Kotlin Compose and serialization plugins |
 
 The Android module declares `minSdk 24`, `targetSdk 37`, and `compileSdk 37`. Its application ID is `com.example.cycloneconnect`; Java source and target compatibility are set to 11. Refer to `app/build.gradle.kts` and `gradle/libs.versions.toml` for the authoritative dependency versions.
 
-The checked-in `requirements.txt` is a minimal Python list for the notebook/data-analysis workflow; it is not a complete environment specification for the distributed Spark pipeline.
+The checked-in `requirements.txt` (numpy, pandas, matplotlib, pyarrow, tensorflow, scikit-learn) is a minimal Python list for the notebook/data-analysis workflow; it is not a complete environment specification for the distributed Spark pipeline.
 
 ## Repository structure
 
@@ -420,58 +432,88 @@ CycloneConnect/
 ├── app/
 │   ├── build.gradle.kts
 │   ├── google-services.json
-│   └── src/main/
-│       ├── AndroidManifest.xml
-│       ├── assets/
-│       │   ├── coastal_cities.json
-│       │   ├── indian_cities.json
-│       │   └── GEONAMES_ATTRIBUTION.txt
-│       ├── java/com/example/cycloneconnect/
-│       │   ├── MainActivity.kt
-│       │   ├── auth/
-│       │   │   ├── AuthManager.kt
-│       │   │   └── GoogleAuthManager.kt
-│       │   ├── cyclone/
-│       │   │   └── IntensityScale.kt
-│       │   ├── navigation/
-│       │   │   └── AppNavigation.kt
-│       │   ├── ui/
-│       │   │   ├── components/
-│       │   │   │   ├── CoastalCitySearch.kt
-│       │   │   │   └── LocationSearch.kt
-│       │   │   ├── screens/
-│       │   │   │   ├── HomeScreen.kt
-│       │   │   │   ├── EmergencyHelpScreen.kt
-│       │   │   │   ├── ComingSoonScreen.kt
-│       │   │   │   ├── auth/
-│       │   │   │   │   ├── LoginScreen.kt
-│       │   │   │   │   └── RegisterScreen.kt
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml
+│       │   ├── assets/
+│       │   │   ├── coastal_cities.json
+│       │   │   ├── indian_cities.json
+│       │   │   └── GEONAMES_ATTRIBUTION.txt
+│       │   ├── java/com/example/cycloneconnect/
+│       │   │   ├── MainActivity.kt
+│       │   │   ├── auth/
+│       │   │   │   ├── AuthManager.kt
+│       │   │   │   └── GoogleAuthManager.kt
+│       │   │   ├── cyclone/
+│       │   │   │   └── IntensityScale.kt
+│       │   │   ├── data/
+│       │   │   │   ├── location/
+│       │   │   │   │   ├── CoastalCities.kt
+│       │   │   │   │   ├── IndianCities.kt
+│       │   │   │   │   └── LocationHelper.kt
+│       │   │   │   ├── network/
+│       │   │   │   │   └── ConnectivityObserver.kt
 │       │   │   │   ├── news/
-│       │   │   │   │   └── RegionalNewsScreen.kt
-│       │   │   │   ├── settings/
-│       │   │   │   │   ├── CycloneAlertSettingsScreen.kt
-│       │   │   │   │   ├── LocationSafetySettingsScreen.kt
-│       │   │   │   │   └── OfflineConnectivitySettingsScreen.kt
-│       │   │   │   └── sidemenu/
-│       │   │   │       ├── AboutScreen.kt
-│       │   │   │       ├── HelpSupportScreen.kt
-│       │   │   │       ├── ProfileScreen.kt
-│       │   │   │       ├── SettingsScreen.kt
-│       │   │   │       └── AccessibilitySettingsScreen.kt
-│       │   │   └── theme/
-│       │   │       ├── AppTopBar.kt
-│       │   │       ├── Color.kt
-│       │   │       ├── Theme.kt
-│       │   │       └── Type.kt
-│       │   └── viewmodel/
-│       │       ├── NewsViewModel.kt
-│       │       └── WindViewModel.kt
-│       └── res/
-│           ├── drawable/
-│           ├── font/
-│           ├── mipmap-*/
-│           ├── values/
-│           └── xml/
+│       │   │   │   │   ├── model/CycloneArticle.kt
+│       │   │   │   │   ├── remote/
+│       │   │   │   │   │   ├── GoogleNewsApi.kt
+│       │   │   │   │   │   ├── GoogleNewsXmlParser.kt
+│       │   │   │   │   │   └── RetrofitClient.kt
+│       │   │   │   │   └── repository/NewsRepository.kt
+│       │   │   │   ├── preferences/
+│       │   │   │   │   └── SettingsDataStore.kt
+│       │   │   │   └── weather/
+│       │   │   │       ├── WeatherApiClient.kt
+│       │   │   │       ├── WeatherApiService.kt
+│       │   │   │       ├── WeatherCacheDataStore.kt
+│       │   │   │       ├── WeatherRepository.kt
+│       │   │   │       └── WindResponse.kt
+│       │   │   ├── navigation/
+│       │   │   │   └── AppNavigation.kt
+│       │   │   ├── ui/
+│       │   │   │   ├── components/
+│       │   │   │   │   ├── CoastalCitySearch.kt
+│       │   │   │   │   └── LocationSearch.kt
+│       │   │   │   ├── screens/
+│       │   │   │   │   ├── HomeScreen.kt
+│       │   │   │   │   ├── EmergencyHelpScreen.kt
+│       │   │   │   │   ├── ComingSoonScreen.kt
+│       │   │   │   │   ├── auth/
+│       │   │   │   │   │   ├── LoginScreen.kt
+│       │   │   │   │   │   └── RegisterScreen.kt
+│       │   │   │   │   ├── news/
+│       │   │   │   │   │   └── RegionalNewsScreen.kt
+│       │   │   │   │   ├── splash/
+│       │   │   │   │   │   └── SplashScreen.kt
+│       │   │   │   │   └── sidemenu/
+│       │   │   │   │       ├── AboutScreen.kt
+│       │   │   │   │       ├── HelpSupportScreen.kt
+│       │   │   │   │       ├── ProfileScreen.kt
+│       │   │   │   │       ├── SettingsScreen.kt
+│       │   │   │   │       └── settings/
+│       │   │   │   │           ├── CycloneAlertSettingsScreen.kt
+│       │   │   │   │           ├── LocationSafetySettingsScreen.kt
+│       │   │   │   │           ├── OfflineConnectivitySettingsScreen.kt
+│       │   │   │   │           └── AccessibilitySettingsScreen.kt
+│       │   │   │   └── theme/
+│       │   │   │       ├── AppTopBar.kt
+│       │   │   │       ├── Color.kt
+│       │   │   │       ├── Theme.kt
+│       │   │   │       └── Type.kt
+│       │   │   └── viewmodel/
+│       │   │       ├── AuthViewModel.kt
+│       │   │       ├── ConnectivityViewModel.kt
+│       │   │       ├── HomeViewModel.kt
+│       │   │       ├── NewsViewModel.kt
+│       │   │       └── WindViewModel.kt
+│       │   └── res/
+│       │       ├── drawable/
+│       │       ├── font/
+│       │       ├── mipmap-*/
+│       │       ├── values/
+│       │       └── xml/
+│       ├── test/            (template ExampleUnitTest only)
+│       └── androidTest/     (template ExampleInstrumentedTest only)
 ├── big_data/
 │   ├── download_gridsat.py
 │   ├── step5_ibtracs.py
@@ -494,10 +536,11 @@ CycloneConnect/
 ├── requirements.txt
 ├── build.gradle.kts
 ├── settings.gradle.kts
+├── Pixel-6-Android-17_2026-12-06_180256.logcat   (debug log)
 └── README.md
 ```
 
-**Snapshot note:** The tree above lists the main checked-in Android source. Some packages imported by these files (notably `data.location`, `data.weather`, `data.news`, and `data.preferences`) are referenced by the app but are not present in this ZIP. They are described under [Known gaps](#known-gaps-in-this-repository-snapshot).
+**Snapshot note:** unlike earlier snapshots, the `data.location`, `data.weather`, `data.news`, and `data.preferences` packages are now present, so the Android source tree is complete as far as its imports are concerned. I have not compiled it.
 
 ## Getting started
 
@@ -505,45 +548,23 @@ CycloneConnect/
 
 **Project configuration in this snapshot**
 
-- Android Gradle Plugin and Kotlin versions are declared in `gradle/libs.versions.toml`.
+- Android Gradle Plugin (9.4.1) and Kotlin (2.2.10) versions are declared in `gradle/libs.versions.toml`.
 - `minSdk`: 24.
 - `compileSdk` / `targetSdk`: 37.
 - Application ID: `com.example.cycloneconnect`.
 - Java source/target compatibility: 11.
-- Firebase Authentication and Google Credential Manager dependencies are declared.
-- Location, Retrofit, OkHttp, Kotlin serialization, Coroutines, ViewModel, and DataStore dependencies are declared.
+- Permissions declared: coarse and fine location, internet, network state.
 
 **Steps**
 
 1. Clone or download the repository.
-2. Open the project root (the directory containing `settings.gradle.kts`) in Android Studio.
-3. Configure your Firebase project for the application ID `com.example.cycloneconnect` and add the matching `google-services.json`.
-4. Restore the missing Android data-layer source packages listed in [Known gaps](#known-gaps-in-this-repository-snapshot). The uploaded ZIP does not contain these implementations.
-5. Sync Gradle and resolve any environment-specific SDK or plugin requirements.
-6. Run the `app` configuration on an Android device or emulator.
+2. Open the project root (the directory containing `settings.gradle.kts`) in Android Studio (a version that supports AGP 9.x) and let Gradle sync.
+3. Firebase: the repository ships a `google-services.json` for the application ID `com.example.cycloneconnect`. To use your own backend, replace it with your Firebase project's file, enable the **Email/Password** and **Google** sign-in providers, and register your debug SHA-1 fingerprint. Google sign-in reads the web client ID from the generated `default_web_client_id` resource.
+4. Run the `app` configuration on an Android device or emulator (API 24+). Grant location permission when asked. Internet access is needed for weather and news; the last wind reading is cached for offline use.
 
-**Build note:** The uploaded ZIP snapshot is not a complete, build-ready Android source tree. `MainActivity`, screens, and ViewModels import classes from missing `data.preferences`, `data.location`, `data.weather`, and `data.news` packages. A successful build requires restoring those files first. Do not treat the presence of a dependency or UI screen as proof that the corresponding feature is fully wired.
+Command line: `./gradlew assembleDebug`
 
-### Big Data Analytics architecture shown in the diagram
-
-1. **Data sources:** NOAA NCEI GridSat-B1 infrared brightness-temperature NetCDF files (three-hourly) and IBTrACS best-track CSV records containing time, latitude, longitude, and wind-speed information.
-2. **Ingestion:** selected regions/years are downloaded and loaded into HDFS using Hadoop filesystem commands.
-3. **Distributed cluster:** the proposed two-laptop setup uses HDFS for distributed storage and Apache Spark for distributed processing. Laptop 1 is shown as the NameNode/DataNode and Spark Master/Worker; Laptop 2 is shown as a DataNode and Spark Worker.
-4. **Prepared data store:** the diagram shows MongoDB as the intended NoSQL destination for an ML-ready JSON/BSON dataset with storm identifiers, timestamps, locations, features, and labels.
-5. **Downstream use:** the diagram identifies ConvLSTM training, a FastAPI inference service, and an Android application for cyclone visualisation and alerts.
-
-**Implementation boundary:** the checked-in `big_data/` scripts currently demonstrate HDFS/Spark processing and write curated Parquet datasets. The uploaded repository snapshot does not contain MongoDB loading code, a FastAPI service, or an end-to-end production deployment. Those elements are represented in the supplied architecture as intended downstream components, not as verified running services in this archive.
-
-### Overall project workstreams
-
-| Workstream | Purpose | Evidence/status in this repository and project documents |
-|---|---|---|
-| Big Data Analytics | Ingest, clean, match, and prepare satellite and best-track data at scale | Python/PySpark scripts are present; cluster setup and raw datasets are external prerequisites |
-| Cyclone research modelling | Estimate future cyclone characteristics from sequential satellite observations | CNN, ResNet-style CNN, and ConvLSTM wind-speed regression notebooks are present; the separate location/intensity-classification design is described in the implementation draft |
-| Android application | Present location-aware wind information, cyclone-related content, and emergency-support navigation | Android UI/authentication source is partially present; several data-layer packages are absent from this ZIP |
-| Offline emergency communication | Prioritise SOS messages and relay them when internet/cellular service is unavailable | Proposed in the implementation draft; BLE mesh/store-and-forward and on-device SOS classifier are not implemented in the uploaded Android source |
-
-## Big Data pipeline
+### Big Data pipeline
 
 **Environment described by the project**
 
@@ -557,13 +578,13 @@ CycloneConnect/
 
 1. Configure Hadoop/HDFS and Spark on the cluster.
 2. Prepare a text file containing relative GridSat-B1 file paths.
-3. Run `download_gridsat.py` to download and upload the selected files.
+3. Run `download_gridsat.py <file_list> <workers> [limit]` to download and upload the selected files.
 4. Place the IBTrACS CSV at `/project/raw/ibtracs/ibtracs.csv`.
-5. Ensure the satellite timestamp/path manifest files expected by the later scripts exist in HDFS.
-6. Run `step5_ibtracs.py`.
+5. Ensure the satellite timestamp/path manifest files (`gridsat_times.txt`, `gridsat_paths.txt`) expected by the later scripts exist in HDFS.
+6. Run `step5_ibtracs.py [year]`.
 7. Run `step6_match.py`.
-8. Run `step7_patches.py`.
-9. Inspect the Parquet outputs with the validation scripts and run `demo_queries.py`.
+8. Run `step7_patches.py [limit] [output_path]`.
+9. Inspect the Parquet outputs with the validation scripts and run `demo_queries.py [year] [basin]`.
 
 The exact command lines depend on your HDFS/Spark installation and input manifests. Inspect each script's paths and arguments before execution. The archive does not include the raw satellite/IBTrACS datasets or a complete cluster provisioning procedure.
 
@@ -574,7 +595,7 @@ The exact command lines depend on your HDFS/Spark installation and input manifes
 - Python 3.
 - TensorFlow/Keras.
 - NumPy, pandas, Matplotlib, scikit-learn, and PyArrow.
-- Access to the prepared Parquet datasets.
+- Access to the prepared Parquet datasets (`samples_6h` and `patches_full`, packaged as `cyclone_data.tar.gz`).
 - Google Colab/Google Drive paths matching the notebook configuration, or updated local paths.
 
 **Notebook order**
@@ -590,62 +611,30 @@ Run the first three notebooks to train/evaluate the models and save their metric
 
 ## Known gaps in this repository snapshot
 
-This section records what is and is not present in the uploaded repository archive. It is intentionally explicit so that the README does not imply that referenced but absent code is already implemented.
+This section records what is and is not present in the repository. It is intentionally explicit so that the README does not imply that referenced but absent code is already implemented.
 
-### Missing Android data-layer source
+### Model deployment is not included in the Android source
 
-The checked-in Android UI, `MainActivity`, and ViewModels import data-layer types whose source files are not present in this ZIP snapshot.
+The repository contains the deep-learning notebooks, but the Android module does **not** contain:
 
-**Location and city data (`com.example.cycloneconnect.data.location`)**
-
-The source references:
-
-- `CoastalCity`, `CoastalCities`, and `IndianCities`.
-- `LOCATION_PERMISSIONS`.
-- `getCurrentFix(...)`.
-- `getPlaceName(...)`.
-- `hasLocationPermission(...)`.
-
-The JSON assets `coastal_cities.json` and `indian_cities.json` are included, but the Kotlin loaders/models and location helper implementations are not. An asset file alone does not provide the code that reads or searches it.
-
-**Weather (`com.example.cycloneconnect.data.weather`)**
-
-- `WeatherRepository`
-- `WindResponse`
-
-`WindViewModel` and the Home screen depend on these types. The Retrofit/OkHttp/serialization dependencies are declared, and the UI identifies Open-Meteo as its weather source, but the repository and response-model implementation are absent from this archive.
-
-**News (`com.example.cycloneconnect.data.news`)**
-
-- `model.CycloneArticle`
-- `repository.NewsRepository`
-
-`NewsViewModel` and the Regional News screen depend on these types. The UI is present, but the data repository and article model are not included.
-
-**Preferences (`com.example.cycloneconnect.data.preferences`)**
-
-The source references `SettingsDataStore` and preference models including:
-
-- `AlertPreferences`
-- `LocationSafetyPreferences`
-- `OfflineConnectivityPreferences`
-- `AccessibilityPreferences`
-
-`MainActivity` also expects the DataStore dark-theme flow and update function. The DataStore dependency and preference-consuming screens are present, but the implementation package is absent from this ZIP.
-
-Restore these data-layer and preference files before expecting the Android module to compile or the live location, weather, news, and persistent-settings workflows to run.
-
-### Model deployment is not included in the Android source snapshot
-
-The archive contains the deep-learning notebooks, but it does **not** contain:
-
-- A `CyclonePredictor` implementation.
+- A model-inference class (no TensorFlow Lite or LiteRT dependency in `app/build.gradle.kts`).
 - `.tflite` model files in the Android assets directory.
 - A model preprocessing JSON file.
 - Bundled sample image/sequence input assets for Android inference.
-- A backend/API service connecting trained models to the Android app.
+- A backend/API service connecting trained models to the Android app. The app would also need a way to obtain satellite patches, which it currently has no pipeline for.
 
-The notebooks contain model-training/export logic for wind-speed regression, but their exported model artifacts are saved to notebook/Drive output locations and are not checked into this ZIP. The separate draft proposes a TensorFlow Lite SOS-message classifier, but no trained SOS `.tflite` model or Android inference integration is included. Therefore, the current Android source should not be described as running on-device TensorFlow Lite cyclone or SOS predictions.
+The CNN notebook contains export logic for a TensorFlow Lite model and `preprocessing.json`, but the exported files are saved to the notebook environment and are not checked in. The draft proposes a TensorFlow Lite SOS-message classifier, but no trained SOS `.tflite` model or Android inference integration is included. The current Android source should not be described as running on-device TensorFlow Lite cyclone or SOS predictions.
+
+### Settings that are stored but not yet used
+
+The alert, location-and-safety, Bluetooth-mesh, accessibility, and most offline preferences are saved to DataStore but, as far as the source shows, are not read by any feature. Only dark theme and force-offline mode alter app behaviour. There is no notification/FCM code and no Bluetooth code or permission.
+
+### Placeholder or partial UI
+
+- The "Cyclone Map" card on Home is a placeholder.
+- `CoastalCitySearch.kt` exists but is not used by the Home screen; Home uses `LocationSearch` over the full Indian-city list. The coastal list is used only to compute the nearest coastal place.
+- The wind category on Home reflects local wind speed at the chosen point, not the presence of a cyclone, and no cyclone track or storm data is displayed.
+- Official Cyclone Alerts, Notifications, Emergency Information, Family & Friends, Volunteer, Donate, and Privacy are `ComingSoonScreen` placeholders.
 
 ### Emergency/offline functionality remains future work
 
@@ -662,31 +651,35 @@ The current emergency screen is an interface/navigation prototype. This archive 
 
 - The raw GridSat-B1 and IBTrACS data are not included.
 - The scripts expect HDFS manifests and directories that must be prepared separately.
-- Some validation scripts contain machine-specific local paths.
+- Some scripts contain machine-specific local paths (`/home/sinchu/...`, `/mnt/c`).
 - `requirements.txt` does not specify all Spark/NetCDF dependencies.
 - There is no one-command end-to-end pipeline runner.
-- The timing assumptions in the Spark matching step and four-frame ConvLSTM notebook should be reviewed together before regenerating samples.
+- The timing assumptions in the Spark matching step and the four-frame ConvLSTM notebook should be reviewed together before regenerating samples.
 
 ### Other implementation notes
 
-- Several navigation routes intentionally lead to `ComingSoonScreen`; the implemented destinations are listed in the navigation table above.
 - `google-services.json` is included in this archive, but developers should configure their own Firebase app and avoid committing project-specific credentials unnecessarily.
-- The CNN notebook and model-comparison notebook currently use different Google Drive output folder paths.
-- The CNN standalone metric output differs from the CNN value in the saved three-model comparison; investigate the prediction artifacts before publishing updated results.
+- `versionName` is `1.0` in `app/build.gradle.kts`, but the About screen displays "Version 0.1".
+- Release builds have optimisation (code shrinking) disabled.
+- The only automated tests are the default Android template tests.
+- A ~3.6 MB debug log (`Pixel-6-Android-17_2026-12-06_180256.logcat`) and the `.idea/` folder are committed (the latter despite the `.gitignore` entry).
+- The CNN notebook and model-comparison notebook use different Google Drive folder paths, and the CNN standalone metric output differs from its value in the saved three-model comparison; investigate the prediction artifacts before publishing updated results.
+- The Help & Support email action uses a hard-coded address.
 
 ---
 
 ## Limitations and future work
 
-- Restore and test the missing Android location, weather, and news repository implementations.
-- Add automated tests for location permission states, weather conversion, regional query handling, and authentication state.
+- Add automated tests for location permission states, weather conversion and caching, regional query handling, and authentication state.
 - Connect official warning sources and clearly distinguish official alerts from general news.
+- Implement the cyclone map and push notifications, and make the stored alert and accessibility preferences take effect.
+- Integrate a trained wind-speed model (or an inference API) into the app, including a source of satellite imagery.
 - Validate the satellite model on additional storms, years, and basins.
 - Investigate performance across cyclone intensity categories and class/sample imbalance.
 - Evaluate the effect of missing satellite observations and uncertainty in best-track labels.
 - Reconcile the Spark sample-selection timing with the four-frame ConvLSTM input sequence.
 - Make model training and comparison outputs reproducible from a single documented run.
-- Export and version model artifacts with their preprocessing metadata if on-device inference is reintroduced.
+- Export and version model artifacts with their preprocessing metadata if on-device inference is added.
 - Implement and test the SOS workflow, emergency contacts, BLE communication, and store-and-forward relay.
 - Evaluate usability, accessibility, battery use, reliability, and operation under low-connectivity conditions.
 - Add a documented end-to-end development environment and CI build/test workflow.
@@ -715,7 +708,9 @@ The current emergency screen is an interface/navigation prototype. This archive 
 5. Kabir and Madria (2019). *A Deep Learning Approach for Tweet Classification and Rescue Scheduling for Effective Disaster Management*. ACM SIGSPATIAL GIS.
 6. [Open-Meteo API – weather and wind observations](https://api.open-meteo.com/v1/forecast)
 7. Google News RSS – regional news retrieval.
+8. [GeoNames](https://www.geonames.org/) – city data, CC BY 4.0.
 
 ---
 
 *CycloneConnect is an academic research and software prototype. Model outputs are experimental and must not be used as the sole basis for safety-critical decisions.*
+EOF
