@@ -37,6 +37,9 @@ import androidx.compose.runtime.LaunchedEffect
 import com.example.cycloneconnect.viewmodel.AuthViewModel
 import androidx.compose.runtime.collectAsState
 import com.example.cycloneconnect.viewmodel.ConnectivityState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 
 // Stores the names of all app destinations.
 object AppRoutes {
@@ -137,7 +140,34 @@ fun AppNavigation(
 
     NavHost(
         navController = navController,
-        startDestination = AppRoutes.HOME
+        startDestination = AppRoutes.HOME,
+
+        // Entering a screen
+        enterTransition = {
+            fadeIn(
+                animationSpec = tween(180)
+            )
+        },
+
+        // Leaving a screen
+        exitTransition = {
+            fadeOut(
+                animationSpec = tween(120)
+            )
+        },
+
+        // Returning to a previous screen
+        popEnterTransition = {
+            fadeIn(
+                animationSpec = tween(180)
+            )
+        },
+
+        popExitTransition = {
+            fadeOut(
+                animationSpec = tween(120)
+            )
+        }
     ) {
         // Home screen
         composable(AppRoutes.HOME) {

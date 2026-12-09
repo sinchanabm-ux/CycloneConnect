@@ -53,6 +53,7 @@ import com.example.cycloneconnect.viewmodel.ConnectivityState
 import java.text.SimpleDateFormat
 import java.util.Date
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -61,8 +62,6 @@ fun HomeScreen(
     onThemeChange: (Boolean) -> Unit,
     connectivityState: ConnectivityState
 ) {
-
-    // Gets the current Android context for simple feedback messages.
 
     // Controls whether the navigation drawer is open or closed.
     val drawerState = rememberDrawerState(
@@ -96,6 +95,10 @@ fun HomeScreen(
     homeViewModel.isViewingSearchedLocation.collectAsState()
     val selectedCoordinates by
     homeViewModel.selectedCoordinates.collectAsState()
+
+    // Dashboard refresh indicator
+    val isDashboardRefreshing =
+        locationState is LocationUiState.Loading || isWindLoading
 
     // Fetch wind when the location or internet connectivity changes.
     // When internet returns, this automatically refreshes the weather.
@@ -147,6 +150,29 @@ fun HomeScreen(
         }
     }
 
+    // Refresh dashboard data
+    val refreshDashboard: () -> Unit = {
+        if (isViewingSearchedLocation) {
+
+            // Refresh weather for the currently searched city.
+            selectedCoordinates?.let { coordinates ->
+                windViewModel.fetchWind(
+                    coordinates.lat,
+                    coordinates.lon
+                )
+            }
+
+        } else {
+
+            // Refresh GPS location.
+            if (hasLocationPermission(context)) {
+                homeViewModel.refreshLocation()
+            } else {
+                permissionLauncher.launch(LOCATION_PERMISSIONS)
+            }
+        }
+    }
+
     // Main navigation drawer containing the app menu.
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -159,113 +185,113 @@ fun HomeScreen(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                 ) {
-                Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
 
-                Text(
-                    text = "CycloneConnect",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(20.dp)
-                )
-
-                HorizontalDivider()
-
-                // Menu items are reusable composables.
-
-                DrawerItem("Home", Icons.Default.Home) {
-                    scope.launch {
-                        drawerState.close()
-                        onNavigate(AppRoutes.HOME)
-                    }
-                }
-
-                DrawerItem("My Profile", Icons.Default.Person) {
-                    scope.launch {
-                        drawerState.close()
-                        onNavigate(AppRoutes.PROFILE)
-                    }
-                }
-
-                DrawerItem("Notifications", Icons.Default.Notifications) {
-                    scope.launch {
-                        drawerState.close()
-                        onNavigate(AppRoutes.NOTIFICATIONS)
-                    }
-                }
-
-                DrawerItem("Volunteer", Icons.Default.VolunteerActivism) {
-                    scope.launch {
-                        drawerState.close()
-                        onNavigate(AppRoutes.VOLUNTEER)
-                    }
-                }
-
-                DrawerItem("Donate to verified charities", Icons.Default.Favorite) {
-                    scope.launch {
-                        drawerState.close()
-                        onNavigate(AppRoutes.DONATE)
-                    }
-                }
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                DrawerItem("Privacy", Icons.Default.PrivacyTip) {
-                    scope.launch {
-                        drawerState.close()
-                        onNavigate(AppRoutes.PRIVACY)
-                    }
-                }
-
-                DrawerItem("Help & Support", Icons.AutoMirrored.Filled.Help) {
-                    scope.launch {
-                        drawerState.close()
-                        onNavigate(AppRoutes.HELP)
-                    }
-                }
-
-                DrawerItem("Settings", Icons.Default.Settings) {
-                    scope.launch {
-                        drawerState.close()
-                        onNavigate(AppRoutes.SETTINGS)
-                    }
-                }
-
-                // Theme switcher.
-                // Separates the theme setting from the other drawer options.
-                HorizontalDivider(
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-
-                // Dark mode setting.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .padding(horizontal = 28.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-
-                    // Dark mode icon.
-                    Icon(
-                        imageVector = Icons.Default.DarkMode,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp)
-                    )
-
-                    // Theme setting label.
                     Text(
-                        text = "Dark Mode",
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 16.dp)
+                        text = "CycloneConnect",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(20.dp)
                     )
 
-                    // Theme switch.
-                    Switch(
-                        checked = isDarkTheme,
-                        onCheckedChange = onThemeChange
+                    HorizontalDivider()
+
+                    // Menu items are reusable composables.
+
+                    DrawerItem("Home", Icons.Default.Home) {
+                        scope.launch {
+                            drawerState.close()
+                            onNavigate(AppRoutes.HOME)
+                        }
+                    }
+
+                    DrawerItem("My Profile", Icons.Default.Person) {
+                        scope.launch {
+                            drawerState.close()
+                            onNavigate(AppRoutes.PROFILE)
+                        }
+                    }
+
+                    DrawerItem("Notifications", Icons.Default.Notifications) {
+                        scope.launch {
+                            drawerState.close()
+                            onNavigate(AppRoutes.NOTIFICATIONS)
+                        }
+                    }
+
+                    DrawerItem("Volunteer", Icons.Default.VolunteerActivism) {
+                        scope.launch {
+                            drawerState.close()
+                            onNavigate(AppRoutes.VOLUNTEER)
+                        }
+                    }
+
+                    DrawerItem("Donate to verified charities", Icons.Default.Favorite) {
+                        scope.launch {
+                            drawerState.close()
+                            onNavigate(AppRoutes.DONATE)
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+                    DrawerItem("Privacy", Icons.Default.PrivacyTip) {
+                        scope.launch {
+                            drawerState.close()
+                            onNavigate(AppRoutes.PRIVACY)
+                        }
+                    }
+
+                    DrawerItem("Help & Support", Icons.AutoMirrored.Filled.Help) {
+                        scope.launch {
+                            drawerState.close()
+                            onNavigate(AppRoutes.HELP)
+                        }
+                    }
+
+                    DrawerItem("Settings", Icons.Default.Settings) {
+                        scope.launch {
+                            drawerState.close()
+                            onNavigate(AppRoutes.SETTINGS)
+                        }
+                    }
+
+                    // Theme switcher.
+                    // Separates the theme setting from the other drawer options.
+                    HorizontalDivider(
+                        modifier = Modifier.padding(top = 8.dp)
                     )
-                }
+
+                    // Dark mode setting.
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .padding(horizontal = 28.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+
+                        // Dark mode icon.
+                        Icon(
+                            imageVector = Icons.Default.DarkMode,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp)
+                        )
+
+                        // Theme setting label.
+                        Text(
+                            text = "Dark Mode",
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 16.dp)
+                        )
+
+                        // Theme switch.
+                        Switch(
+                            checked = isDarkTheme,
+                            onCheckedChange = onThemeChange
+                        )
+                    }
 
                     DrawerItem("About", Icons.Default.Info) {
                         scope.launch {
@@ -416,104 +442,111 @@ fun HomeScreen(
                     .padding(innerPadding)
             ) {
 
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(
-                        horizontal = 16.dp,
-                        vertical = 12.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                PullToRefreshBox(
+                    isRefreshing = isDashboardRefreshing,
+                    onRefresh = refreshDashboard,
+                    modifier = Modifier.weight(1f)
                 ) {
 
-                    item{
-                        SOSSection(
-                            onClick = { onNavigate(AppRoutes.SOS) },
-                            modifier = Modifier.padding(
-                                horizontal = 16.dp,
-                                vertical = 8.dp
-                            )
-                        )
-                    }
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            horizontal = 16.dp,
+                            vertical = 12.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
 
-                    // LOCATION
-                    item {
-                        LocationSection(
-                            state = locationState,
-
-                            onRequestPermission = {
-                                permissionLauncher.launch(LOCATION_PERMISSIONS)
-                            },
-
-                            onRetry = {
-                                homeViewModel.refreshLocation()
-                            },
-
-                            isViewingSearchedLocation = isViewingSearchedLocation,
-
-                            onReturnToMyLocation = {
-                                homeViewModel.refreshLocation()
-                            }
-                        )
-                    }
-
-                    // WEATHER AND CYCLONE CONDITIONS
-                    item {
-                        CycloneForecastCard(
-                            windData = windData,
-                            isLoading = isWindLoading,
-                            error = windError,
-                            localWindIntensity = localWindIntensity,
-                            isLiveData = isLiveData,
-                            lastUpdatedMillis = lastUpdatedMillis
-                        )
-                    }
-                    // SEARCH OTHER LOCATIONS
-                    item {
-                        LocationSearch(
-                            onLocationSelected = { location: SearchLocation ->
-
-                                // Update the selected location in HomeViewModel.
-                                homeViewModel.selectLocation(
-                                    name = location.name,
-                                    latitude = location.latitude,
-                                    longitude = location.longitude
+                        item {
+                            SOSSection(
+                                onClick = { onNavigate(AppRoutes.SOS) },
+                                modifier = Modifier.padding(
+                                    horizontal = 16.dp,
+                                    vertical = 8.dp
                                 )
+                            )
+                        }
 
-                                // Scroll back to the top of the dashboard.
-                                scope.launch {
-                                    listState.animateScrollToItem(0)
+                        // LOCATION
+                        item {
+                            LocationSection(
+                                state = locationState,
+
+                                onRequestPermission = {
+                                    permissionLauncher.launch(LOCATION_PERMISSIONS)
+                                },
+
+                                onRetry = {
+                                    homeViewModel.refreshLocation()
+                                },
+
+                                isViewingSearchedLocation = isViewingSearchedLocation,
+
+                                onReturnToMyLocation = {
+                                    homeViewModel.refreshLocation()
                                 }
-                            }
+                            )
+                        }
 
-                        )
-                    }
+                        // WEATHER AND CYCLONE CONDITIONS
+                        item {
+                            CycloneForecastCard(
+                                windData = windData,
+                                isLoading = isWindLoading,
+                                error = windError,
+                                localWindIntensity = localWindIntensity,
+                                isLiveData = isLiveData,
+                                lastUpdatedMillis = lastUpdatedMillis
+                            )
+                        }
+                        // SEARCH OTHER LOCATIONS
+                        item {
+                            LocationSearch(
+                                onLocationSelected = { location: SearchLocation ->
 
-                    // NEWS
-                    item {
-                        SectionHeading("News & Updates")
-                    }
+                                    // Update the selected location in HomeViewModel.
+                                    homeViewModel.selectLocation(
+                                        name = location.name,
+                                        latitude = location.latitude,
+                                        longitude = location.longitude
+                                    )
 
-                    item {
-                        NewsCard(
-                            title = "Official Cyclone Alerts",
-                            description = "Updates from meteorological authorities",
-                            icon = Icons.Default.Campaign,
-                            onClick = { onNavigate(AppRoutes.OFFICIAL_ALERTS) }
-                        )
-                    }
+                                    // Scroll back to the top of the dashboard.
+                                    scope.launch {
+                                        listState.animateScrollToItem(0)
+                                    }
+                                }
 
-                    item {
-                        NewsCard(
-                            title = "Regional News Feed",
-                            description = "News and announcements from your area",
-                            icon = Icons.Default.Newspaper,
-                            onClick = { onNavigate(AppRoutes.REGIONAL_NEWS) }
-                        )
-                    }
+                            )
+                        }
 
-                    item {
-                        Spacer(modifier = Modifier.height(12.dp))
+                        // NEWS
+                        item {
+                            SectionHeading("News & Updates")
+                        }
+
+                        item {
+                            NewsCard(
+                                title = "Official Cyclone Alerts",
+                                description = "Updates from meteorological authorities",
+                                icon = Icons.Default.Campaign,
+                                onClick = { onNavigate(AppRoutes.OFFICIAL_ALERTS) }
+                            )
+                        }
+
+                        item {
+                            NewsCard(
+                                title = "Regional News Feed",
+                                description = "News and announcements from your area",
+                                icon = Icons.Default.Newspaper,
+                                onClick = { onNavigate(AppRoutes.REGIONAL_NEWS) }
+                            )
+                        }
+
+                        item {
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
                     }
                 }
             }
@@ -522,11 +555,6 @@ fun HomeScreen(
 }
 
 // <- end of HomeScreen
-
-// --------------------------------------------------
-// LOCATION SECTION
-
-
 
 // --------------------------------------------------
 // LOCATION SECTION
@@ -559,8 +587,12 @@ fun LocationSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             when (state) {
-                LocationUiState.Loading ->
-                    Text("Detecting location…", style = MaterialTheme.typography.titleMedium)
+                LocationUiState.Loading -> {
+                    Text(
+                        text = "Detecting location…",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
 
                 is LocationUiState.Found -> {
                     Text(
@@ -617,9 +649,6 @@ fun LocationSection(
 // CYCLONE FORECAST CARD
 // Displays sample current and predicted conditions.
 // --------------------------------------------------
-
-
-
 @Composable
 fun CycloneForecastCard(
     windData: WindResponse?,
@@ -829,9 +858,6 @@ fun CycloneForecastCard(
 // REUSABLE FORECAST METRIC
 // Used for wind speed and intensity values.
 // --------------------------------------------------
-
-
-
 @Composable
 fun ForecastMetric(
     title: String,
