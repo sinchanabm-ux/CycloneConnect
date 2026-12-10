@@ -212,13 +212,6 @@ fun HomeScreen(
                         }
                     }
 
-                    DrawerItem("Notifications", Icons.Default.Notifications) {
-                        scope.launch {
-                            drawerState.close()
-                            onNavigate(AppRoutes.NOTIFICATIONS)
-                        }
-                    }
-
                     DrawerItem("Volunteer", Icons.Default.VolunteerActivism) {
                         scope.launch {
                             drawerState.close()
@@ -522,19 +515,6 @@ fun HomeScreen(
                         }
 
                         // NEWS
-                        item {
-                            SectionHeading("News & Updates")
-                        }
-
-                        item {
-                            NewsCard(
-                                title = "Official Cyclone Alerts",
-                                description = "Updates from meteorological authorities",
-                                icon = Icons.Default.Campaign,
-                                onClick = { onNavigate(AppRoutes.OFFICIAL_ALERTS) }
-                            )
-                        }
-
                         item {
                             NewsCard(
                                 title = "Regional News Feed",
@@ -905,21 +885,6 @@ fun getCompassDirection(degrees: Int): String {
 
     return directions[index]
 }
-
-// --------------------------------------------------
-// SECTION HEADING
-// Reusable heading for different home page sections.
-// --------------------------------------------------
-
-@Composable
-fun SectionHeading(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold
-    )
-}
-
 
 // --------------------------------------------------
 // ACTION CARD

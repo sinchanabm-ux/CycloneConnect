@@ -17,7 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.background
+import com.example.cycloneconnect.ui.theme.AppTopBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,19 +39,20 @@ fun ProfileScreen(
         contentColor = MaterialTheme.colorScheme.onBackground
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
+            modifier = Modifier.fillMaxSize()
         ) {
 
-            // Fixed top app bar - consistent with Home and other screens
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "My Profile",
-                        fontWeight = FontWeight.Bold
-                    )
-                },
+            // Status bar background — matches the Home screen
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .statusBarsPadding()
+            )
+
+            // Shared app bar
+            AppTopBar(
+                title = "My Profile",
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -61,195 +63,201 @@ fun ProfileScreen(
                 }
             )
 
-        // Scrollable profile content
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Profile avatar
-            Surface(
-                modifier = Modifier.size(100.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer
+            // Entire profile content scrolls together
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    imageVector = Icons.Default.AccountCircle,
-                    contentDescription = "Profile picture",
-                    modifier = Modifier.padding(12.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = if (isLoggedIn && !userName.isNullOrBlank()) {
-                    "Welcome, $userName!"
-                } else {
-                    "Welcome!"
-                },
-                style = MaterialTheme.typography.headlineMedium
-            )
-
-            Text(
-                text = if (isLoggedIn) {
-                    userEmail
-                } else {
-                    "Your CycloneConnect account"
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer
-            ) {
-                Text(
-                    text = if (isLoggedIn) "Signed In" else "Guest Mode",
-                    modifier = Modifier.padding(
-                        horizontal = 16.dp,
-                        vertical = 6.dp
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // Account benefits
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                // Profile avatar
+                Surface(
+                    modifier = Modifier.size(100.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer
                 ) {
-
-                    Text(
-                        text = "Your Account",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-
-                    Text(
-                        text = "Create an account to keep your " +
-                                "emergency contacts accessible " +
-                                "across devices.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    ProfileBenefit(
-                        icon = Icons.Default.People,
-                        title = "Family & Friends",
-                        description = "Save your trusted emergency contacts"
-                    )
-
-                    ProfileBenefit(
-                        icon = Icons.Default.Sync,
-                        title = "Contact Synchronization",
-                        description = "Access synchronized contacts across devices"
-                    )
-
-                    ProfileBenefit(
-                        icon = Icons.Default.Security,
-                        title = "Offline Recovery",
-                        description = "Prepare to restore contacts on another device"
+                    Icon(
+                        imageVector = Icons.Default.AccountCircle,
+                        contentDescription = "Profile picture",
+                        modifier = Modifier.padding(12.dp),
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
-            }
-        }
 
-            Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-            // Account actions
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-
-                    if (isLoggedIn) {
-
-                        Text(
-                            text = "Account Settings",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-
-                        Text(
-                            text = "You are signed in to CycloneConnect.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-
-                        OutlinedButton(
-                            onClick = onLogoutClick,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Logout")
-                        }
-
+                // Welcome message
+                Text(
+                    text = if (isLoggedIn && !userName.isNullOrBlank()) {
+                        "Welcome, $userName!"
                     } else {
+                        "Welcome!"
+                    },
+                    style = MaterialTheme.typography.headlineMedium
+                )
+
+                Text(
+                    text = if (isLoggedIn) {
+                        userEmail
+                    } else {
+                        "Your CycloneConnect account"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Account status
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Text(
+                        text = if (isLoggedIn) {
+                            "Signed In"
+                        } else {
+                            "Guest Mode"
+                        },
+                        modifier = Modifier.padding(
+                            horizontal = 16.dp,
+                            vertical = 6.dp
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                // Account benefits
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
 
                         Text(
-                            text = "Get Started",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            text = "Your Account",
+                            style = MaterialTheme.typography.titleLarge
                         )
 
-                        Button(
-                            onClick = onRegisterClick,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Create Account")
-                        }
+                        Text(
+                            text = "Create an account to keep your " +
+                                    "emergency contacts accessible " +
+                                    "across devices.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
 
-                        OutlinedButton(
-                            onClick = onLoginClick,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Already have an account? Login")
+                        ProfileBenefit(
+                            icon = Icons.Default.People,
+                            title = "Family & Friends",
+                            description = "Save your trusted emergency contacts"
+                        )
+
+                        ProfileBenefit(
+                            icon = Icons.Default.Sync,
+                            title = "Contact Synchronization",
+                            description = "Access synchronized contacts across devices"
+                        )
+
+                        ProfileBenefit(
+                            icon = Icons.Default.Security,
+                            title = "Offline Recovery",
+                            description = "Prepare to restore contacts on another device"
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Account actions - NOW INSIDE SCROLLABLE COLUMN
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+
+                        if (isLoggedIn) {
+
+                            Text(
+                                text = "Account Settings",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+
+                            Text(
+                                text = "You are signed in to CycloneConnect.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+
+                            OutlinedButton(
+                                onClick = onLogoutClick,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Logout")
+                            }
+
+                        } else {
+
+                            Text(
+                                text = "Get Started",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+
+                            Button(
+                                onClick = onRegisterClick,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Create Account")
+                            }
+
+                            OutlinedButton(
+                                onClick = onLoginClick,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Already have an account? Login")
+                            }
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Footer
+                Text(
+                    text = "You can continue using emergency resources " +
+                            "without creating an account.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(40.dp))
             }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Text(
-                text = "You can continue using emergency resources " +
-                        "without creating an account.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp)
-            )
-
-            Spacer(modifier = Modifier.height(40.dp))
         }
     }
 }
 
 // Reusable account benefit component
-
 @Composable
 fun ProfileBenefit(
     icon: ImageVector,

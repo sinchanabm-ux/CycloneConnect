@@ -358,7 +358,7 @@ fun HelpSupportScreen(
                 )
 
                 Text(
-                    text = "Help Centre • Version 1.0",
+                    text = "Connect with care • Version 0.1",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.CenterHorizontally)
