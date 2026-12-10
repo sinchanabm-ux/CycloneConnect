@@ -48,7 +48,6 @@ object AppRoutes {
     const val EMERGENCY = "emergency"
     const val FAMILY = "family"
     const val SEARCH = "search/{city}"
-    const val NOTIFICATIONS = "notifications"
     const val VOLUNTEER = "volunteer"
     const val DONATE = "donate"
     const val PRIVACY = "privacy"
@@ -60,7 +59,6 @@ object AppRoutes {
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val SOS = "sos"
-    const val OFFICIAL_ALERTS = "official_alerts"
     const val REGIONAL_NEWS = "regional_news"
 
 }
@@ -215,19 +213,6 @@ fun AppNavigation(
         composable(AppRoutes.SEARCH) { backStackEntry ->
             val city = backStackEntry.arguments?.getString("city") ?: "Search Locations"
             ComingSoonScreen(city) {
-                navController.popBackSafely()
-            }
-        }
-
-        // News and notification screens
-        composable(AppRoutes.NOTIFICATIONS) {
-            ComingSoonScreen("Notifications") {
-                navController.popBackSafely()
-            }
-        }
-
-        composable(AppRoutes.OFFICIAL_ALERTS) {
-            ComingSoonScreen("Official Cyclone Alerts") {
                 navController.popBackSafely()
             }
         }
