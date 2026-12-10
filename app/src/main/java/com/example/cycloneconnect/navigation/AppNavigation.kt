@@ -32,6 +32,7 @@ import com.example.cycloneconnect.ui.screens.sidemenu.settings.CycloneAlertSetti
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.LocationSafetySettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.OfflineConnectivitySettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.AccessibilitySettingsScreen
+import com.example.cycloneconnect.ui.screens.sidemenu.CharitiesScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.LaunchedEffect
 import com.example.cycloneconnect.viewmodel.AuthViewModel
@@ -247,9 +248,11 @@ fun AppNavigation(
         }
 
         composable(AppRoutes.DONATE) {
-            ComingSoonScreen("Donate") {
-                navController.popBackSafely()
-            }
+            CharitiesScreen(
+                onBackClick = {
+                    navController.popBackSafely()
+                }
+            )
         }
 
         composable(AppRoutes.PRIVACY) {
