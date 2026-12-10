@@ -88,6 +88,10 @@ The Regional News screen includes selectable query regions:
 
 Articles come from the Google News RSS search feed (`en-IN` edition) through Retrofit, and are parsed with `XmlPullParser`. `NewsRepository` removes duplicate links, keeps only articles from the last 30 days, and sorts them newest first. The UI includes loading, error, refresh, and article-list states, formats publication dates, and opens an article externally.
 
+### Verified charities directory
+
+The Donate destination is implemented as a searchable, filterable directory rather than a payment flow. The current directory contains four organizations: SEEDS India, Goonj, Indian Red Cross Society, and Habitat for Humanity India. Users can search by organization name, summary, or focus area; filter by All, Disaster relief, Healthcare, Shelter, or Rehabilitation; expand organization details; and open the organization’s donation page or official website in an external browser. The cards are text-only and do not require locally bundled charity logos. CycloneConnect does not collect or process donations. Users are advised in the UI to verify recipient and payment details on the organization’s official website.
+
 ### Authentication and profile
 
 - Email/password registration and login screens.
@@ -95,7 +99,7 @@ Articles come from the Google News RSS search feed (`en-IN` edition) through Ret
 - Firebase Authentication integration through `AuthManager` and `AuthViewModel`.
 - Registration updates the Firebase user's display name.
 - An authentication-state listener updates the profile screen's signed-in state.
-- The Profile screen displays the available user name and email and provides login, registration, and logout actions.
+- The Profile screen displays the available user name and email and provides login, registration, and logout actions. Its app bar uses the shared `AppTopBar` component and the profile content below it is contained in one vertical scroll region.
 - Logout signs out of Firebase and attempts to clear Credential Manager state.
 
 The archive includes `app/google-services.json` (Firebase project `cycloneconnect-10b07`). Configure your own Firebase project and use its matching configuration when building your own copy. Do not publish project-specific configuration or credentials unnecessarily.
@@ -125,7 +129,7 @@ The Settings screen links to individual settings pages. `SettingsDataStore` pers
 - Light and dark Material 3 colour schemes are defined in the app theme.
 - `MainActivity` waits for the saved dark-theme preference before rendering, to avoid a flash of the wrong theme, and shows a splash screen on a fresh launch.
 - Atkinson Hyperlegible font resources are included.
-- `AppTopBar` provides shared app-bar styling across screens.
+- `AppTopBar` provides shared app-bar styling across screens. The Home screen and Profile screen both use it; Profile places a matching surface-colour region behind the status bar and keeps the app bar fixed while its content scrolls.
 - The app includes launcher artwork and branded visual assets.
 
 ---
@@ -154,7 +158,7 @@ The navigation graph is defined in `navigation/AppNavigation.kt` (start destinat
 | Notifications | Placeholder (`ComingSoonScreen`) |
 | Official Cyclone Alerts | Placeholder (`ComingSoonScreen`) |
 | Volunteer | Placeholder (`ComingSoonScreen`) |
-| Donate | Placeholder (`ComingSoonScreen`) |
+| Donate | Searchable/filterable charity directory with four Indian organizations; external donation and website links |
 | Privacy | Placeholder (`ComingSoonScreen`) |
 | Search results | Placeholder (`ComingSoonScreen`) |
 | Language, Permissions, Account Security, Data & Privacy | Placeholder screens (settings keys with no dedicated page) |
@@ -487,6 +491,7 @@ CycloneConnect/
 │       │   │   │   │   │   └── SplashScreen.kt
 │       │   │   │   │   └── sidemenu/
 │       │   │   │   │       ├── AboutScreen.kt
+│   │   │   │       ├── CharitiesScreen.kt
 │       │   │   │   │       ├── HelpSupportScreen.kt
 │       │   │   │   │       ├── ProfileScreen.kt
 │       │   │   │   │       ├── SettingsScreen.kt
@@ -531,6 +536,7 @@ CycloneConnect/
 │       ├── 03_Model_Comparison.ipynb
 │       └── 04_ResNet_Channel1.ipynb
 ├── gradle/
+│   ├── gradle-daemon-jvm.properties
 │   ├── libs.versions.toml
 │   └── wrapper/
 ├── requirements.txt
@@ -540,7 +546,7 @@ CycloneConnect/
 └── README.md
 ```
 
-**Snapshot note:** unlike earlier snapshots, the `data.location`, `data.weather`, `data.news`, and `data.preferences` packages are now present, so the Android source tree is complete as far as its imports are concerned. I have not compiled it.
+**Repository audit note:** this archive contains 138 files (excluding directory entries), including 49 Kotlin source files, 31 XML resource/configuration files, 8 Python scripts, and 4 Jupyter notebooks. The tree above focuses on the application and research source; the complete file-level inventory is summarised in [Repository audit and end-to-end status](#repository-audit-and-end-to-end-status). The archive itself does not provide a build log proving that this exact snapshot was compiled during this review.
 
 ## Getting started
 
@@ -632,9 +638,10 @@ The alert, location-and-safety, Bluetooth-mesh, accessibility, and most offline 
 ### Placeholder or partial UI
 
 - The "Cyclone Map" card on Home is a placeholder.
+- The Donate destination is a text-only charity directory for SEEDS India, Goonj, Indian Red Cross Society, and Habitat for Humanity India. It opens external donation/website pages and does not handle payments.
 - `CoastalCitySearch.kt` exists but is not used by the Home screen; Home uses `LocationSearch` over the full Indian-city list. The coastal list is used only to compute the nearest coastal place.
 - The wind category on Home reflects local wind speed at the chosen point, not the presence of a cyclone, and no cyclone track or storm data is displayed.
-- Official Cyclone Alerts, Notifications, Emergency Information, Family & Friends, Volunteer, Donate, and Privacy are `ComingSoonScreen` placeholders.
+- Official Cyclone Alerts, Notifications, Emergency Information, Family & Friends, Volunteer, and Privacy are `ComingSoonScreen` placeholders. Donate is implemented as a directory, but it does not process payments.
 
 ### Emergency/offline functionality remains future work
 
@@ -667,6 +674,69 @@ The current emergency screen is an interface/navigation prototype. This archive 
 - The Help & Support email action uses a hard-coded address.
 
 ---
+
+## Repository audit and end-to-end status
+
+This section records the full contents and implementation boundaries of the supplied `CycloneConnect-main` archive. The review covered the README, Gradle configuration and wrapper, Android manifest, all Kotlin source files, XML resources, bundled JSON/text assets, Python pipeline scripts, Jupyter notebook code/markdown/output cells, and included image/font/binary assets. Binary resources were inventoried by path and type; their binary payloads are not represented as source text in this report.
+
+### File inventory by area
+
+| Area | Files in the archive | Responsibility |
+|---|---|---|
+| Android application | 49 Kotlin files | Activity setup, navigation, screens, authentication, repositories, data models, view models, theme and reusable components |
+| Android resources | 31 XML files plus image/font assets | Manifest, app themes, strings, launcher icons, splash artwork, Atkinson Hyperlegible font resources, backup/data-extraction rules |
+| Bundled location data | 2 JSON files and GeoNames attribution text | Indian city search dataset and coastal reference-city dataset |
+| Big Data pipeline | 8 Python scripts and one diagnostic screenshot | GridSat acquisition, IBTrACS cleaning, timestamp matching, patch extraction, Spark queries, validation and visual inspection |
+| Deep Learning | 4 Jupyter notebooks | CNN, ConvLSTM, ResNet-style regression, and common-test-set model comparison |
+| Build and project configuration | Gradle Kotlin DSL files, version catalog, wrapper, properties, requirements and ignore rules | Android build configuration and Python dependency declaration |
+| IDE/project metadata | `.idea/` configuration files | Android Studio project and run configuration metadata |
+
+### Android application: end-to-end flow
+
+1. **Launch and theme:** `MainActivity.kt` enables edge-to-edge rendering, reads the persisted dark-theme preference, applies `CycloneConnectTheme`, shows the splash screen on startup, and hosts the app navigation.
+2. **Navigation:** `AppNavigation.kt` starts at Home, registers the application destinations, observes Firebase authentication state, and uses guarded navigation/back-stack helpers to prevent rapid repeated navigation from emptying the stack. Screen transitions use short fade animations.
+3. **Location:** `HomeViewModel` requests the current device location through `LocationHelper`, resolves a place name, and calculates the nearest entry in `coastal_cities.json`. `LocationSearch` searches the bundled `indian_cities.json` data and allows the dashboard to use a selected city. The coastal-city search component is present separately but is not the Home screen's active city-search component in this snapshot.
+4. **Wind data:** `WindViewModel` requests current wind speed and direction through `WeatherRepository` and the Open-Meteo Retrofit service. The repository stores successful results in `WeatherCacheDataStore`; if a later request fails, it attempts to return a cached result for sufficiently nearby coordinates. The UI distinguishes live data from saved data and shows loading/error states.
+5. **Wind interpretation:** `IntensityScale.kt` converts the displayed wind speed from km/h to knots and maps it to the configured IMD intensity bands. The dashboard also provides an expandable intensity guide. This is a local wind-speed classification, not cyclone detection or an official warning.
+6. **Dashboard refresh:** the Home screen uses Material 3 `PullToRefreshBox`. Refreshing a searched city fetches wind for the selected coordinates; refreshing the default view requests the device location again. Network recovery also triggers a weather refresh. The separate loading indicator beside the location text was removed in the latest UI iteration; the pull-to-refresh indicator communicates refresh activity.
+7. **News:** `NewsViewModel` and `NewsRepository` retrieve regional Google News RSS results, parse XML, filter/deduplicate articles, and expose UI state to `RegionalNewsScreen`.
+8. **Authentication:** `AuthManager`, `GoogleAuthManager`, and `AuthViewModel` connect email/password Firebase Authentication and Google Credential Manager sign-in to the login and registration screens. The navigation graph observes Firebase's current user and supplies account state to Profile.
+9. **Preferences/connectivity:** `SettingsDataStore` persists theme, alert, location/safety, offline/connectivity, and accessibility preferences. `ConnectivityObserver` and `ConnectivityViewModel` expose network state; force-offline mode is combined with connectivity state in the app. The settings screens currently persist many preference values without a corresponding operational alert, accessibility, Bluetooth, or SOS feature consuming them.
+10. **Emergency and information screens:** Emergency Help is a navigation hub. Help & Support, About, Settings, and its four detail pages are implemented UI screens. Family & Friends, Emergency Information, Volunteer, Notifications, Official Cyclone Alerts, Privacy, and search-result destinations remain placeholder routes.
+11. **Charities:** Donate opens `CharitiesScreen`, which filters and searches four Indian organizations, expands details, and launches official external pages. The app does not take donations.
+12. **Shared visual system:** `Theme.kt`, `Color.kt`, and `Type.kt` define Material 3 themes and typography. `AppTopBar.kt` centralises the top app bar. The Home and Profile screens use this shared component; Profile keeps its app bar fixed and places the content beneath it in one vertical scroll container.
+
+### Big Data pipeline: end-to-end flow
+
+| Stage | Source file | Input | Output / purpose |
+|---|---|---|---|
+| GridSat acquisition | `big_data/download_gridsat.py` | Text list of relative NOAA GridSat-B1 paths | Downloads NetCDF files, validates size/header, and uploads to HDFS under `/project/raw/gridsat` |
+| IBTrACS preparation | `big_data/step5_ibtracs.py` | `/project/raw/ibtracs/ibtracs.csv` | Cleans fields, parses time and numeric values, deduplicates storm-time records, writes curated Parquet and runs summary queries |
+| Satellite/track matching | `big_data/step6_match.py` | Curated IBTrACS Parquet and GridSat timestamp manifest | Matches observations to image times, creates six-hour-ahead `TARGET_WIND`, assigns storm-year splits, and writes `samples_6h` |
+| Patch extraction | `big_data/step7_patches.py` | Matched track samples and GridSat NetCDF paths | Extracts two-channel 64 × 64 storm-centred patches and stores float16 byte arrays in Parquet |
+| Patch validation | `big_data/check_patches.py` | Patch Parquet | Checks patch dimensions, values, and data integrity |
+| Run/time validation | `big_data/check_runs.py` | Curated run/timestamp data | Checks availability and temporal coverage |
+| Patch visualisation | `big_data/plot_patches.py` | Patch data | Produces image previews for visual inspection |
+| Spark analytics | `big_data/demo_queries.py` | Curated IBTrACS data | Demonstrates cyclone counts and wind/basin/year aggregations |
+
+The pipeline depends on an external Hadoop/Spark environment, HDFS data and manifests. Machine-specific paths remain in some scripts. The repository does not include a cluster provisioning script, raw GridSat/IBTrACS archives, or a single command that provisions and executes every stage.
+
+### Deep Learning workflow: end-to-end flow
+
+- `01_CNN_Channel1.ipynb` prepares single-frame Channel 1 inputs, trains a CNN regression model, evaluates six-hour-ahead wind speed in knots, and includes TensorFlow Lite export code.
+- `02_ConvLSTM_Channel1.ipynb` constructs four-frame sequences at three-hour intervals and trains a ConvLSTM regression model.
+- `04_ResNet_Channel1.ipynb` trains a residual CNN-style model using one Channel 1 image.
+- `03_Model_Comparison.ipynb` aligns the three saved test-prediction sets by storm and timestamp and computes metrics on their common observations.
+
+The notebook outputs included in this archive report 4,290 image/label matches and 4,286 valid four-frame sequences, with 1,013 common test observations. The common-observation comparison reports ResNet-style CNN MAE/RMSE of 11.3928/15.0061 kt, ConvLSTM 12.5253/17.0156 kt, and CNN 13.6508/18.3410 kt. The CNN standalone notebook's saved metric output differs from the CNN value in the comparison notebook; the comparison table is retained as the common-sample comparison and that discrepancy is explicitly documented above.
+
+### Research-to-application integration boundary
+
+The Android application currently obtains current wind information from Open-Meteo. The Big Data pipeline prepares satellite patches and IBTrACS-derived labels, and the notebooks train research regression models. There is no checked-in backend service, live satellite-ingestion connection to the app, Android inference runtime/model asset, or app-to-model API integration joining these workstreams. The model experiments therefore remain a separate research workflow rather than a prediction feature available in the mobile application.
+
+### Automated verification represented in the archive
+
+The archive contains the default template unit and instrumented test files (`ExampleUnitTest.kt` and `ExampleInstrumentedTest.kt`). It does not contain a comprehensive automated test suite for the location, weather/cache, news, authentication, navigation, settings, charity directory, or research pipeline workflows. This review documents source structure and implementation status; it does not claim that the uploaded archive was built, installed, or executed as part of this documentation pass.
 
 ## Limitations and future work
 
