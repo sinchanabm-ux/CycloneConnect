@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -18,12 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.R
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.cycloneconnect.navigation.AppRoutes
 import com.example.cycloneconnect.ui.theme.emergencyRed
@@ -54,6 +47,8 @@ import java.util.Date
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 
@@ -557,26 +552,142 @@ fun HomeScreen(
                                 locationSearchContent()
                             }
 
-                            item {
-                                NewsCard(
-                                    title = "Regional News Feed",
-                                    description = "News and announcements from your area",
-                                    icon = Icons.Default.Newspaper,
-                                    onClick = {
-                                        onNavigate(AppRoutes.REGIONAL_NEWS)
-                                    }
-                                )
-                            }
 
                             item {
-                                NewsCard(
-                                    title = "Contacts",
-                                    description = "Add, modify, delete your contacts",
-                                    icon = Icons.Default.AddIcCall,
-                                    onClick = {
-                                        onNavigate(AppRoutes.CONTACTS)
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Text(
+                                            text = "Stay Connected",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            fontWeight = FontWeight.Bold
+                                        )
+
+                                        Text(
+                                            text = "News, updates and important contacts",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
-                                )
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+
+                                        // Regional News
+                                        Card(
+                                            onClick = {
+                                                onNavigate(AppRoutes.REGIONAL_NEWS)
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 132.dp),
+                                            shape = RoundedCornerShape(14.dp),
+                                            colors = CardDefaults.cardColors(
+                                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                                            ),
+                                            elevation = CardDefaults.cardElevation(
+                                                defaultElevation = 0.dp
+                                            )
+                                        ) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(14.dp),
+                                                verticalArrangement = Arrangement.spacedBy(9.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Newspaper,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(25.dp)
+                                                )
+
+                                                Text(
+                                                    text = "Regional News",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+
+                                                Text(
+                                                    text = "Updates from your region",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.End
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                                        contentDescription = "Open Regional News",
+                                                        tint = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        // Contacts
+                                        Card(
+                                            onClick = {
+                                                onNavigate(AppRoutes.CONTACTS)
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 132.dp),
+                                            shape = RoundedCornerShape(14.dp),
+                                            colors = CardDefaults.cardColors(
+                                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                                            ),
+                                            elevation = CardDefaults.cardElevation(
+                                                defaultElevation = 0.dp
+                                            )
+                                        ) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(14.dp),
+                                                verticalArrangement = Arrangement.spacedBy(9.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.AddIcCall,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(25.dp)
+                                                )
+
+                                                Text(
+                                                    text = "Contacts",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+
+                                                Text(
+                                                    text = "Your emergency contacts",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.End
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                                        contentDescription = "Open Contacts",
+                                                        tint = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
 
                             item {
@@ -940,114 +1051,6 @@ fun getCompassDirection(degrees: Int): String {
 
     return directions[index]
 }
-
-// --------------------------------------------------
-// ACTION CARD
-// Shared look for all tappable cards.
-// --------------------------------------------------
-
-// Shared look for everything that can be tapped: solid primary color,
-// a drop shadow, and a small "press in" animation, so it never looks like a plain info card.
-@Composable
-fun ActionCard(
-    shape: Shape,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        label = "pressScale"
-    )
-
-    Card(
-        onClick = onClick,
-        modifier = modifier.graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        },
-        shape = shape,
-        interactionSource = interactionSource,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 8.dp,
-            pressedElevation = 2.dp
-        ),
-        content = content
-    )
-}
-
-// Round badge behind the icon on tappable cards.
-@Composable
-private fun IconBadge(icon: ImageVector) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .background(
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f),
-                shape = CircleShape
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(26.dp)
-        )
-    }
-}
-
-// --------------------------------------------------
-// NEWS CARD
-// Separates official alerts from general regional news.
-// --------------------------------------------------
-
-@Composable
-fun NewsCard(
-    title: String,
-    description: String,
-    icon: ImageVector,
-    onClick: () -> Unit
-) {
-    ActionCard(
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            IconBadge(icon)
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = "Open"
-            )
-        }
-    }
-}
-
 
 // --------------------------------------------------
 // SOS SECTION
