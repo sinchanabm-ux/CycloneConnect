@@ -1,6 +1,7 @@
-package com.example.cycloneconnect.ui.screens
+package com.example.cycloneconnect.ui.screens.sidemenu
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.R
+import com.example.cycloneconnect.ui.theme.AppTopBar
 
 @Composable
 fun AboutScreen(
@@ -29,31 +31,28 @@ fun AboutScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-
-            // Fixed top app bar
-            Row(
+            // Status bar background
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(64.dp)
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Go back"
-                    )
-                }
+                    .background(MaterialTheme.colorScheme.surface)
+                    .statusBarsPadding()
+            )
 
-                Text(
-                    text = "About",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            // Shared app bar
+            AppTopBar(
+                title = "About",
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Go back"
+                        )
+                    }
+                }
+            )
 
             // Scrollable page content
             Column(
@@ -63,12 +62,11 @@ fun AboutScreen(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-
                 // App identity
                 Image(
                     painter = painterResource(R.drawable.cyclone_connect_logo),
                     contentDescription = "CycloneConnect logo",
-                    modifier = Modifier.size(120.dp)
+                    modifier = Modifier.size(150.dp)
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -113,7 +111,6 @@ fun AboutScreen(
 
                 // App capabilities
                 AboutSection(title = "What CycloneConnect offers") {
-
                     AboutFeature(
                         title = "Cyclone Intelligence",
                         description = "Experimental satellite-based wind-speed prediction."

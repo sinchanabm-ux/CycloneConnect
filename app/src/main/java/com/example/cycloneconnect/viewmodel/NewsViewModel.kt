@@ -1,9 +1,9 @@
-package com.example.cycloneconnect.ui.viewmodel
+package com.example.cycloneconnect.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.cycloneconnect.data.model.CycloneArticle
-import com.example.cycloneconnect.data.repository.NewsRepository
+import com.example.cycloneconnect.data.news.model.CycloneArticle
+import com.example.cycloneconnect.data.news.repository.NewsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

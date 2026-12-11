@@ -1,5 +1,7 @@
-package com.example.cycloneconnect.ui.screens
 
+package com.example.cycloneconnect.ui.screens.auth
+
+import android.util.Patterns
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -9,32 +11,26 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import com.example.cycloneconnect.R
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.ui.Modifier
+import com.example.cycloneconnect.R
+import com.example.cycloneconnect.viewmodel.AuthViewModel
 
 @Composable
 fun RegisterScreen(
-    onRegisterClick: (
-        String,
-        String,
-        String,
-        (Boolean, String?) -> Unit
-    ) -> Unit,
-    onGoogleSignInClick: ((Boolean, String?) -> Unit) -> Unit,
+    authViewModel: AuthViewModel,
+    onGoogleSignInClick: () -> Unit,
     onLoginClick: () -> Unit,
     onBackClick: () -> Unit
-){
+) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -42,7 +38,10 @@ fun RegisterScreen(
 
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf("") }
+    var validationError by remember { mutableStateOf("") }
+
+    val authState by authViewModel.uiState.collectAsState()
+    val isLoading = authState.isLoading
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -62,13 +61,15 @@ fun RegisterScreen(
                 .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
             // Fixed top header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBackClick) {
+                IconButton(
+                    onClick = onBackClick,
+                    enabled = !isLoading
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Go back",
@@ -91,7 +92,6 @@ fun RegisterScreen(
                 )
             }
 
-
             // Scrollable registration content
             Column(
                 modifier = Modifier
@@ -101,7 +101,6 @@ fun RegisterScreen(
                     .padding(bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // Welcome card
@@ -128,18 +127,14 @@ fun RegisterScreen(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Google Sign-In button
+                // Google Sign-In
                 OutlinedButton(
                     onClick = {
-                        errorMessage = ""
-
-                        onGoogleSignInClick { success, message ->
-                            if (!success) {
-                                errorMessage = message
-                                    ?: "Google Sign-In failed. Please try again."
-                            }
-                        }
+                        validationError = ""
+                        authViewModel.clearError()
+                        onGoogleSignInClick()
                     },
+                    enabled = !isLoading,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp),
@@ -194,8 +189,10 @@ fun RegisterScreen(
                     value = name,
                     onValueChange = {
                         name = it
-                        errorMessage = ""
+                        validationError = ""
+                        authViewModel.clearError()
                     },
+                    enabled = !isLoading,
                     label = { Text("Full Name") },
                     placeholder = { Text("Enter your full name") },
                     colors = OutlinedTextFieldDefaults.colors(
@@ -223,8 +220,10 @@ fun RegisterScreen(
                     value = email,
                     onValueChange = {
                         email = it
-                        errorMessage = ""
+                        validationError = ""
+                        authViewModel.clearError()
                     },
+                    enabled = !isLoading,
                     label = { Text("Email Address") },
                     placeholder = { Text("Enter your email") },
                     colors = OutlinedTextFieldDefaults.colors(
@@ -252,8 +251,10 @@ fun RegisterScreen(
                     value = password,
                     onValueChange = {
                         password = it
-                        errorMessage = ""
+                        validationError = ""
+                        authViewModel.clearError()
                     },
+                    enabled = !isLoading,
                     label = { Text("Password") },
                     placeholder = { Text("Minimum 8 characters") },
                     visualTransformation = if (passwordVisible) {
@@ -265,7 +266,8 @@ fun RegisterScreen(
                         TextButton(
                             onClick = {
                                 passwordVisible = !passwordVisible
-                            }
+                            },
+                            enabled = !isLoading
                         ) {
                             Text(if (passwordVisible) "Hide" else "Show")
                         }
@@ -295,8 +297,10 @@ fun RegisterScreen(
                     value = confirmPassword,
                     onValueChange = {
                         confirmPassword = it
-                        errorMessage = ""
+                        validationError = ""
+                        authViewModel.clearError()
                     },
+                    enabled = !isLoading,
                     label = { Text("Confirm Password") },
                     placeholder = { Text("Re-enter your password") },
                     visualTransformation = if (confirmPasswordVisible) {
@@ -308,7 +312,8 @@ fun RegisterScreen(
                         TextButton(
                             onClick = {
                                 confirmPasswordVisible = !confirmPasswordVisible
-                            }
+                            },
+                            enabled = !isLoading
                         ) {
                             Text(if (confirmPasswordVisible) "Hide" else "Show")
                         }
@@ -331,13 +336,16 @@ fun RegisterScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                // Error message
+                val displayedError = validationError.ifEmpty {
+                    authState.errorMessage.orEmpty()
+                }
 
-                // Validation message
-                if (errorMessage.isNotEmpty()) {
+                if (displayedError.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = errorMessage,
+                        text = displayedError,
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -348,12 +356,14 @@ fun RegisterScreen(
                 // Create account
                 Button(
                     onClick = {
-                        errorMessage = when {
+                        if (isLoading) return@Button
+
+                        validationError = when {
                             name.isBlank() ->
                                 "Please enter your name"
 
                             email.isBlank() ||
-                                    !android.util.Patterns.EMAIL_ADDRESS
+                                    !Patterns.EMAIL_ADDRESS
                                         .matcher(email.trim()).matches() ->
                                 "Enter a valid email address"
 
@@ -366,30 +376,35 @@ fun RegisterScreen(
                             else -> ""
                         }
 
-                        if (errorMessage.isEmpty()) {
-                            onRegisterClick(
+                        if (validationError.isEmpty()) {
+                            authViewModel.register(
                                 name.trim(),
                                 email.trim(),
                                 password
-                            ) { success, message ->
-
-                                if (!success) {
-                                    errorMessage =
-                                        message ?: "Registration failed. Please try again."
-                                }
-                            }
+                            )
                         }
                     },
+                    enabled = !isLoading,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text(
-                        text = "Create Account",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("Creating account...")
+                    } else {
+                        Text(
+                            text = "Create Account",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -404,7 +419,10 @@ fun RegisterScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    TextButton(onClick = onLoginClick) {
+                    TextButton(
+                        onClick = onLoginClick,
+                        enabled = !isLoading
+                    ) {
                         Text(
                             text = "Login",
                             fontWeight = FontWeight.Bold

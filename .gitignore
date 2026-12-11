@@ -14,9 +14,12 @@
 .cxx
 local.properties
 .idea
+# Android debugging logs
+*.logcat
+*.log
 
 .venv/
-data/
+/data/
 *.parquet
 *.npz
 *.npy

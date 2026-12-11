@@ -1,4 +1,4 @@
-package com.example.cycloneconnect
+package com.example.cycloneconnect.data.location
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -58,7 +58,7 @@ suspend fun getPlaceName(context: Context, lat: Double, lon: Double): String? =
             val a = Geocoder(context, Locale.getDefault())
                 .getFromLocation(lat, lon, 1)?.firstOrNull()
             a?.locality ?: a?.subAdminArea
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }

@@ -1,67 +1,95 @@
-
 package com.example.cycloneconnect
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.*
-import androidx.compose.ui.graphics.toArgb
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.example.cycloneconnect.data.preferences.SettingsDataStore
+import com.example.cycloneconnect.navigation.AppNavigation
+import com.example.cycloneconnect.ui.screens.splash.SplashScreen
 import com.example.cycloneconnect.ui.theme.CycloneConnectTheme
-import com.example.cycloneconnect.ui.theme.darkBackground
-import com.example.cycloneconnect.ui.theme.deepSpaceBlue
-import com.example.cycloneconnect.ui.theme.lightSurface
-import com.example.cycloneconnect.ui.theme.lightBackground
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cycloneconnect.viewmodel.ConnectivityViewModel
 
+@Suppress("DEPRECATION")
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        setContent {
+        enableEdgeToEdge()
 
-            var isDarkTheme by remember {
-                mutableStateOf(false)
+        setContent {
+            val context = LocalContext.current
+
+            val settingsDataStore = remember {
+                SettingsDataStore(context.applicationContext)
             }
 
-            // Apply theme to the entire application.
+            val connectivityViewModel: ConnectivityViewModel = viewModel()
+
+            val connectivityState by connectivityViewModel.connectivityState
+                .collectAsState()
+
+            // Wait for the saved theme preference to load.
+            val darkThemeFlow = remember(settingsDataStore) {
+                settingsDataStore.darkTheme.map { it as Boolean? }
+            }
+
+            val darkThemePreference by darkThemeFlow.collectAsState(
+                initial = null
+            )
+
+            // Do not render the app with a temporary light theme.
+            if (darkThemePreference == null) {
+                return@setContent
+            }
+
+            val isDarkTheme = darkThemePreference == true
+
+            val coroutineScope = rememberCoroutineScope()
+
             CycloneConnectTheme(darkTheme = isDarkTheme) {
 
-                SideEffect {
+                var showSplash by rememberSaveable {
+                    mutableStateOf(savedInstanceState == null)
+                }
 
+                SideEffect {
                     val window = this@MainActivity.window
 
-                    // Allow the app to control system bar appearance.
-                    WindowCompat.setDecorFitsSystemWindows(
-                        window,
-                        true
-                    )
+                    WindowCompat.setDecorFitsSystemWindows(window, false)
 
-                    // Match the status bar with the app toolbar.
-                    window.statusBarColor = if (isDarkTheme) {
-                        deepSpaceBlue.toArgb()
-                    } else {
-                        lightSurface.toArgb()
-                    }
+                    window.statusBarColor =
+                        android.graphics.Color.TRANSPARENT
 
-                    // Match the bottom navigation bar with the background.
-                    window.navigationBarColor = if (isDarkTheme) {
-                        darkBackground.toArgb()
-                    } else {
-                        lightBackground.toArgb()
-                    }
+                    window.navigationBarColor =
+                        android.graphics.Color.TRANSPARENT
 
-                    // Configure system icon contrast.
                     val controller = WindowInsetsControllerCompat(
                         window,
                         window.decorView
                     )
 
+                    // Status bar icons follow the selected app theme.
                     controller.isAppearanceLightStatusBars = !isDarkTheme
+
+                    // Navigation bar icons follow the selected app theme.
                     controller.isAppearanceLightNavigationBars = !isDarkTheme
 
-                    // Prevent Android from forcing a contrasting navigation bar.
                     if (android.os.Build.VERSION.SDK_INT >=
                         android.os.Build.VERSION_CODES.Q
                     ) {
@@ -70,10 +98,23 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                AppNavigation(
-                    isDarkTheme = isDarkTheme,
-                    onThemeChange = { isDarkTheme = it }
-                )
+                if (showSplash) {
+                    SplashScreen(
+                        onSplashFinished = {
+                            showSplash = false
+                        }
+                    )
+                } else {
+                    AppNavigation(
+                        isDarkTheme = isDarkTheme,
+                        onThemeChange = { enabled ->
+                            coroutineScope.launch {
+                                settingsDataStore.updateDarkTheme(enabled)
+                            }
+                        },
+                        connectivityState = connectivityState
+                    )
+                }
             }
         }
     }
