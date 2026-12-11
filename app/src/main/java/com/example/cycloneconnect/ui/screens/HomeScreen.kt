@@ -54,6 +54,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -72,6 +76,20 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
 
     val context = LocalContext.current
+
+    var isSearchMode by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
+    // System Back exits the focused search experience.
+    BackHandler(enabled = isSearchMode) {
+        keyboardController?.hide()
+        focusManager.clearFocus()
+        isSearchMode = false
+    }
 
 
     val windViewModel: WindViewModel = viewModel()
@@ -170,6 +188,30 @@ fun HomeScreen(
             } else {
                 permissionLauncher.launch(LOCATION_PERMISSIONS)
             }
+        }
+    }
+
+    val locationSearchContent = remember {
+        movableContentOf {
+            LocationSearch(
+                onLocationSelected = { location: SearchLocation ->
+
+                    homeViewModel.selectLocation(
+                        name = location.name,
+                        latitude = location.latitude,
+                        longitude = location.longitude
+                    )
+
+                    isSearchMode = false
+
+                    scope.launch {
+                        listState.animateScrollToItem(0)
+                    }
+                },
+                onSearchModeChange = { active ->
+                    isSearchMode = active
+                }
+            )
         }
     }
 
@@ -435,107 +477,107 @@ fun HomeScreen(
                     .padding(innerPadding)
             ) {
 
-                PullToRefreshBox(
-                    isRefreshing = isDashboardRefreshing,
-                    onRefresh = refreshDashboard,
-                    modifier = Modifier.weight(1f)
-                ) {
+                if (isSearchMode) {
 
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            horizontal = 16.dp,
-                            vertical = 12.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    // Focused search layout.
+                    // The fixed AppTopBar remains above this content.
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(
+                                horizontal = 16.dp,
+                                vertical = 12.dp
+                            )
+                    ) {
+                        locationSearchContent()
+                    }
+
+                } else {
+
+                    PullToRefreshBox(
+                        isRefreshing = isDashboardRefreshing,
+                        onRefresh = refreshDashboard,
+                        modifier = Modifier.weight(1f)
                     ) {
 
-                        item {
-                            SOSSection(
-                                onClick = { onNavigate(AppRoutes.SOS) },
-                                modifier = Modifier.padding(
-                                    horizontal = 16.dp,
-                                    vertical = 8.dp
-                                )
-                            )
-                        }
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                horizontal = 16.dp,
+                                vertical = 12.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
 
-                        // LOCATION
-                        item {
-                            LocationSection(
-                                state = locationState,
-
-                                onRequestPermission = {
-                                    permissionLauncher.launch(LOCATION_PERMISSIONS)
-                                },
-
-                                onRetry = {
-                                    homeViewModel.refreshLocation()
-                                },
-
-                                isViewingSearchedLocation = isViewingSearchedLocation,
-
-                                onReturnToMyLocation = {
-                                    homeViewModel.refreshLocation()
-                                }
-                            )
-                        }
-
-                        // WEATHER AND CYCLONE CONDITIONS
-                        item {
-                            CycloneForecastCard(
-                                windData = windData,
-                                isLoading = isWindLoading,
-                                error = windError,
-                                localWindIntensity = localWindIntensity,
-                                isLiveData = isLiveData,
-                                lastUpdatedMillis = lastUpdatedMillis
-                            )
-                        }
-                        // SEARCH OTHER LOCATIONS
-                        item {
-                            LocationSearch(
-                                onLocationSelected = { location: SearchLocation ->
-
-                                    // Update the selected location in HomeViewModel.
-                                    homeViewModel.selectLocation(
-                                        name = location.name,
-                                        latitude = location.latitude,
-                                        longitude = location.longitude
+                            item {
+                                SOSSection(
+                                    onClick = { onNavigate(AppRoutes.SOS) },
+                                    modifier = Modifier.padding(
+                                        horizontal = 16.dp,
+                                        vertical = 8.dp
                                     )
+                                )
+                            }
 
-                                    // Scroll back to the top of the dashboard.
-                                    scope.launch {
-                                        listState.animateScrollToItem(0)
+                            item {
+                                LocationSection(
+                                    state = locationState,
+                                    onRequestPermission = {
+                                        permissionLauncher.launch(LOCATION_PERMISSIONS)
+                                    },
+                                    onRetry = {
+                                        homeViewModel.refreshLocation()
+                                    },
+                                    isViewingSearchedLocation = isViewingSearchedLocation,
+                                    onReturnToMyLocation = {
+                                        homeViewModel.refreshLocation()
                                     }
-                                }
+                                )
+                            }
 
-                            )
-                        }
+                            item {
+                                CycloneForecastCard(
+                                    windData = windData,
+                                    isLoading = isWindLoading,
+                                    error = windError,
+                                    localWindIntensity = localWindIntensity,
+                                    isLiveData = isLiveData,
+                                    lastUpdatedMillis = lastUpdatedMillis
+                                )
+                            }
 
-                        // NEWS
-                        item {
-                            NewsCard(
-                                title = "Regional News Feed",
-                                description = "News and announcements from your area",
-                                icon = Icons.Default.Newspaper,
-                                onClick = { onNavigate(AppRoutes.REGIONAL_NEWS) }
-                            )
-                        }
+                            // Search component is moved to the top in search mode.
+                            item {
+                                locationSearchContent()
+                            }
 
-                        //CONTACTS
-                        item {
-                            NewsCard(
-                                title = "Contacts",
-                                description = "Add, modify, delete your contacts",
-                                icon = Icons.Default.AddIcCall,
-                                onClick = { onNavigate(AppRoutes.CONTACTS)}
-                            )
-                        }
+                            // Keep these existing cards unchanged for now.
+                            item {
+                                NewsCard(
+                                    title = "Regional News Feed",
+                                    description = "News and announcements from your area",
+                                    icon = Icons.Default.Newspaper,
+                                    onClick = {
+                                        onNavigate(AppRoutes.REGIONAL_NEWS)
+                                    }
+                                )
+                            }
 
-                        item {
-                            Spacer(modifier = Modifier.height(12.dp))
+                            item {
+                                NewsCard(
+                                    title = "Contacts",
+                                    description = "Add, modify, delete your contacts",
+                                    icon = Icons.Default.AddIcCall,
+                                    onClick = {
+                                        onNavigate(AppRoutes.CONTACTS)
+                                    }
+                                )
+                            }
+
+                            item {
+                                Spacer(modifier = Modifier.height(12.dp))
+                            }
                         }
                     }
                 }

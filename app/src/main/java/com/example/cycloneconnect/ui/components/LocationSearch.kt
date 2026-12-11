@@ -3,27 +3,34 @@ package com.example.cycloneconnect.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.data.location.CoastalCity
 import com.example.cycloneconnect.data.location.IndianCities
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 
 data class SearchLocation(
     val name: String,
@@ -34,10 +41,12 @@ data class SearchLocation(
 @Composable
 fun LocationSearch(
     onLocationSelected: (SearchLocation) -> Unit,
+    onSearchModeChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
 
     var query by remember { mutableStateOf("") }
     var suggestions by remember {
@@ -55,17 +64,19 @@ fun LocationSearch(
         mutableStateOf<List<CoastalCity>>(emptyList())
     }
 
+    val focusRequester = remember { FocusRequester() }
+
     LaunchedEffect(Unit) {
         allCities = withContext(Dispatchers.IO) {
             IndianCities.load(context)
         }
     }
 
-    // Automatically load suggestions while typing.
+    // Load suggestions as the user types.
     LaunchedEffect(query, allCities) {
         suggestions = emptyList()
 
-        if (query.trim().length < 2 || allCities.isEmpty()) {
+        if (query.trim().isEmpty() || allCities.isEmpty()) {
             return@LaunchedEffect
         }
 
@@ -74,14 +85,31 @@ fun LocationSearch(
         suggestions = IndianCities.suggest(
             all = allCities,
             query = query,
-            limit = 5
+            limit = 10
         ).map { city ->
             SearchLocation(
                 name = city.label,
                 latitude = city.lat,
                 longitude = city.lon
             )
+        }.sortedBy {
+            it.name.trim().lowercase()
         }
+    }
+
+    LaunchedEffect(isSearching) {
+        if (isSearching) {
+            withFrameNanos { }
+
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
+    }
+
+    fun exitSearch() {
+        keyboardController?.hide()
+        focusManager.clearFocus()
+        onSearchModeChange(false)
     }
 
     fun submitSearch() {
@@ -97,27 +125,45 @@ fun LocationSearch(
         }
 
         if (location == null) {
-            errorMessage = "Location not found. Select a city from the suggestions."
+            errorMessage =
+                "Location not found. Select a city from the suggestions."
             return
         }
 
         keyboardController?.hide()
+        focusManager.clearFocus()
 
-        onLocationSelected(location)
         suggestions = emptyList()
         selected = null
+        onSearchModeChange(false)
+        onLocationSelected(location)
     }
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
 
-        Text(
-            text = "Search another location",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Search another location",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            IconButton(
+                onClick = { exitSearch() }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Close search"
+                )
+            }
+        }
 
         OutlinedTextField(
             value = query,
@@ -126,7 +172,14 @@ fun LocationSearch(
                 selected = null
                 errorMessage = null
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester)
+                .onFocusChanged { focusState ->
+                    if (focusState.isFocused) {
+                        onSearchModeChange(true)
+                    }
+                },
             placeholder = {
                 Text("Enter a city or area")
             },
@@ -162,15 +215,21 @@ fun LocationSearch(
             )
         )
 
-        // AUTOCOMPLETE SUGGESTIONS
         if (suggestions.isNotEmpty() && selected == null) {
+            Text(
+                text = "SUGGESTIONS · A–Z",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold
+            )
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),
-                elevation = CardDefaults.cardElevation(4.dp)
+                elevation = CardDefaults.cardElevation(3.dp)
             ) {
                 Column {
                     suggestions.forEachIndexed { index, location ->
@@ -183,7 +242,6 @@ fun LocationSearch(
                                     query = location.name
                                     suggestions = emptyList()
                                     errorMessage = null
-
                                     keyboardController?.hide()
                                 }
                                 .padding(
