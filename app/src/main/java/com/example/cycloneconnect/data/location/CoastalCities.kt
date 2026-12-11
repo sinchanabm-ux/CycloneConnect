@@ -1,6 +1,7 @@
-package com.example.cycloneconnect
+package com.example.cycloneconnect.data.location
 
 import android.content.Context
+import android.location.Location
 import org.json.JSONArray
 import java.util.Locale
 
@@ -72,7 +73,7 @@ object CoastalCities {
         return all
             .filter { it.lat != 0.0 || it.lon != 0.0 }
             .map { city ->
-                android.location.Location.distanceBetween(lat, lon, city.lat, city.lon, out)
+                Location.distanceBetween(lat, lon, city.lat, city.lon, out)
                 city to out[0] / 1000f   // metres -> km
             }
             .minByOrNull { it.second }

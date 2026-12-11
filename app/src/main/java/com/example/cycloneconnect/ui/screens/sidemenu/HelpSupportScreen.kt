@@ -1,6 +1,7 @@
-package com.example.cycloneconnect.ui.screens
+package com.example.cycloneconnect.ui.screens.sidemenu
 
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,12 +18,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.example.cycloneconnect.ui.theme.AppTopBar
 
 private data class HelpTopic(
     val question: String,
     val answer: String
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HelpSupportScreen(
     onBackClick: () -> Unit
@@ -81,47 +84,40 @@ fun HelpSupportScreen(
                 it.answer.contains(searchQuery, ignoreCase = true)
     }
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
-        contentColor = MaterialTheme.colorScheme.onBackground
-    ) {
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            Column {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .statusBarsPadding()
+                )
+
+                AppTopBar(
+                    title = "Help & Support",
+                    navigationIcon = {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Go back"
+                            )
+                        }
+                    }
+                )
+            }
+        }
+    ) { innerPadding ->
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .padding(innerPadding)
                 .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
         ) {
-
-            // Fixed top app bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Go back"
-                    )
-                }
-
-                Text(
-                    text = "Help & Support",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            // Scrollable content
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-            ) {
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -362,7 +358,7 @@ fun HelpSupportScreen(
                 )
 
                 Text(
-                    text = "Help Centre • Version 1.0",
+                    text = "Connect with care • Version 0.1",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -372,7 +368,6 @@ fun HelpSupportScreen(
             }
         }
     }
-}
 
 // Reusable FAQ component
 @Composable

@@ -1,0 +1,98 @@
+package com.example.cycloneconnect.viewmodel
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.cycloneconnect.cyclone.intensityCategory
+import com.example.cycloneconnect.data.weather.WeatherRepository
+import com.example.cycloneconnect.data.weather.WindResponse
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class WindViewModel(
+    application: Application
+) : AndroidViewModel(application) {
+
+    private val repository = WeatherRepository(
+        application.applicationContext
+    )
+
+    private val _windData = MutableStateFlow<WindResponse?>(null)
+    val windData: StateFlow<WindResponse?> = _windData
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading
+
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error
+
+    // True = fresh API data.
+    // False = saved offline data.
+    // Null = no data loaded yet.
+    private val _isLiveData = MutableStateFlow<Boolean?>(null)
+    val isLiveData: StateFlow<Boolean?> = _isLiveData
+
+    // Timestamp of the last successful API retrieval.
+    private val _lastUpdatedMillis = MutableStateFlow<Long?>(null)
+    val lastUpdatedMillis: StateFlow<Long?> = _lastUpdatedMillis
+
+    private var fetchJob: Job? = null
+
+    val localWindIntensity: StateFlow<String> =
+        windData.map { response ->
+            response?.current?.windSpeed?.let { speedKmh ->
+                val speedKnots = (speedKmh / 1.852).toFloat()
+                intensityCategory(speedKnots)
+            } ?: "Unavailable"
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            "Unavailable"
+        )
+
+    fun fetchWind(latitude: Double, longitude: Double) {
+
+        fetchJob?.cancel()
+
+        fetchJob = viewModelScope.launch {
+
+            _isLoading.value = true
+            _error.value = null
+
+            try {
+                val result = repository.getCurrentWind(
+                    latitude = latitude,
+                    longitude = longitude
+                )
+
+                currentCoroutineContext().ensureActive()
+
+                _windData.value = result.response
+                _isLiveData.value = result.isLive
+                _lastUpdatedMillis.value = result.savedAtMillis
+
+                _isLoading.value = false
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: Exception) {
+
+                currentCoroutineContext().ensureActive()
+
+                _error.value = e.localizedMessage
+                    ?: "Unable to fetch wind data"
+
+                _isLoading.value = false
+            }
+        }
+    }
+}

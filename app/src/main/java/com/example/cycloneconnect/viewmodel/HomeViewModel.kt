@@ -1,0 +1,168 @@
+
+package com.example.cycloneconnect.viewmodel
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.cycloneconnect.data.location.CoastalCities
+import com.example.cycloneconnect.data.location.GpsFix
+import com.example.cycloneconnect.data.location.getCurrentFix
+import com.example.cycloneconnect.data.location.getPlaceName
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+sealed interface LocationUiState {
+    data object Loading : LocationUiState
+    data object Denied : LocationUiState
+    data object Unavailable : LocationUiState
+
+    data class Found(
+        val placeName: String?,
+        val coords: String,
+        val coastLabel: String?,
+        val distanceKm: Float?
+    ) : LocationUiState
+}
+
+class HomeViewModel(
+    application: Application
+) : AndroidViewModel(application) {
+
+    private val _locationState =
+        MutableStateFlow<LocationUiState>(LocationUiState.Loading)
+
+    val locationState: StateFlow<LocationUiState> =
+        _locationState.asStateFlow()
+
+    private val _isViewingSearchedLocation =
+        MutableStateFlow(false)
+
+    val isViewingSearchedLocation: StateFlow<Boolean> =
+        _isViewingSearchedLocation.asStateFlow()
+
+    private val _selectedCoordinates =
+        MutableStateFlow<GpsFix?>(null)
+
+    val selectedCoordinates: StateFlow<GpsFix?> =
+        _selectedCoordinates.asStateFlow()
+
+    private var locationJob: Job? = null
+
+    /**
+     * Retrieves the user's current GPS location.
+     */
+    fun refreshLocation() {
+
+        locationJob?.cancel()
+
+        locationJob = viewModelScope.launch {
+
+            _locationState.value = LocationUiState.Loading
+            _isViewingSearchedLocation.value = false
+            _selectedCoordinates.value = null
+
+            try {
+                val context = getApplication<Application>()
+
+                val fix = getCurrentFix(context)
+
+                if (fix == null) {
+                    _locationState.value = LocationUiState.Unavailable
+                    return@launch
+                }
+
+                val nearest = try {
+                    CoastalCities.nearest(
+                        CoastalCities.load(context),
+                        fix.lat,
+                        fix.lon
+                    )
+                } catch (_: Exception) {
+                    null
+                }
+
+                val placeName = getPlaceName(
+                    context,
+                    fix.lat,
+                    fix.lon
+                )
+
+                _selectedCoordinates.value = fix
+
+                _locationState.value = LocationUiState.Found(
+                    placeName = placeName,
+                    coords = String.format(
+                        Locale.US,
+                        "%.4f, %.4f",
+                        fix.lat,
+                        fix.lon
+                    ),
+                    coastLabel = nearest?.first?.label,
+                    distanceKm = nearest?.second
+                )
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (_: Exception) {
+                _locationState.value = LocationUiState.Unavailable
+            }
+        }
+    }
+
+    /**
+     * Called when the user denies location permission.
+     */
+    fun onPermissionDenied() {
+        locationJob?.cancel()
+        _locationState.value = LocationUiState.Denied
+    }
+
+    /**
+     * Updates the dashboard when the user selects another city.
+     */
+    fun selectLocation(
+        name: String,
+        latitude: Double,
+        longitude: Double
+    ) {
+
+        locationJob?.cancel()
+
+        val context = getApplication<Application>()
+
+        val nearest = try {
+            CoastalCities.nearest(
+                CoastalCities.load(context),
+                latitude,
+                longitude
+            )
+        } catch (_: Exception) {
+            null
+        }
+
+        _selectedCoordinates.value = GpsFix(
+            latitude,
+            longitude
+        )
+
+        _locationState.value = LocationUiState.Found(
+            placeName = name,
+            coords = String.format(
+                Locale.US,
+                "%.4f, %.4f",
+                latitude,
+                longitude
+            ),
+            coastLabel = nearest?.first?.label,
+            distanceKm = nearest?.second
+        )
+
+        _isViewingSearchedLocation.value = true
+    }
+}
