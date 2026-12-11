@@ -53,6 +53,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,6 +80,17 @@ fun HomeScreen(
     val homeViewModel: HomeViewModel = viewModel()
 
     val listState = rememberLazyListState()
+
+    var isSearchMode by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    BackHandler(enabled = isSearchMode) {
+        isSearchMode = false
+    }
+
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
 
     // Observe wind data
     val windData by windViewModel.windData.collectAsState()
@@ -169,6 +183,26 @@ fun HomeScreen(
             } else {
                 permissionLauncher.launch(LOCATION_PERMISSIONS)
             }
+        }
+    }
+
+    val locationSearchContent = remember {
+        movableContentOf {
+            LocationSearch(
+                onLocationSelected = { location ->
+                    homeViewModel.selectLocation(
+                        name = location.name,
+                        latitude = location.latitude,
+                        longitude = location.longitude
+                    )
+
+                    isSearchMode = false
+                },
+                onSearchModeChange = { active ->
+                    isSearchMode = active
+                },
+                isSearchMode = isSearchMode
+            )
         }
     }
 
@@ -433,13 +467,46 @@ fun HomeScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
+                if (isSearchMode) {
+
+                    // Dedicated search screen. The app bar remains fixed.
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Search another location",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+
+                            TextButton(
+                                onClick = {
+                                    keyboardController?.hide()
+                                    focusManager.clearFocus()
+                                    isSearchMode = false
+                                }
+                            ) {
+                                Text("Cancel")
+                            }
+                        }
+
+                        locationSearchContent()
+                    }
+
+                } else {
 
                     PullToRefreshBox(
                         isRefreshing = isDashboardRefreshing,
                         onRefresh = refreshDashboard,
                         modifier = Modifier.weight(1f)
                     ) {
-
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
@@ -449,7 +516,6 @@ fun HomeScreen(
                             ),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-
                             item {
                                 SOSSection(
                                     onClick = { onNavigate(AppRoutes.SOS) },
@@ -487,24 +553,10 @@ fun HomeScreen(
                                 )
                             }
 
-                            // Search component is moved to the top in search mode.
                             item {
-                                LocationSearch(
-                                    onLocationSelected = { location ->
-                                        homeViewModel.selectLocation(
-                                            name = location.name,
-                                            latitude = location.latitude,
-                                            longitude = location.longitude
-                                        )
-
-                                        scope.launch {
-                                            listState.animateScrollToItem(0)
-                                        }
-                                    }
-                                )
+                                locationSearchContent()
                             }
 
-                            // Keep these existing cards unchanged for now.
                             item {
                                 NewsCard(
                                     title = "Regional News Feed",
@@ -536,7 +588,7 @@ fun HomeScreen(
             }
         }
     }
-
+}
 // <- end of HomeScreen
 
 // --------------------------------------------------
