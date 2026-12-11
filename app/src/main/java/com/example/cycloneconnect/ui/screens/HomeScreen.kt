@@ -42,7 +42,6 @@ import com.example.cycloneconnect.data.location.hasLocationPermission
 import com.example.cycloneconnect.data.weather.WindResponse
 import com.example.cycloneconnect.viewmodel.WindViewModel
 import com.example.cycloneconnect.ui.components.LocationSearch
-import com.example.cycloneconnect.ui.components.SearchLocation
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import com.example.cycloneconnect.viewmodel.HomeViewModel
@@ -54,10 +53,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.activity.compose.BackHandler
-import androidx.compose.runtime.movableContentOf
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -76,21 +72,6 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
 
     val context = LocalContext.current
-
-    var isSearchMode by rememberSaveable {
-        mutableStateOf(false)
-    }
-
-    val keyboardController = LocalSoftwareKeyboardController.current
-    val focusManager = LocalFocusManager.current
-
-    // System Back exits the focused search experience.
-    BackHandler(enabled = isSearchMode) {
-        keyboardController?.hide()
-        focusManager.clearFocus()
-        isSearchMode = false
-    }
-
 
     val windViewModel: WindViewModel = viewModel()
     val homeViewModel: HomeViewModel = viewModel()
@@ -188,30 +169,6 @@ fun HomeScreen(
             } else {
                 permissionLauncher.launch(LOCATION_PERMISSIONS)
             }
-        }
-    }
-
-    val locationSearchContent = remember {
-        movableContentOf {
-            LocationSearch(
-                onLocationSelected = { location: SearchLocation ->
-
-                    homeViewModel.selectLocation(
-                        name = location.name,
-                        latitude = location.latitude,
-                        longitude = location.longitude
-                    )
-
-                    isSearchMode = false
-
-                    scope.launch {
-                        listState.animateScrollToItem(0)
-                    }
-                },
-                onSearchModeChange = { active ->
-                    isSearchMode = active
-                }
-            )
         }
     }
 
@@ -477,23 +434,6 @@ fun HomeScreen(
                     .padding(innerPadding)
             ) {
 
-                if (isSearchMode) {
-
-                    // Focused search layout.
-                    // The fixed AppTopBar remains above this content.
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(
-                                horizontal = 16.dp,
-                                vertical = 12.dp
-                            )
-                    ) {
-                        locationSearchContent()
-                    }
-
-                } else {
-
                     PullToRefreshBox(
                         isRefreshing = isDashboardRefreshing,
                         onRefresh = refreshDashboard,
@@ -549,7 +489,19 @@ fun HomeScreen(
 
                             // Search component is moved to the top in search mode.
                             item {
-                                locationSearchContent()
+                                LocationSearch(
+                                    onLocationSelected = { location ->
+                                        homeViewModel.selectLocation(
+                                            name = location.name,
+                                            latitude = location.latitude,
+                                            longitude = location.longitude
+                                        )
+
+                                        scope.launch {
+                                            listState.animateScrollToItem(0)
+                                        }
+                                    }
+                                )
                             }
 
                             // Keep these existing cards unchanged for now.
@@ -584,7 +536,6 @@ fun HomeScreen(
             }
         }
     }
-}
 
 // <- end of HomeScreen
 

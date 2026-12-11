@@ -65,8 +65,14 @@ object IndianCities {
                             )
         }
 
-        return (starts + wordStarts + contains).distinct().take(limit)
+        // Preserve relevance priority, but sort alphabetically within each group.
+        return (
+                starts.sortedBy { it.name.lowercase(Locale.ROOT) } +
+                        wordStarts.sortedBy { it.name.lowercase(Locale.ROOT) } +
+                        contains.sortedBy { it.name.lowercase(Locale.ROOT) }
+                ).distinct().take(limit)
     }
+
 
     fun find(
         all: List<CoastalCity>,
