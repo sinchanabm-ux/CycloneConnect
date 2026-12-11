@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -43,7 +44,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
-
 data class SearchLocation(
     val name: String,
     val latitude: Double,
@@ -95,26 +95,60 @@ fun LocationSearch(
         }
     }
 
-    // Generate suggestions from the first character.
-    LaunchedEffect(query, allCities) {
+    // Show initial alphabetical suggestions and filter as the user types.
+    LaunchedEffect(query, allCities, isSearchMode) {
+
         suggestions = emptyList()
 
-        if (query.isBlank() || allCities.isEmpty()) {
+        if (!isSearchMode || allCities.isEmpty()) {
             return@LaunchedEffect
         }
 
-        delay(150L.milliseconds)
+        val matchingCities = if (query.isBlank()) {
 
-        suggestions = IndianCities.suggest(
-            all = allCities,
-            query = query,
-            limit = 5
-        ).map { city ->
+            // Useful initial suggestions, alphabetically ordered.
+            val recommendedCities = listOf(
+                "Chennai",
+                "Kochi",
+                "Mangaluru",
+                "Mumbai",
+                "Visakhapatnam"
+            )
+
+            recommendedCities.mapNotNull { cityName ->
+                allCities.firstOrNull {
+                    it.name.equals(cityName, ignoreCase = true)
+                }
+            }
+
+        } else {
+
+            // Existing autocomplete from the first character.
+            delay(150L.milliseconds)
+
+            IndianCities.suggest(
+                all = allCities,
+                query = query,
+                limit = 5
+            )
+        }
+
+        suggestions = matchingCities.map { city ->
             SearchLocation(
                 name = city.label,
                 latitude = city.lat,
                 longitude = city.lon
             )
+        }
+    }
+
+    // Reset search whenever the user exits search mode.
+    LaunchedEffect(isSearchMode) {
+        if (!isSearchMode) {
+            query = ""
+            suggestions = emptyList()
+            selected = null
+            errorMessage = null
         }
     }
 
@@ -201,6 +235,18 @@ fun LocationSearch(
         )
 
         if (suggestions.isNotEmpty() && selected == null) {
+
+            Text(
+                text = if (query.isBlank()) {
+                    "SUGGESTED CITIES · A–Z"
+                } else {
+                    "SEARCH RESULTS · A–Z"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold
+            )
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
