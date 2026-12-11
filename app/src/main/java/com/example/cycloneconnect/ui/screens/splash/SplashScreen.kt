@@ -1,6 +1,5 @@
 package com.example.cycloneconnect.ui.screens.splash
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -120,28 +119,40 @@ fun SplashScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            Text(
-                text = appName.take(displayedCharacters),
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            // Reserve title space from the beginning
+            Box(
+                modifier = Modifier.height(38.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = appName.take(displayedCharacters),
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            AnimatedVisibility(
-                visible = showTagline,
-                enter = fadeIn(
-                    animationSpec = tween(900)
-                )
+// Reserve tagline space before it becomes visible
+            Box(
+                modifier = Modifier.height(20.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "STAY INFORMED. STAY SAFE.",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = 2.sp,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = showTagline,
+                    enter = fadeIn(
+                        animationSpec = tween(900)
+                    )
+                ) {
+                    Text(
+                        text = "STAY INFORMED. STAY SAFE.",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 2.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
     }

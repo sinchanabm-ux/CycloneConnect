@@ -524,6 +524,16 @@ fun HomeScreen(
                             )
                         }
 
+                        //CONTACTS
+                        item {
+                            NewsCard(
+                                title = "Contacts",
+                                description = "Add, modify, delete your contacts",
+                                icon = Icons.Default.AddIcCall,
+                                onClick = { onNavigate(AppRoutes.CONTACTS)}
+                            )
+                        }
+
                         item {
                             Spacer(modifier = Modifier.height(12.dp))
                         }
