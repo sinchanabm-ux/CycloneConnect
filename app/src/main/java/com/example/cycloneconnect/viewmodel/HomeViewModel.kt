@@ -53,6 +53,19 @@ class HomeViewModel(
 
     private var locationJob: Job? = null
 
+    // Ensures the initial location check runs only once
+    // during this HomeViewModel's lifetime.
+    private var hasStartedInitialLocationCheck = false
+
+    fun shouldRunInitialLocationCheck(): Boolean {
+        if (hasStartedInitialLocationCheck) {
+            return false
+        }
+
+        hasStartedInitialLocationCheck = true
+        return true
+    }
+
     /**
      * Retrieves the user's current GPS location.
      */

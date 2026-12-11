@@ -116,9 +116,15 @@ fun HomeScreen(
     // Fetch wind when the location or internet connectivity changes.
     // When internet returns, this automatically refreshes the weather.
     LaunchedEffect(selectedCoordinates, connectivityState.isOnline) {
-        if (connectivityState.isOnline != null) {
+        val isOnline = connectivityState.isOnline
+
+        if (isOnline != null) {
             selectedCoordinates?.let { fix ->
-                windViewModel.fetchWind(fix.lat, fix.lon)
+                windViewModel.fetchWindIfNeeded(
+                    latitude = fix.lat,
+                    longitude = fix.lon,
+                    isOnline = isOnline
+                )
             }
         }
     }
@@ -134,15 +140,16 @@ fun HomeScreen(
         }
     }
 
-    // Initial location check
+    // Initial location check — run only once per HomeViewModel lifetime
     LaunchedEffect(Unit) {
-        if (hasLocationPermission(context)) {
-            homeViewModel.refreshLocation()
-        } else {
-            permissionLauncher.launch(LOCATION_PERMISSIONS)
+        if (homeViewModel.shouldRunInitialLocationCheck()) {
+            if (hasLocationPermission(context)) {
+                homeViewModel.refreshLocation()
+            } else {
+                permissionLauncher.launch(LOCATION_PERMISSIONS)
+            }
         }
     }
-
 // Track connectivity changes and control the offline dialog.
     var startupConnectivityChecked by rememberSaveable {
         mutableStateOf(false)
