@@ -373,9 +373,4 @@ class SettingsDataStore(context: Context) {
         }
     }
 
-    suspend fun updateForceOfflineMode(enabled: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[FORCE_OFFLINE_MODE] = enabled
-        }
-    }
 }

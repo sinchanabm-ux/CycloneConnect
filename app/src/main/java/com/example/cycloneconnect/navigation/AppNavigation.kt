@@ -31,7 +31,7 @@ import com.example.cycloneconnect.ui.screens.sidemenu.SettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.CycloneAlertSettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.LocationSafetySettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.OfflineConnectivitySettingsScreen
-import com.example.cycloneconnect.ui.screens.sidemenu.AccessibilitySettingsScreen
+import com.example.cycloneconnect.ui.screens.sidemenu.settings.AccessibilitySettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.CharitiesScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +47,6 @@ object AppRoutes {
     const val HOME = "home"
     const val EMERGENCY = "emergency"
     const val FAMILY = "family"
-    const val SEARCH = "search/{city}"
     const val VOLUNTEER = "volunteer"
     const val DONATE = "donate"
     const val PRIVACY = "privacy"
@@ -60,6 +59,8 @@ object AppRoutes {
     const val REGISTER = "register"
     const val SOS = "sos"
     const val REGIONAL_NEWS = "regional_news"
+
+    const val CONTACTS = "contacts"
 
 }
 
@@ -209,10 +210,8 @@ fun AppNavigation(
             )
         }
 
-        // Search screen
-        composable(AppRoutes.SEARCH) { backStackEntry ->
-            val city = backStackEntry.arguments?.getString("city") ?: "Search Locations"
-            ComingSoonScreen(city) {
+        composable(AppRoutes.CONTACTS) {
+            ComingSoonScreen("Contacts") {
                 navController.popBackSafely()
             }
         }

@@ -82,7 +82,7 @@ class HomeViewModel(
                         fix.lat,
                         fix.lon
                     )
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     null
                 }
 
@@ -109,7 +109,7 @@ class HomeViewModel(
             } catch (e: CancellationException) {
                 throw e
 
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 _locationState.value = LocationUiState.Unavailable
             }
         }
@@ -142,7 +142,7 @@ class HomeViewModel(
                 latitude,
                 longitude
             )
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
 

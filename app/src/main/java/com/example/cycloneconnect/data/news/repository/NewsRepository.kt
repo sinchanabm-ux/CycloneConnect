@@ -66,8 +66,7 @@ class NewsRepository {
 
                 val publishedTime = parsePubDate(article.pubDate)
 
-                val isRecent = publishedTime >= cutoffTime &&
-                        publishedTime <= now
+                val isRecent = publishedTime in cutoffTime..now
 
                 Log.d(
                     "CycloneNews",

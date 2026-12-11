@@ -94,7 +94,7 @@ class WeatherCacheDataStore(context: Context) {
             json.decodeFromString<CachedWindSnapshot>(
                 savedJson
             )
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             return null
         }
 

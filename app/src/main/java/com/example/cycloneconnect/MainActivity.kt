@@ -23,8 +23,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cycloneconnect.viewmodel.ConnectivityViewModel
-import com.example.cycloneconnect.viewmodel.ConnectivityState
 
+@Suppress("DEPRECATION")
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
