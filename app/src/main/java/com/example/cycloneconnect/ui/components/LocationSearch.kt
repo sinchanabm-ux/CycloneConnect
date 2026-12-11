@@ -1,23 +1,39 @@
-
 package com.example.cycloneconnect.ui.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -25,9 +41,8 @@ import com.example.cycloneconnect.data.location.CoastalCity
 import com.example.cycloneconnect.data.location.IndianCities
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
 
 data class SearchLocation(
     val name: String,
@@ -38,19 +53,12 @@ data class SearchLocation(
 @Composable
 fun LocationSearch(
     onLocationSelected: (SearchLocation) -> Unit,
+    onSearchModeChange: (Boolean) -> Unit,
+    isSearchMode: Boolean,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-
-    // Keeps the search field and suggestions visible above the keyboard.
-    val searchFieldRequester = remember {
-        BringIntoViewRequester()
-    }
-
-    val suggestionsRequester = remember {
-        BringIntoViewRequester()
-    }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     var query by remember { mutableStateOf("") }
 
@@ -76,7 +84,18 @@ fun LocationSearch(
         }
     }
 
-    // Generate suggestions starting from the first character.
+    val focusRequester = remember {
+        FocusRequester()
+    }
+
+    LaunchedEffect(isSearchMode) {
+        if (isSearchMode) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
+    }
+
+    // Generate suggestions from the first character.
     LaunchedEffect(query, allCities) {
         suggestions = emptyList()
 
@@ -84,7 +103,7 @@ fun LocationSearch(
             return@LaunchedEffect
         }
 
-        delay(150L)
+        delay(150L.milliseconds)
 
         suggestions = IndianCities.suggest(
             all = allCities,
@@ -96,14 +115,6 @@ fun LocationSearch(
                 latitude = city.lat,
                 longitude = city.lon
             )
-        }
-    }
-
-    // When suggestions appear, scroll only enough to reveal them.
-    LaunchedEffect(suggestions) {
-        if (suggestions.isNotEmpty()) {
-            delay(100L)
-            suggestionsRequester.bringIntoView()
         }
     }
 
@@ -125,38 +136,32 @@ fun LocationSearch(
             return
         }
 
+        keyboardController?.hide()
         onLocationSelected(location)
 
         suggestions = emptyList()
         selected = null
+        query = ""
+        errorMessage = null
     }
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-
-        Text(
-            text = "Search another location",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-
         OutlinedTextField(
             value = query,
-            onValueChange = {
-                query = it
+            onValueChange = { newQuery ->
+                query = newQuery
                 selected = null
                 errorMessage = null
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .bringIntoViewRequester(searchFieldRequester)
+                .focusRequester(focusRequester)
                 .onFocusChanged { focusState ->
                     if (focusState.isFocused) {
-                        scope.launch {
-                            searchFieldRequester.bringIntoView()
-                        }
+                        onSearchModeChange(true)
                     }
                 },
             placeholder = {
@@ -164,7 +169,7 @@ fun LocationSearch(
             },
             leadingIcon = {
                 Icon(
-                    Icons.Default.Search,
+                    imageVector = Icons.Default.Search,
                     contentDescription = "Search"
                 )
             },
@@ -189,16 +194,15 @@ fun LocationSearch(
                 imeAction = ImeAction.Search
             ),
             keyboardActions = KeyboardActions(
-                onSearch = { submitSearch() }
+                onSearch = {
+                    submitSearch()
+                }
             )
         )
 
-        // AUTOCOMPLETE SUGGESTIONS
         if (suggestions.isNotEmpty() && selected == null) {
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .bringIntoViewRequester(suggestionsRequester),
+                modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface
@@ -207,7 +211,6 @@ fun LocationSearch(
             ) {
                 Column {
                     suggestions.forEachIndexed { index, location ->
-
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -225,7 +228,7 @@ fun LocationSearch(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Icon(
-                                Icons.Default.Place,
+                                imageVector = Icons.Default.Place,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -244,17 +247,17 @@ fun LocationSearch(
             }
         }
 
-        if (selected != null) {
+        selected?.let { location ->
             Text(
-                text = "Selected: ${selected!!.name}",
+                text = "Selected: ${location.name}",
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.bodySmall
             )
         }
 
-        if (errorMessage != null) {
+        errorMessage?.let { message ->
             Text(
-                text = errorMessage!!,
+                text = message,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
