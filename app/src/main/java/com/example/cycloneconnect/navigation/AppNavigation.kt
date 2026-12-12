@@ -8,6 +8,8 @@ import com.example.cycloneconnect.ui.screens.HomeScreen
 import com.example.cycloneconnect.ui.screens.ComingSoonScreen
 import com.example.cycloneconnect.ui.screens.MapScreen
 import com.example.cycloneconnect.ui.screens.VolunteerScreen
+import com.example.cycloneconnect.ui.screens.PrivacyScreen
+import com.example.cycloneconnect.ui.screens.EmergencyInformationScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.ProfileScreen
 import com.example.cycloneconnect.ui.screens.auth.LoginScreen
 import com.example.cycloneconnect.ui.screens.auth.RegisterScreen
@@ -205,10 +207,9 @@ fun AppNavigation(
 
         // EMERGENCY
         composable(AppRoutes.EMERGENCY) {
-
-            ComingSoonScreen("Emergency Information") {
-                navController.popBackSafely()
-            }
+            EmergencyInformationScreen(
+                onBackClick = { navController.popBackSafely() }
+            )
         }
 
         // FAMILY
@@ -274,10 +275,9 @@ fun AppNavigation(
 
         // PRIVACY
         composable(AppRoutes.PRIVACY) {
-
-            ComingSoonScreen("Privacy") {
-                navController.popBackSafely()
-            }
+            PrivacyScreen(
+                onBackClick = { navController.popBackSafely() }
+            )
         }
 
         // HELP
