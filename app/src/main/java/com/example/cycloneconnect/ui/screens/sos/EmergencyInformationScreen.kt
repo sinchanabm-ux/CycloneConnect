@@ -1,4 +1,4 @@
-package com.example.cycloneconnect.ui.screens
+package com.example.cycloneconnect.ui.screens.sos
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -88,7 +89,7 @@ fun EmergencyInformationScreen(onBackClick: () -> Unit) {
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
                     Column(Modifier.padding(16.dp)) {
-                        androidx.compose.material3.TextButton(
+                        TextButton(
                             onClick = { expanded[index] = !(expanded[index] ?: false) },
                             modifier = Modifier.fillMaxWidth()
                         ) {

@@ -7,9 +7,9 @@ import androidx.navigation.compose.rememberNavController
 import com.example.cycloneconnect.ui.screens.HomeScreen
 import com.example.cycloneconnect.ui.screens.ComingSoonScreen
 import com.example.cycloneconnect.ui.screens.MapScreen
-import com.example.cycloneconnect.ui.screens.VolunteerScreen
-import com.example.cycloneconnect.ui.screens.PrivacyScreen
-import com.example.cycloneconnect.ui.screens.EmergencyInformationScreen
+import com.example.cycloneconnect.ui.screens.sidemenu.VolunteerScreen
+import com.example.cycloneconnect.ui.screens.sidemenu.PrivacyScreen
+import com.example.cycloneconnect.ui.screens.sos.EmergencyInformationScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.ProfileScreen
 import com.example.cycloneconnect.ui.screens.auth.LoginScreen
 import com.example.cycloneconnect.ui.screens.auth.RegisterScreen
@@ -30,9 +30,9 @@ import androidx.credentials.ClearCredentialStateRequest
 import com.example.cycloneconnect.ui.screens.sidemenu.AboutScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.HelpSupportScreen
 import com.example.cycloneconnect.ui.screens.news.RegionalNewsScreen
-import com.example.cycloneconnect.ui.screens.EmergencyHelpScreen
-import com.example.cycloneconnect.ui.screens.SosScreen
-import com.example.cycloneconnect.ui.screens.VolunteerAssistanceScreen
+import com.example.cycloneconnect.ui.screens.sos.EmergencyHelpScreen
+import com.example.cycloneconnect.ui.screens.sos.SosScreen
+import com.example.cycloneconnect.ui.screens.sos.VolunteerAssistanceScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.SettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.CycloneAlertSettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.LocationSafetySettingsScreen
@@ -47,6 +47,8 @@ import com.example.cycloneconnect.viewmodel.ConnectivityState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
+import com.example.cycloneconnect.ui.screens.ContactsScreen
+import com.example.cycloneconnect.ui.screens.sos.FamilyFriendsScreen
 
 // Stores the names of all app destinations.
 object AppRoutes {
@@ -218,10 +220,12 @@ fun AppNavigation(
 
         // FAMILY
         composable(AppRoutes.FAMILY) {
-
-            ComingSoonScreen("Family & Friends") {
-                navController.popBackSafely()
-            }
+            FamilyFriendsScreen(
+                onBackClick = {
+                    navController.popBackSafely()
+                },
+                isOnline = connectivityState.isOnline == true
+            )
         }
 
         // EMERGENCY HELP HUB (SOS, safety information and support resources)
@@ -247,10 +251,12 @@ fun AppNavigation(
 
         // CONTACTS
         composable(AppRoutes.CONTACTS) {
-
-            ComingSoonScreen("Contacts") {
-                navController.popBackSafely()
-            }
+            ContactsScreen(
+                onBackClick = {
+                    navController.popBackSafely()
+                },
+                isOnline = connectivityState.isOnline == true
+            )
         }
 
         // REGIONAL NEWS

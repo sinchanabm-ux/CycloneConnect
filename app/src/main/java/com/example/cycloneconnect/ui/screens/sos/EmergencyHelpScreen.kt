@@ -1,4 +1,4 @@
-package com.example.cycloneconnect.ui.screens
+package com.example.cycloneconnect.ui.screens.sos
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*

@@ -1,4 +1,4 @@
-package com.example.cycloneconnect.ui.screens
+package com.example.cycloneconnect.ui.screens.sos
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cycloneconnect.data.sos.SosViewModel
 import com.example.cycloneconnect.ui.theme.AppTopBar
+import java.text.DateFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -193,7 +194,7 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                             )
                             Text(request.message)
                             Text("Status: ${request.status}")
-                            Text("Saved: ${java.text.DateFormat.getDateTimeInstance().format(request.createdAt)}")
+                            Text("Saved: ${DateFormat.getDateTimeInstance().format(request.createdAt)}")
                             if (request.latitude != null && request.longitude != null) {
                                 Text("GPS: ${request.latitude}, ${request.longitude}")
                             } else {

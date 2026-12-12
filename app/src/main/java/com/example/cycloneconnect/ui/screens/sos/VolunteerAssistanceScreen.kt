@@ -1,4 +1,4 @@
-package com.example.cycloneconnect.ui.screens
+package com.example.cycloneconnect.ui.screens.sos
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
