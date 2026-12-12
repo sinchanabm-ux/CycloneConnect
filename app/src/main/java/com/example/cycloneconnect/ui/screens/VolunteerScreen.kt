@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,9 @@ import com.example.cycloneconnect.ui.theme.AppTopBar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import com.example.cycloneconnect.data.volunteer.VolunteerRegistrationDatabase
+import com.example.cycloneconnect.data.volunteer.VolunteerRegistrationEntity
 
 private val volunteerInterests = listOf(
     "Rescue and relief support",
@@ -75,6 +79,9 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
     var selectedInterests by remember { mutableStateOf(setOf<String>()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var submitted by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
+    val database = remember(context) { VolunteerRegistrationDatabase.getInstance(context) }
+    val scope = rememberCoroutineScope()
 
     // Load the same Indian city dataset used by the app's location search.
     LaunchedEffect(Unit) {
@@ -133,7 +140,7 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Register your interest in helping communities affected by cyclones. Choose the areas where you may be able to support. This form is currently a demonstration and does not send your details to a server.",
+                    text = "Register your interest in helping communities affected by cyclones. Your registration is saved securely on this device for this demonstration; it is not sent to a server or emergency service.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -320,7 +327,7 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                         )
                     ) {
                         Text(
-                            text = "Your details passed the form checks. Registration is not yet submitted or stored; server connection will be added later.",
+                            text = "Registration saved successfully on this device. It has not been sent to a server or assigned to an emergency response team.",
                             modifier = Modifier.padding(14.dp),
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             style = MaterialTheme.typography.bodyMedium
@@ -337,13 +344,35 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                             selectedInterests.isEmpty() -> "Please select at least one area of interest."
                             else -> null
                         }
-                        submitted = errorMessage == null
+                        if (errorMessage == null && !isSaving) {
+                            isSaving = true
+                            scope.launch {
+                                try {
+                                    val record = VolunteerRegistrationEntity(
+                                        fullName = fullName.trim(),
+                                        phoneNumber = phoneNumber.trim(),
+                                        cityDistrict = selectedLocation.orEmpty(),
+                                        interests = selectedInterests.joinToString(" | ")
+                                    )
+                                    withContext(Dispatchers.IO) {
+                                        database.volunteerRegistrationDao().insert(record)
+                                    }
+                                    submitted = true
+                                } catch (exception: Exception) {
+                                    errorMessage = "Could not save registration locally. Please try again."
+                                    submitted = false
+                                } finally {
+                                    isSaving = false
+                                }
+                            }
+                        }
                     },
+                    enabled = !isSaving,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
                 ) {
-                    Text("Register Interest")
+                    Text(if (isSaving) "Saving..." else "Register Interest")
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))

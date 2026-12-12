@@ -2,6 +2,7 @@ package com.example.cycloneconnect.ui.screens
 
 import android.app.Activity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +43,7 @@ import com.example.cycloneconnect.data.location.hasLocationPermission
 import com.example.cycloneconnect.data.weather.WindResponse
 import com.example.cycloneconnect.viewmodel.WindViewModel
 import com.example.cycloneconnect.ui.components.LocationSearch
+import com.example.cycloneconnect.ui.components.CycloneMapPreview
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import com.example.cycloneconnect.viewmodel.HomeViewModel
@@ -872,43 +874,46 @@ fun CycloneForecastCard(
             // trained model is connected to the Android app.
             PredictionHorizonSection()
 
-            // Tappable entry point to the full MapLibre screen.
+            // Small live MapLibre preview. Tapping it opens the full interactive map.
             Card(
                 onClick = onMapClick,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(130.dp),
+                    .height(190.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                Box(modifier = Modifier.fillMaxSize()) {
+                    CycloneMapPreview(modifier = Modifier.fillMaxSize())
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable { onMapClick() }
+                    )
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Map,
-                            contentDescription = "Open cyclone map",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(28.dp)
-                        )
-
-                        Text(
-                            text = "Cyclone Map",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Text(
-                            text = "Tap to view interactive map",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Cyclone Map",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Tap to expand",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
