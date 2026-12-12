@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 
     id("com.google.gms.google-services")
+    id("com.google.devtools.ksp") version "2.2.10-2.0.2"
 }
 
 android {
@@ -43,6 +44,11 @@ android {
 }
 
 dependencies {
+    // Room: persistent local storage for volunteer assistance requests
+    implementation("androidx.room:room-runtime:2.8.4")
+    implementation("androidx.room:room-ktx:2.8.4")
+    ksp("androidx.room:room-compiler:2.8.4")
+
     // Compose
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
