@@ -36,6 +36,17 @@ interface SosRequestDao {
 
     @Query("SELECT * FROM sos_requests ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<SosRequest>>
+
+    /**
+     * Updates only requests that are still waiting for delivery.
+     * This changes the local status; it does not send or deliver an SOS.
+     */
+    @Query("""
+        UPDATE sos_requests
+        SET status = :newStatus
+        WHERE status IN ('QUEUED_OFFLINE', 'AWAITING_BACKEND')
+    """)
+    suspend fun updatePendingStatus(newStatus: String): Int
 }
 
 @Database(
