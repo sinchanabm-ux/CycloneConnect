@@ -116,9 +116,15 @@ fun HomeScreen(
     // Fetch wind when the location or internet connectivity changes.
     // When internet returns, this automatically refreshes the weather.
     LaunchedEffect(selectedCoordinates, connectivityState.isOnline) {
-        if (connectivityState.isOnline != null) {
+        val isOnline = connectivityState.isOnline
+
+        if (isOnline != null) {
             selectedCoordinates?.let { fix ->
-                windViewModel.fetchWind(fix.lat, fix.lon)
+                windViewModel.fetchWindIfNeeded(
+                    latitude = fix.lat,
+                    longitude = fix.lon,
+                    isOnline = isOnline
+                )
             }
         }
     }
@@ -134,16 +140,18 @@ fun HomeScreen(
         }
     }
 
-    // Initial location check
+// Initial location check — run only once per HomeViewModel lifetime
     LaunchedEffect(Unit) {
-        if (hasLocationPermission(context)) {
-            homeViewModel.refreshLocation()
-        } else {
-            permissionLauncher.launch(LOCATION_PERMISSIONS)
+        if (homeViewModel.shouldRunInitialLocationCheck()) {
+            if (hasLocationPermission(context)) {
+                homeViewModel.refreshLocation()
+            } else {
+                permissionLauncher.launch(LOCATION_PERMISSIONS)
+            }
         }
     }
 
-    // Show the offline warning only once when the app starts.
+// Track connectivity changes and control the offline dialog.
     var startupConnectivityChecked by rememberSaveable {
         mutableStateOf(false)
     }
@@ -152,15 +160,34 @@ fun HomeScreen(
         mutableStateOf(false)
     }
 
+    var previousOnlineState by rememberSaveable {
+        mutableStateOf<Boolean?>(null)
+    }
+
     LaunchedEffect(connectivityState.isOnline) {
-        if (!startupConnectivityChecked &&
-            connectivityState.isOnline != null
-        ) {
-            showStartupOfflineDialog =
-                connectivityState.isOnline == false
+
+        val currentOnlineState = connectivityState.isOnline ?: return@LaunchedEffect
+
+        // Wait until the initial connectivity state is available.
+
+        if (!startupConnectivityChecked) {
+
+            // Initial app launch: show the dialog if already offline.
+            showStartupOfflineDialog = !currentOnlineState
 
             startupConnectivityChecked = true
+
+        } else {
+
+            // Show the same dialog when connectivity changes
+            // from online to offline while the app is running.
+            if (previousOnlineState == true && !currentOnlineState
+            ) {
+                showStartupOfflineDialog = true
+            }
         }
+
+        previousOnlineState = currentOnlineState
     }
 
     // Refresh dashboard data
@@ -559,6 +586,7 @@ fun HomeScreen(
                             item {
                                 locationSearchContent()
                             }
+
 
                             item {
                                 NewsCard(
@@ -1238,11 +1266,6 @@ private fun PredictionHorizonSection() {
             text = "Cyclone model horizons",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = "Research model outputs are not connected to this app build yet.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
