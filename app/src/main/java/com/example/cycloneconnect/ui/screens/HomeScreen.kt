@@ -87,6 +87,12 @@ fun HomeScreen(
         mutableStateOf(false)
     }
 
+    LaunchedEffect(isSearchMode) {
+        if (!isSearchMode) {
+            listState.animateScrollToItem(0)
+        }
+    }
+
     BackHandler(enabled = isSearchMode) {
         isSearchMode = false
     }
@@ -586,7 +592,16 @@ fun HomeScreen(
                             }
 
                             item {
-                                locationSearchContent()
+                                Column{
+                                    Text(
+                                        text = "Search for other locations",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        modifier = Modifier.padding(bottom = 8.dp)
+                                    )
+                                    locationSearchContent()
+                                }
                             }
 
 
@@ -1156,7 +1171,7 @@ fun SOSSection(
         ) {
             Spacer(modifier = Modifier.width(10.dp))
             Text(
-                text = "SOS - Emergency Help",
+                text = "SOS - Emergency Services",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )

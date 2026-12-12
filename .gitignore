@@ -1,37 +1,39 @@
+# Android Studio / IntelliJ
 *.iml
 .gradle
 /local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
 local.properties
-.idea
+.idea/
+build/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+.DS_Store
+
+# Windows
+desktop.ini
+
 # Android debugging logs
 *.logcat
 *.log
 
+# Python environments and cache
 .venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Big data and generated datasets
 /data/
 *.parquet
 *.npz
 *.npy
 *.tfrecord
 *.nc
-# data (never commit)
-*.nc
-*.parquet
 *.tar.gz
 patches_full/
 samples_6h/
-__pycache__/
-*.pyc
+
+# Machine learning models
 *.keras
-.ipynb_checkpoints/
