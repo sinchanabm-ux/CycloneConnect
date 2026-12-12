@@ -1,0 +1,68 @@
+package com.example.cycloneconnect.data.sos
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.cycloneconnect.data.location.GpsFix
+import com.example.cycloneconnect.data.location.getCurrentFix
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class SosUiState(
+    val busy: Boolean = false,
+    val priority: String? = null,
+    val fix: GpsFix? = null,
+    val error: String? = null,
+    val saved: Boolean = false
+)
+
+class SosViewModel(app: Application) : AndroidViewModel(app) {
+    private val state = MutableStateFlow(SosUiState())
+    val uiState: StateFlow<SosUiState> = state
+    private val classifier by lazy { DistilBertPriorityClassifier(app) }
+
+    fun classify(message: String, hasPermission: Boolean) {
+        if (message.isBlank()) { state.value = state.value.copy(error = "Enter an emergency description."); return }
+        viewModelScope.launch {
+            state.value = SosUiState(busy = true)
+            try {
+                val priority = withContext(Dispatchers.Default) { classifier.classify(message) }
+                val fix = if (hasPermission) withContext(Dispatchers.IO) {
+                    getCurrentFix(getApplication())
+                } else null
+                state.value = SosUiState(priority = priority, fix = fix,
+                    error = if (!hasPermission) "Location permission not granted; you can still review and save without GPS." else null)
+            } catch (e: Exception) {
+                state.value = SosUiState(error = "Priority inference failed: ${e.localizedMessage ?: e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    fun save(message: String) {
+        val current = state.value
+        val priority = current.priority ?: return
+        viewModelScope.launch {
+            state.value = current.copy(busy = true, error = null)
+            try {
+                withContext(Dispatchers.IO) {
+                    val dao = SosDatabase.getInstance(getApplication()).sosRequestDao()
+                    dao.insert(SosRequest(
+                        message = message.trim(),
+                        predictedPriority = priority,
+                        latitude = current.fix?.lat,
+                        longitude = current.fix?.lon,
+                        status = "QUEUED_OFFLINE"
+                    ))
+                }
+                state.value = current.copy(busy = false, saved = true)
+            } catch (e: Exception) {
+                state.value = current.copy(busy = false, error = "Could not save SOS locally: ${e.localizedMessage}")
+            }
+        }
+    }
+
+    fun reset() { state.value = SosUiState() }
+}

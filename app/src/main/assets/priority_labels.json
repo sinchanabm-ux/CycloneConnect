@@ -1,0 +1,14 @@
+{
+  "id_to_label": {
+    "0": "Low",
+    "1": "High",
+    "2": "Critical"
+  },
+  "label_to_id": {
+    "Low": 0,
+    "High": 1,
+    "Critical": 2
+  },
+  "max_len": 128,
+  "model_name": "distilbert-base-uncased"
+}

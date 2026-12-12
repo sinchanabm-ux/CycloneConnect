@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
 
+
     implementation(libs.androidx.compose.material.icons.extended)
 
     // Navigation
@@ -71,6 +72,8 @@ dependencies {
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
+
 
     // Location
     implementation("com.google.android.gms:play-services-location:21.3.0")
