@@ -8,6 +8,7 @@ plugins {
 
 android {
     namespace = "com.example.cycloneconnect"
+
     compileSdk {
         version = release(37)
     }
@@ -16,6 +17,7 @@ android {
         applicationId = "com.example.cycloneconnect"
         minSdk = 24
         targetSdk = 37
+
         versionCode = 1
         versionName = "1.0"
 
@@ -29,16 +31,19 @@ android {
             }
         }
     }
+
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
+
     buildFeatures {
         compose = true
     }
 }
 
 dependencies {
+    // Compose
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -46,56 +51,57 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
 
-
-    // Provides additional Material icons.
     implementation(libs.androidx.compose.material.icons.extended)
 
-    // Handles navigation between Compose screens.
+    // Navigation
     implementation(libs.androidx.navigation.compose)
 
     // Firebase
     implementation(platform("com.google.firebase:firebase-bom:34.15.0"))
     implementation("com.google.firebase:firebase-auth")
 
-    // Google Sign-In using Credential Manager
+    // Google Sign-In / Credential Manager
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
+    // Location
     implementation("com.google.android.gms:play-services-location:21.3.0")
 
-
-    // Regional News Feed - Networking
-    implementation("com.squareup.retrofit2:retrofit:2.11.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-
-    // Kotlin Coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-
-    // ViewModel and lifecycle-aware Compose state
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
-
-    // Open-Meteo Weather API
+    // Regional News - Networking
     implementation(libs.retrofit)
-    implementation(libs.kotlinx.serialization.json)
-    implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp)
 
-    // ViewModel integration with Compose
+    // Kotlin Serialization
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.retrofit.kotlinx.serialization)
+
+    // Coroutines
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+
+    // Lifecycle and ViewModel
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
+    implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
-    // Jetpack DataStore - Persistent app preferences
+    // DataStore
     implementation("androidx.datastore:datastore-preferences:1.1.7")
 
+    // MapLibre
+    implementation("org.maplibre.gl:android-sdk:13.8.0")
+
+    // Unit testing
     testImplementation(libs.junit)
+
+    // Android testing
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 
+    // Debugging
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
