@@ -80,8 +80,7 @@ fun EmergencyHelpScreen(
                     .clip(RoundedCornerShape(18.dp))
                     .background(emergencyRed)
                     .clickable {
-                        // Keep this as an entry point only.
-                        // Actual SOS sending will be implemented separately.
+                        onNavigate(AppRoutes.SOS)
                     }
                     .padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically

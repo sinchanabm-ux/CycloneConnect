@@ -31,6 +31,7 @@ import com.example.cycloneconnect.ui.screens.sidemenu.AboutScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.HelpSupportScreen
 import com.example.cycloneconnect.ui.screens.news.RegionalNewsScreen
 import com.example.cycloneconnect.ui.screens.EmergencyHelpScreen
+import com.example.cycloneconnect.ui.screens.SosScreen
 import com.example.cycloneconnect.ui.screens.VolunteerAssistanceScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.SettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.CycloneAlertSettingsScreen
@@ -224,15 +225,9 @@ fun AppNavigation(
 
         // SOS
         composable(AppRoutes.SOS) {
-
-            EmergencyHelpScreen(
-
+            SosScreen(
                 onBackClick = {
                     navController.popBackSafely()
-                },
-
-                onNavigate = { route ->
-                    navController.navigateSafely(route)
                 }
             )
         }
