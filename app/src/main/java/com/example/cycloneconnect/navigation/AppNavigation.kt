@@ -65,6 +65,7 @@ object AppRoutes {
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val SOS = "sos"
+    const val EMERGENCY_HELP = "emergency_help"
     const val REGIONAL_NEWS = "regional_news"
     const val CONTACTS = "contacts"
     const val MAP = "map"
@@ -223,7 +224,19 @@ fun AppNavigation(
             }
         }
 
-        // SOS
+        // EMERGENCY HELP HUB (SOS, safety information and support resources)
+        composable(AppRoutes.EMERGENCY_HELP) {
+            EmergencyHelpScreen(
+                onBackClick = {
+                    navController.popBackSafely()
+                },
+                onNavigate = { route ->
+                    navController.navigateSafely(route)
+                }
+            )
+        }
+
+        // SOS MESSAGE CLASSIFICATION AND LOCAL QUEUE
         composable(AppRoutes.SOS) {
             SosScreen(
                 onBackClick = {

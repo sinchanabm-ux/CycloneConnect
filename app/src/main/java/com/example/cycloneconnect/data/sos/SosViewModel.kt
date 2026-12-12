@@ -8,6 +8,7 @@ import com.example.cycloneconnect.data.location.getCurrentFix
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -21,22 +22,47 @@ data class SosUiState(
 
 class SosViewModel(app: Application) : AndroidViewModel(app) {
     private val state = MutableStateFlow(SosUiState())
-    val uiState: StateFlow<SosUiState> = state
+    val uiState: StateFlow<SosUiState> = state.asStateFlow()
+
+    private val database by lazy { SosDatabase.getInstance(getApplication()) }
     private val classifier by lazy { DistilBertPriorityClassifier(app) }
 
+    private val requestsState = MutableStateFlow<List<SosRequest>>(emptyList())
+    val requests: StateFlow<List<SosRequest>> = requestsState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            database.sosRequestDao().observeAll().collect { rows ->
+                requestsState.value = rows
+            }
+        }
+    }
+
     fun classify(message: String, hasPermission: Boolean) {
-        if (message.isBlank()) { state.value = state.value.copy(error = "Enter an emergency description."); return }
+        if (message.isBlank()) {
+            state.value = state.value.copy(error = "Enter an emergency description.")
+            return
+        }
         viewModelScope.launch {
             state.value = SosUiState(busy = true)
             try {
-                val priority = withContext(Dispatchers.Default) { classifier.classify(message) }
-                val fix = if (hasPermission) withContext(Dispatchers.IO) {
-                    getCurrentFix(getApplication())
+                val priority = withContext(Dispatchers.Default) {
+                    classifier.classify(message)
+                }
+                val fix = if (hasPermission) {
+                    withContext(Dispatchers.IO) { getCurrentFix(getApplication()) }
                 } else null
-                state.value = SosUiState(priority = priority, fix = fix,
-                    error = if (!hasPermission) "Location permission not granted; you can still review and save without GPS." else null)
+                state.value = SosUiState(
+                    priority = priority,
+                    fix = fix,
+                    error = if (!hasPermission) {
+                        "Location permission not granted; you can still review and save without GPS."
+                    } else null
+                )
             } catch (e: Exception) {
-                state.value = SosUiState(error = "Priority inference failed: ${e.localizedMessage ?: e.javaClass.simpleName}")
+                state.value = SosUiState(
+                    error = "Priority inference failed: ${e.localizedMessage ?: e.javaClass.simpleName}"
+                )
             }
         }
     }
@@ -44,25 +70,36 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
     fun save(message: String) {
         val current = state.value
         val priority = current.priority ?: return
+        if (message.isBlank()) {
+            state.value = current.copy(error = "Emergency message is empty.")
+            return
+        }
         viewModelScope.launch {
             state.value = current.copy(busy = true, error = null)
             try {
                 withContext(Dispatchers.IO) {
-                    val dao = SosDatabase.getInstance(getApplication()).sosRequestDao()
-                    dao.insert(SosRequest(
-                        message = message.trim(),
-                        predictedPriority = priority,
-                        latitude = current.fix?.lat,
-                        longitude = current.fix?.lon,
-                        status = "QUEUED_OFFLINE"
-                    ))
+                    database.sosRequestDao().insert(
+                        SosRequest(
+                            message = message.trim(),
+                            predictedPriority = priority,
+                            latitude = current.fix?.lat,
+                            longitude = current.fix?.lon,
+                            status = "QUEUED_OFFLINE"
+                        )
+                    )
                 }
-                state.value = current.copy(busy = false, saved = true)
+                // The Room Flow refreshes the visible saved-request list.
+                state.value = current.copy(busy = false, saved = true, error = null)
             } catch (e: Exception) {
-                state.value = current.copy(busy = false, error = "Could not save SOS locally: ${e.localizedMessage}")
+                state.value = current.copy(
+                    busy = false,
+                    error = "Could not save SOS locally: ${e.localizedMessage ?: e.javaClass.simpleName}"
+                )
             }
         }
     }
 
-    fun reset() { state.value = SosUiState() }
+    fun reset() {
+        state.value = SosUiState()
+    }
 }

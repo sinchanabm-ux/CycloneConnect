@@ -547,7 +547,7 @@ fun HomeScreen(
                         ) {
                             item {
                                 SOSSection(
-                                    onClick = { onNavigate(AppRoutes.SOS) },
+                                    onClick = { onNavigate(AppRoutes.EMERGENCY_HELP) },
                                     modifier = Modifier.padding(
                                         horizontal = 16.dp,
                                         vertical = 8.dp
