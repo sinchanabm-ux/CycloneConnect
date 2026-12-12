@@ -46,6 +46,34 @@ class WindViewModel(
 
     private var fetchJob: Job? = null
 
+    // Tracks the last automatic weather-fetch request.
+    private var lastAutomaticLatitude: Double? = null
+    private var lastAutomaticLongitude: Double? = null
+    private var lastAutomaticOnlineState: Boolean? = null
+
+    /**
+     * Fetches automatically only when the location or connectivity changes.
+     * Returning to Home with the same values will not trigger another request.
+     */
+    fun fetchWindIfNeeded(
+        latitude: Double,
+        longitude: Double,
+        isOnline: Boolean
+    ) {
+        val alreadyRequested =
+            lastAutomaticLatitude == latitude &&
+                    lastAutomaticLongitude == longitude &&
+                    lastAutomaticOnlineState == isOnline
+
+        if (alreadyRequested) return
+
+        lastAutomaticLatitude = latitude
+        lastAutomaticLongitude = longitude
+        lastAutomaticOnlineState = isOnline
+
+        fetchWind(latitude, longitude)
+    }
+
     val localWindIntensity: StateFlow<String> =
         windData.map { response ->
             response?.current?.windSpeed?.let { speedKmh ->
