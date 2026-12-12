@@ -31,6 +31,7 @@ import com.example.cycloneconnect.ui.screens.sidemenu.AboutScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.HelpSupportScreen
 import com.example.cycloneconnect.ui.screens.news.RegionalNewsScreen
 import com.example.cycloneconnect.ui.screens.EmergencyHelpScreen
+import com.example.cycloneconnect.ui.screens.VolunteerAssistanceScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.SettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.CycloneAlertSettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.LocationSafetySettingsScreen
@@ -52,6 +53,7 @@ object AppRoutes {
     const val EMERGENCY = "emergency"
     const val FAMILY = "family"
     const val VOLUNTEER = "volunteer"
+    const val VOLUNTEER_ASSISTANCE = "volunteer_assistance"
     const val DONATE = "donate"
     const val PRIVACY = "privacy"
     const val HELP = "help"
@@ -257,6 +259,15 @@ fun AppNavigation(
         composable(AppRoutes.VOLUNTEER) {
 
             VolunteerScreen(
+                onBackClick = {
+                    navController.popBackSafely()
+                }
+            )
+        }
+
+        // VOLUNTEER ASSISTANCE — for people requesting help, not registering to volunteer
+        composable(AppRoutes.VOLUNTEER_ASSISTANCE) {
+            VolunteerAssistanceScreen(
                 onBackClick = {
                     navController.popBackSafely()
                 }

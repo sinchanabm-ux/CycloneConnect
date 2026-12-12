@@ -164,7 +164,7 @@ fun EmergencyHelpScreen(
                 description = "Connect with relief volunteers",
                 icon = Icons.Default.VolunteerActivism,
                 onClick = {
-                    onNavigate(AppRoutes.VOLUNTEER)
+                    onNavigate(AppRoutes.VOLUNTEER_ASSISTANCE)
                 }
             )
 
