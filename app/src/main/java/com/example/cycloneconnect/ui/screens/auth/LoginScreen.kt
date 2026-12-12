@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.R
 import com.example.cycloneconnect.viewmodel.AuthViewModel
+import com.example.cycloneconnect.ui.theme.AppTopBar
 
 @Composable
 fun LoginScreen(
@@ -43,44 +44,28 @@ fun LoginScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(
-                start = 24.dp,
-                end = 24.dp,
-                top = 8.dp,
-                bottom = 12.dp
-            )
-            .statusBarsPadding()
             .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // Match the system status bar background to the app bar.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
+                .statusBarsPadding()
+        )
 
-        // Fixed top header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBackClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Go back",
-                    tint = MaterialTheme.colorScheme.onBackground
-                )
+        AppTopBar(
+            title = "Login",
+            navigationIcon = {
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Go back"
+                    )
+                }
             }
-
-            Text(
-                text = "Login",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(1f)
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Image(
-                painter = painterResource(R.drawable.cyclone_connect_logo),
-                contentDescription = "CycloneConnect logo",
-                modifier = Modifier.size(45.dp)
-            )
-        }
+        )
 
         // Scrollable login content
         Column(
@@ -88,6 +73,7 @@ fun LoginScreen(
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
                 .padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

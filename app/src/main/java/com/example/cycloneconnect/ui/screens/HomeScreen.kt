@@ -116,9 +116,15 @@ fun HomeScreen(
     // Fetch wind when the location or internet connectivity changes.
     // When internet returns, this automatically refreshes the weather.
     LaunchedEffect(selectedCoordinates, connectivityState.isOnline) {
-        if (connectivityState.isOnline != null) {
+        val isOnline = connectivityState.isOnline
+
+        if (isOnline != null) {
             selectedCoordinates?.let { fix ->
-                windViewModel.fetchWind(fix.lat, fix.lon)
+                windViewModel.fetchWindIfNeeded(
+                    latitude = fix.lat,
+                    longitude = fix.lon,
+                    isOnline = isOnline
+                )
             }
         }
     }
@@ -134,16 +140,17 @@ fun HomeScreen(
         }
     }
 
-    // Initial location check
+    // Initial location check — run only once per HomeViewModel lifetime
     LaunchedEffect(Unit) {
-        if (hasLocationPermission(context)) {
-            homeViewModel.refreshLocation()
-        } else {
-            permissionLauncher.launch(LOCATION_PERMISSIONS)
+        if (homeViewModel.shouldRunInitialLocationCheck()) {
+            if (hasLocationPermission(context)) {
+                homeViewModel.refreshLocation()
+            } else {
+                permissionLauncher.launch(LOCATION_PERMISSIONS)
+            }
         }
     }
-
-    // Show the offline warning only once when the app starts.
+// Track connectivity changes and control the offline dialog.
     var startupConnectivityChecked by rememberSaveable {
         mutableStateOf(false)
     }
@@ -152,15 +159,34 @@ fun HomeScreen(
         mutableStateOf(false)
     }
 
+    var previousOnlineState by rememberSaveable {
+        mutableStateOf<Boolean?>(null)
+    }
+
     LaunchedEffect(connectivityState.isOnline) {
-        if (!startupConnectivityChecked &&
-            connectivityState.isOnline != null
-        ) {
-            showStartupOfflineDialog =
-                connectivityState.isOnline == false
+
+        val currentOnlineState = connectivityState.isOnline ?: return@LaunchedEffect
+
+        // Wait until the initial connectivity state is available.
+
+        if (!startupConnectivityChecked) {
+
+            // Initial app launch: show the dialog if already offline.
+            showStartupOfflineDialog = !currentOnlineState
 
             startupConnectivityChecked = true
+
+        } else {
+
+            // Show the same dialog when connectivity changes
+            // from online to offline while the app is running.
+            if (previousOnlineState == true && !currentOnlineState
+            ) {
+                true.also { showStartupOfflineDialog = true }
+            }
         }
+
+        previousOnlineState = currentOnlineState
     }
 
     // Refresh dashboard data
@@ -558,25 +584,35 @@ fun HomeScreen(
                             }
 
                             item {
-                                NewsCard(
-                                    title = "Regional News Feed",
-                                    description = "News and announcements from your area",
-                                    icon = Icons.Default.Newspaper,
-                                    onClick = {
-                                        onNavigate(AppRoutes.REGIONAL_NEWS)
-                                    }
-                                )
-                            }
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Text(
+                                        text = "Stay Connected",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
 
-                            item {
-                                NewsCard(
-                                    title = "Contacts",
-                                    description = "Add, modify, delete your contacts",
-                                    icon = Icons.Default.AddIcCall,
-                                    onClick = {
-                                        onNavigate(AppRoutes.CONTACTS)
-                                    }
-                                )
+                                    NewsCard(
+                                        title = "Regional News Feed",
+                                        description = "News and announcements from your area",
+                                        icon = Icons.Default.Newspaper,
+                                        onClick = {
+                                            onNavigate(AppRoutes.REGIONAL_NEWS)
+                                        }
+                                    )
+
+                                    NewsCard(
+                                        title = "Contacts",
+                                        description = "Add, modify, delete your contacts",
+                                        icon = Icons.Default.AddIcCall,
+                                        onClick = {
+                                            onNavigate(AppRoutes.CONTACTS)
+                                        }
+                                    )
+                                }
                             }
 
                             item {
