@@ -116,15 +116,9 @@ fun HomeScreen(
     // Fetch wind when the location or internet connectivity changes.
     // When internet returns, this automatically refreshes the weather.
     LaunchedEffect(selectedCoordinates, connectivityState.isOnline) {
-        val isOnline = connectivityState.isOnline
-
-        if (isOnline != null) {
+        if (connectivityState.isOnline != null) {
             selectedCoordinates?.let { fix ->
-                windViewModel.fetchWindIfNeeded(
-                    latitude = fix.lat,
-                    longitude = fix.lon,
-                    isOnline = isOnline
-                )
+                windViewModel.fetchWind(fix.lat, fix.lon)
             }
         }
     }
@@ -140,17 +134,16 @@ fun HomeScreen(
         }
     }
 
-    // Initial location check — run only once per HomeViewModel lifetime
+    // Initial location check
     LaunchedEffect(Unit) {
-        if (homeViewModel.shouldRunInitialLocationCheck()) {
-            if (hasLocationPermission(context)) {
-                homeViewModel.refreshLocation()
-            } else {
-                permissionLauncher.launch(LOCATION_PERMISSIONS)
-            }
+        if (hasLocationPermission(context)) {
+            homeViewModel.refreshLocation()
+        } else {
+            permissionLauncher.launch(LOCATION_PERMISSIONS)
         }
     }
-// Track connectivity changes and control the offline dialog.
+
+    // Show the offline warning only once when the app starts.
     var startupConnectivityChecked by rememberSaveable {
         mutableStateOf(false)
     }
@@ -159,34 +152,15 @@ fun HomeScreen(
         mutableStateOf(false)
     }
 
-    var previousOnlineState by rememberSaveable {
-        mutableStateOf<Boolean?>(null)
-    }
-
     LaunchedEffect(connectivityState.isOnline) {
-
-        val currentOnlineState = connectivityState.isOnline ?: return@LaunchedEffect
-
-        // Wait until the initial connectivity state is available.
-
-        if (!startupConnectivityChecked) {
-
-            // Initial app launch: show the dialog if already offline.
-            showStartupOfflineDialog = !currentOnlineState
+        if (!startupConnectivityChecked &&
+            connectivityState.isOnline != null
+        ) {
+            showStartupOfflineDialog =
+                connectivityState.isOnline == false
 
             startupConnectivityChecked = true
-
-        } else {
-
-            // Show the same dialog when connectivity changes
-            // from online to offline while the app is running.
-            if (previousOnlineState == true && !currentOnlineState
-            ) {
-                true.also { showStartupOfflineDialog = true }
-            }
         }
-
-        previousOnlineState = currentOnlineState
     }
 
     // Refresh dashboard data
@@ -575,7 +549,10 @@ fun HomeScreen(
                                     error = windError,
                                     localWindIntensity = localWindIntensity,
                                     isLiveData = isLiveData,
-                                    lastUpdatedMillis = lastUpdatedMillis
+                                    lastUpdatedMillis = lastUpdatedMillis,
+                                    onMapClick = {
+                                        onNavigate(AppRoutes.MAP)
+                                    }
                                 )
                             }
 
@@ -584,35 +561,25 @@ fun HomeScreen(
                             }
 
                             item {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Text(
-                                        text = "Stay Connected",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onBackground
-                                    )
+                                NewsCard(
+                                    title = "Regional News Feed",
+                                    description = "News and announcements from your area",
+                                    icon = Icons.Default.Newspaper,
+                                    onClick = {
+                                        onNavigate(AppRoutes.REGIONAL_NEWS)
+                                    }
+                                )
+                            }
 
-                                    NewsCard(
-                                        title = "Regional News Feed",
-                                        description = "News and announcements from your area",
-                                        icon = Icons.Default.Newspaper,
-                                        onClick = {
-                                            onNavigate(AppRoutes.REGIONAL_NEWS)
-                                        }
-                                    )
-
-                                    NewsCard(
-                                        title = "Contacts",
-                                        description = "Add, modify, delete your contacts",
-                                        icon = Icons.Default.AddIcCall,
-                                        onClick = {
-                                            onNavigate(AppRoutes.CONTACTS)
-                                        }
-                                    )
-                                }
+                            item {
+                                NewsCard(
+                                    title = "Contacts",
+                                    description = "Add, modify, delete your contacts",
+                                    icon = Icons.Default.AddIcCall,
+                                    onClick = {
+                                        onNavigate(AppRoutes.CONTACTS)
+                                    }
+                                )
                             }
 
                             item {
@@ -727,7 +694,8 @@ fun CycloneForecastCard(
     error: String?,
     localWindIntensity: String,
     isLiveData: Boolean?,
-    lastUpdatedMillis: Long?
+    lastUpdatedMillis: Long?,
+    onMapClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -862,39 +830,44 @@ fun CycloneForecastCard(
                 intensity = localWindIntensity
             )
 
-            // MAP PLACEHOLDER
-            Box(
+            // Tappable entry point to the full MapLibre screen.
+            Card(
+                onClick = onMapClick,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(130.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(12.dp)
-                    ),
-                contentAlignment = Alignment.Center
+                    .height(130.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Map,
-                        contentDescription = "Map placeholder",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(28.dp)
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Map,
+                            contentDescription = "Open cyclone map",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(28.dp)
+                        )
 
-                    Text(
-                        text = "Cyclone Map",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                        Text(
+                            text = "Cyclone Map",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
 
-                    Text(
-                        text = "Map integration coming soon",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                        Text(
+                            text = "Tap to view interactive map",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
@@ -1033,17 +1006,42 @@ private fun IconBadge(icon: ImageVector) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(26.dp)
         )
     }
 }
 
+// Reusable item displayed inside the navigation drawer.
+@Composable
+private fun DrawerItem(
+    title: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    NavigationDrawerItem(
+        label = { Text(text = title) },
+        selected = false,
+        onClick = onClick,
+        icon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = title
+            )
+        },
+        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+    )
+}
+
+// Formats the last successful weather-data update time.
+private fun formatSavedTimestamp(timestampMillis: Long): String {
+    return SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(timestampMillis))
+}
+
+
 // --------------------------------------------------
 // NEWS CARD
 // Separates official alerts from general regional news.
 // --------------------------------------------------
-
 @Composable
 fun NewsCard(
     title: String,
@@ -1062,20 +1060,17 @@ fun NewsCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             IconBadge(icon)
-
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = "Open"
@@ -1084,12 +1079,10 @@ fun NewsCard(
     }
 }
 
-
 // --------------------------------------------------
 // SOS SECTION
 // A prominent emergency action.
 // --------------------------------------------------
-
 @Composable
 fun SOSSection(
     onClick: () -> Unit,
@@ -1114,9 +1107,7 @@ fun SOSSection(
                 contentColor = onEmergencyRed
             )
         ) {
-
             Spacer(modifier = Modifier.width(10.dp))
-
             Text(
                 text = "SOS - Emergency Help",
                 style = MaterialTheme.typography.titleMedium,
@@ -1126,38 +1117,9 @@ fun SOSSection(
     }
 }
 
-
 // --------------------------------------------------
-// DRAWER ITEM
-// Reusable navigation drawer menu item.
+// INTENSITY SECTION AND WIND-SPEED REFERENCE
 // --------------------------------------------------
-
-@Composable
-fun DrawerItem(
-    title: String,
-    icon: ImageVector,
-    onClick: () -> Unit
-) {
-    NavigationDrawerItem(
-        label = {
-            Text(title)
-        },
-        selected = false,
-        onClick = onClick,
-        icon = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null
-            )
-        },
-        modifier = Modifier.padding(
-            NavigationDrawerItemDefaults.ItemPadding
-        )
-    )
-}
-
-
-
 @Composable
 fun IntensitySection(intensity: String) {
     var expanded by remember { mutableStateOf(false) }
@@ -1165,9 +1127,7 @@ fun IntensitySection(intensity: String) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .then(
-                if (expanded) Modifier else Modifier.heightIn(min = 84.dp)
-            )
+            .then(if (expanded) Modifier else Modifier.heightIn(min = 84.dp))
             .background(
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 shape = RoundedCornerShape(12.dp)
@@ -1180,9 +1140,7 @@ fun IntensitySection(intensity: String) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSecondaryContainer
         )
-
         Spacer(modifier = Modifier.height(4.dp))
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -1194,13 +1152,9 @@ fun IntensitySection(intensity: String) {
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )
-
             TextButton(
                 onClick = { expanded = !expanded },
-                contentPadding = PaddingValues(
-                    horizontal = 8.dp,
-                    vertical = 0.dp
-                )
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
             ) {
                 Text(
                     text = if (expanded) "Hide ↑" else "Guide ↓",
@@ -1208,19 +1162,14 @@ fun IntensitySection(intensity: String) {
                 )
             }
         }
-
         AnimatedVisibility(visible = expanded) {
             IntensityGuideTable()
         }
     }
 }
 
-
-
-
 @Composable
 fun IntensityGuideTable() {
-
     val intensityRows = listOf(
         Triple("< 17 kt", "< 31.5 km/h", "Below Depression threshold"),
         Triple("17–27 kt", "31.5–50.0 km/h", "Depression (D)"),
@@ -1238,19 +1187,14 @@ fun IntensityGuideTable() {
             .padding(top = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
-
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Text(
             text = "Wind speed reference",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSecondaryContainer
         )
-
-        intensityRows.forEachIndexed { index, row ->
-
+        intensityRows.forEach { row ->
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -1266,42 +1210,18 @@ fun IntensityGuideTable() {
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
-
                     Text(
                         text = row.second,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }
-
                 Text(
                     text = row.third,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
-
-            if (index != intensityRows.lastIndex) {
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(
-                        alpha = 0.6f
-                    )
-                )
-            }
         }
-
-        Text(
-            text = "Reference: IMD intensity categories. km/h values are approximate conversions from knots.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
-}
-fun formatSavedTimestamp(timestamp: Long): String {
-    val formatter = SimpleDateFormat(
-        "dd MMM yyyy, h:mm a",
-        Locale.getDefault()
-    )
-
-    return formatter.format(Date(timestamp))
 }

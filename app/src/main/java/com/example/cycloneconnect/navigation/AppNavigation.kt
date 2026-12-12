@@ -6,6 +6,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.cycloneconnect.ui.screens.HomeScreen
 import com.example.cycloneconnect.ui.screens.ComingSoonScreen
+import com.example.cycloneconnect.ui.screens.MapScreen
+import com.example.cycloneconnect.ui.screens.VolunteerScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.ProfileScreen
 import com.example.cycloneconnect.ui.screens.auth.LoginScreen
 import com.example.cycloneconnect.ui.screens.auth.RegisterScreen
@@ -59,11 +61,11 @@ object AppRoutes {
     const val REGISTER = "register"
     const val SOS = "sos"
     const val REGIONAL_NEWS = "regional_news"
-
     const val CONTACTS = "contacts"
-
+    const val MAP = "map"
 }
 
+// Safely navigates to another screen.
 private fun NavController.navigateSafely(
     route: String,
     builder: androidx.navigation.NavOptionsBuilder.() -> Unit = {
@@ -85,9 +87,7 @@ private fun NavController.navigateSafely(
     navigate(route, builder)
 }
 
-// Pops the current screen only when it is safe to do so.
-// Rapid taps on a back button would otherwise pop the start destination
-// (HOME) too, leaving an empty back stack and a blank screen.
+// Safely returns to the previous screen.
 private fun NavController.popBackSafely() {
     val currentEntry = currentBackStackEntry ?: return
 
@@ -111,6 +111,7 @@ fun AppNavigation(
     onThemeChange: (Boolean) -> Unit,
     connectivityState: ConnectivityState
 ) {
+
     val navController = rememberNavController()
 
     val context = LocalContext.current
@@ -127,6 +128,7 @@ fun AppNavigation(
     val authViewModel: AuthViewModel = viewModel()
 
     DisposableEffect(auth) {
+
         val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
             currentUser = firebaseAuth.currentUser
         }
@@ -142,21 +144,18 @@ fun AppNavigation(
         navController = navController,
         startDestination = AppRoutes.HOME,
 
-        // Entering a screen
         enterTransition = {
             fadeIn(
                 animationSpec = tween(180)
             )
         },
 
-        // Leaving a screen
         exitTransition = {
             fadeOut(
                 animationSpec = tween(120)
             )
         },
 
-        // Returning to a previous screen
         popEnterTransition = {
             fadeIn(
                 animationSpec = tween(180)
@@ -168,55 +167,84 @@ fun AppNavigation(
                 animationSpec = tween(120)
             )
         }
+
     ) {
-        // Home screen
+
+        // HOME SCREEN
         composable(AppRoutes.HOME) {
+
             HomeScreen(
+
                 onNavigate = { route ->
+
                     navController.navigateSafely(route) {
+
                         popUpTo(AppRoutes.HOME) {
                             inclusive = false
                         }
+
                         launchSingleTop = true
                     }
                 },
+
                 isDarkTheme = isDarkTheme,
                 onThemeChange = onThemeChange,
                 connectivityState = connectivityState
             )
         }
 
-        // Emergency-related screens
+        // CYCLONE MAP SCREEN
+        composable(AppRoutes.MAP) {
+
+            MapScreen(
+                onBackClick = {
+                    navController.popBackSafely()
+                }
+            )
+        }
+
+        // EMERGENCY
         composable(AppRoutes.EMERGENCY) {
+
             ComingSoonScreen("Emergency Information") {
                 navController.popBackSafely()
             }
         }
 
+        // FAMILY
         composable(AppRoutes.FAMILY) {
+
             ComingSoonScreen("Family & Friends") {
                 navController.popBackSafely()
             }
         }
 
+        // SOS
         composable(AppRoutes.SOS) {
+
             EmergencyHelpScreen(
+
                 onBackClick = {
                     navController.popBackSafely()
                 },
+
                 onNavigate = { route ->
                     navController.navigateSafely(route)
                 }
             )
         }
 
+        // CONTACTS
         composable(AppRoutes.CONTACTS) {
+
             ComingSoonScreen("Contacts") {
                 navController.popBackSafely()
             }
         }
 
+        // REGIONAL NEWS
         composable(AppRoutes.REGIONAL_NEWS) {
+
             RegionalNewsScreen(
                 onBackClick = {
                     navController.popBackSafely()
@@ -224,14 +252,19 @@ fun AppNavigation(
             )
         }
 
-        // Other app screens
+        // VOLUNTEER REGISTRATION
         composable(AppRoutes.VOLUNTEER) {
-            ComingSoonScreen("Volunteer") {
-                navController.popBackSafely()
-            }
+
+            VolunteerScreen(
+                onBackClick = {
+                    navController.popBackSafely()
+                }
+            )
         }
 
+        // DONATE
         composable(AppRoutes.DONATE) {
+
             CharitiesScreen(
                 onBackClick = {
                     navController.popBackSafely()
@@ -239,13 +272,17 @@ fun AppNavigation(
             )
         }
 
+        // PRIVACY
         composable(AppRoutes.PRIVACY) {
+
             ComingSoonScreen("Privacy") {
                 navController.popBackSafely()
             }
         }
 
+        // HELP
         composable(AppRoutes.HELP) {
+
             HelpSupportScreen(
                 onBackClick = {
                     navController.popBackSafely()
@@ -253,25 +290,35 @@ fun AppNavigation(
             )
         }
 
+        // SETTINGS
         composable(AppRoutes.SETTINGS) {
+
             SettingsScreen(
+
                 onBackClick = {
                     navController.popBackSafely()
                 },
+
                 onSettingClick = { settingKey ->
+
                     navController.navigateSafely(
-                        AppRoutes.SETTINGS_DETAIL.replace("{settingKey}", settingKey)
+                        AppRoutes.SETTINGS_DETAIL.replace(
+                            "{settingKey}",
+                            settingKey
+                        )
                     )
                 }
             )
         }
 
+        // SETTINGS DETAILS
         composable(AppRoutes.SETTINGS_DETAIL) { backStackEntry ->
 
             val settingKey = backStackEntry.arguments
                 ?.getString("settingKey")
 
             val settingTitle = when (settingKey) {
+
                 "cyclone_alerts" -> "Cyclone Alerts"
                 "location_safety" -> "Location & Safety"
                 "offline_connectivity" -> "Offline & Connectivity"
@@ -281,12 +328,14 @@ fun AppNavigation(
                 "permissions" -> "Permissions"
                 "account_security" -> "Account Security"
                 "data_privacy" -> "Data & Privacy"
+
                 else -> "Settings"
             }
 
             when (settingKey) {
 
                 "cyclone_alerts" -> {
+
                     CycloneAlertSettingsScreen(
                         onBackClick = {
                             navController.popBackSafely()
@@ -295,6 +344,7 @@ fun AppNavigation(
                 }
 
                 "location_safety" -> {
+
                     LocationSafetySettingsScreen(
                         onBackClick = {
                             navController.popBackSafely()
@@ -303,12 +353,16 @@ fun AppNavigation(
                 }
 
                 "offline_connectivity" -> {
+
                     OfflineConnectivitySettingsScreen(
-                        onBackClick = { navController.popBackSafely() }
+                        onBackClick = {
+                            navController.popBackSafely()
+                        }
                     )
                 }
 
                 "accessibility" -> {
+
                     AccessibilitySettingsScreen(
                         onBackClick = {
                             navController.popBackSafely()
@@ -317,6 +371,7 @@ fun AppNavigation(
                 }
 
                 else -> {
+
                     ComingSoonScreen(
                         title = settingTitle,
                         onBackClick = {
@@ -327,7 +382,9 @@ fun AppNavigation(
             }
         }
 
+        // ABOUT
         composable(AppRoutes.ABOUT) {
+
             AboutScreen(
                 onBackClick = {
                     navController.popBackSafely()
@@ -335,55 +392,71 @@ fun AppNavigation(
             )
         }
 
+        // PROFILE
         composable(AppRoutes.PROFILE) {
+
             ProfileScreen(
+
                 userName = currentUser?.displayName,
                 userEmail = currentUser?.email,
+
                 onLoginClick = {
                     navController.navigateSafely(AppRoutes.LOGIN)
                 },
+
                 onRegisterClick = {
                     navController.navigateSafely(AppRoutes.REGISTER)
                 },
+
                 onBackClick = {
                     navController.popBackSafely()
                 },
+
                 onLogoutClick = {
+
                     auth.signOut()
 
                     coroutineScope.launch {
+
                         try {
+
                             CredentialManager.create(context)
                                 .clearCredentialState(
                                     ClearCredentialStateRequest()
                                 )
+
                         } catch (_: Exception) {
                             // Firebase logout has already succeeded.
-                            // Credential cleanup failure should not block logout.
                         }
                     }
 
                     navController.navigate(AppRoutes.HOME) {
+
                         popUpTo(AppRoutes.HOME) {
                             inclusive = false
                         }
+
                         launchSingleTop = true
                     }
                 }
             )
         }
 
+        // LOGIN
         composable(AppRoutes.LOGIN) {
 
             val authState by authViewModel.uiState.collectAsState()
 
-            // Navigate only after successful authentication.
             LaunchedEffect(authState.isSuccess) {
+
                 if (authState.isSuccess) {
+
                     navController.navigate(AppRoutes.HOME) {
+
                         popUpTo(AppRoutes.HOME) {
                             inclusive = false
                         }
+
                         launchSingleTop = true
                     }
 
@@ -392,11 +465,15 @@ fun AppNavigation(
             }
 
             LoginScreen(
+
                 authViewModel = authViewModel,
 
                 onGoogleSignInClick = {
+
                     coroutineScope.launch {
+
                         try {
+
                             val idToken = GoogleAuthManager()
                                 .getGoogleIdToken(context)
 
@@ -406,7 +483,7 @@ fun AppNavigation(
                             // User canceled Google Sign-In.
 
                         } catch (exception: Exception) {
-                            // Display Google credential errors.
+
                             authViewModel.reportError(
                                 exception.localizedMessage
                                     ?: "Google Sign-In failed. Please try again."
@@ -427,22 +504,25 @@ fun AppNavigation(
             )
         }
 
+        // REGISTER
         composable(AppRoutes.REGISTER) {
 
             val authState by authViewModel.uiState.collectAsState()
 
-            // Reset any previous authentication result when entering registration.
             LaunchedEffect(Unit) {
                 authViewModel.resetState()
             }
 
-            // Navigate when registration or Google Sign-In succeeds.
             LaunchedEffect(authState.isSuccess) {
+
                 if (authState.isSuccess) {
+
                     navController.navigate(AppRoutes.HOME) {
+
                         popUpTo(AppRoutes.HOME) {
                             inclusive = false
                         }
+
                         launchSingleTop = true
                     }
 
@@ -451,11 +531,15 @@ fun AppNavigation(
             }
 
             RegisterScreen(
+
                 authViewModel = authViewModel,
 
                 onGoogleSignInClick = {
+
                     coroutineScope.launch {
+
                         try {
+
                             val idToken = GoogleAuthManager()
                                 .getGoogleIdToken(context)
 
@@ -465,6 +549,7 @@ fun AppNavigation(
                             // User canceled Google Sign-In.
 
                         } catch (exception: Exception) {
+
                             authViewModel.reportError(
                                 exception.localizedMessage
                                     ?: "Google Sign-In failed. Please try again."
