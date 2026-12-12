@@ -589,25 +589,35 @@ fun HomeScreen(
 
 
                             item {
-                                NewsCard(
-                                    title = "Regional News Feed",
-                                    description = "News and announcements from your area",
-                                    icon = Icons.Default.Newspaper,
-                                    onClick = {
-                                        onNavigate(AppRoutes.REGIONAL_NEWS)
-                                    }
-                                )
-                            }
+                                Column {
+                                    Text(
+                                        text = "Stay Connected",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        modifier = Modifier.padding(bottom = 12.dp)
+                                    )
 
-                            item {
-                                NewsCard(
-                                    title = "Contacts",
-                                    description = "Add, modify, delete your contacts",
-                                    icon = Icons.Default.AddIcCall,
-                                    onClick = {
-                                        onNavigate(AppRoutes.CONTACTS)
-                                    }
-                                )
+                                    NewsCard(
+                                        title = "Regional News Feed",
+                                        description = "News and announcements from your area",
+                                        icon = Icons.Default.Newspaper,
+                                        onClick = {
+                                            onNavigate(AppRoutes.REGIONAL_NEWS)
+                                        }
+                                    )
+
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    NewsCard(
+                                        title = "Contacts",
+                                        description = "Add, modify, delete your contacts",
+                                        icon = Icons.Default.AddIcCall,
+                                        onClick = {
+                                            onNavigate(AppRoutes.CONTACTS)
+                                        }
+                                    )
+                                }
                             }
 
                             item {
