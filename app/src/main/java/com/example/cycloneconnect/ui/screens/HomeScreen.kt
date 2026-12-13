@@ -60,6 +60,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.example.cycloneconnect.data.preferences.SettingsDataStore
 import com.example.cycloneconnect.data.preferences.LocationSafetyPreferences
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import com.example.cycloneconnect.ui.theme.LocalReduceAnimations
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +74,8 @@ fun HomeScreen(
     onThemeChange: (Boolean) -> Unit,
     connectivityState: ConnectivityState
 ) {
+
+    val reduceAnimations = LocalReduceAnimations.current
 
     // Controls whether the navigation drawer is open or closed.
     val drawerState = rememberDrawerState(
@@ -98,9 +105,13 @@ fun HomeScreen(
         mutableStateOf(false)
     }
 
-    LaunchedEffect(isSearchMode) {
+    LaunchedEffect(isSearchMode, reduceAnimations) {
         if (!isSearchMode) {
-            listState.animateScrollToItem(0)
+            if (reduceAnimations) {
+                listState.scrollToItem(0)
+            } else {
+                listState.animateScrollToItem(0)
+            }
         }
     }
 
@@ -1080,10 +1091,11 @@ fun ActionCard(
     onClick: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val reduceAnimations = LocalReduceAnimations.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
+        targetValue = if (pressed && !reduceAnimations) 0.96f else 1f,
         label = "pressScale"
     )
 
@@ -1239,6 +1251,7 @@ fun SOSSection(
 @Composable
 fun IntensitySection(intensity: String) {
     var expanded by remember { mutableStateOf(false) }
+    val reduceAnimations = LocalReduceAnimations.current
 
     Column(
         modifier = Modifier
@@ -1249,7 +1262,13 @@ fun IntensitySection(intensity: String) {
                 shape = RoundedCornerShape(12.dp)
             )
             .padding(horizontal = 14.dp, vertical = 10.dp)
-            .animateContentSize()
+            .then(
+                if (reduceAnimations) {
+                    Modifier
+                } else {
+                    Modifier.animateContentSize()
+                }
+            )
     ) {
         Text(
             text = "Intensity",
@@ -1278,11 +1297,23 @@ fun IntensitySection(intensity: String) {
                 )
             }
         }
-        AnimatedVisibility(visible = expanded) {
+        AnimatedVisibility(
+            visible = expanded,
+            enter = if (reduceAnimations) {
+                EnterTransition.None
+            } else {
+                fadeIn()
+            },
+            exit = if (reduceAnimations) {
+                ExitTransition.None
+            } else {
+                fadeOut()
+            }
+        ) {
             IntensityGuideTable()
         }
+        }
     }
-}
 
 @Composable
 fun IntensityGuideTable() {

@@ -11,9 +11,10 @@ android {
     namespace = "com.example.cycloneconnect"
 
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
-
     defaultConfig {
         applicationId = "com.example.cycloneconnect"
         minSdk = 24
@@ -47,6 +48,7 @@ dependencies {
     // Room: persistent local storage for volunteer assistance requests
     implementation("androidx.room:room-runtime:2.8.4")
     implementation("androidx.room:room-ktx:2.8.4")
+    implementation(libs.androidx.compose.animation)
     ksp("androidx.room:room-compiler:2.8.4")
 
     // Compose
