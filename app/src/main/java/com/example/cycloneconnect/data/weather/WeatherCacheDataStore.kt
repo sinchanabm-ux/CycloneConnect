@@ -35,74 +35,37 @@ class WeatherCacheDataStore(context: Context) {
     private val dataStore: DataStore<Preferences> =
         context.applicationContext.weatherCacheDataStore
 
-    private val json = Json {
-        ignoreUnknownKeys = true
-    }
+    private val json = Json { ignoreUnknownKeys = true }
 
     companion object {
-        private val CACHED_WIND =
-            stringPreferencesKey("cached_wind_snapshot")
+        private val CACHED_WIND = stringPreferencesKey("cached_wind_snapshots")
+        private const val MAX_SNAPSHOTS = 8
+        private const val SAME_LOCATION_DEGREES = 0.05
     }
 
-    /**
-     * Saves the latest successfully retrieved weather response.
-     */
-    suspend fun saveWind(
-        response: WindResponse,
-        latitude: Double,
-        longitude: Double
-    ) {
-        val snapshot = CachedWindSnapshot(
-            response = response,
-            requestedLatitude = latitude,
-            requestedLongitude = longitude,
-            savedAtMillis = System.currentTimeMillis()
-        )
+    private fun isSameLocation(s: CachedWindSnapshot, lat: Double, lon: Double) =
+        abs(s.requestedLatitude - lat) <= SAME_LOCATION_DEGREES &&
+                abs(s.requestedLongitude - lon) <= SAME_LOCATION_DEGREES
 
-        val serializedSnapshot = json.encodeToString(snapshot)
+    private fun decode(raw: String?): List<CachedWindSnapshot> {
+        if (raw == null) return emptyList()
+        return try { json.decodeFromString<List<CachedWindSnapshot>>(raw) }
+        catch (_: Exception) { emptyList() }
+    }
 
-        dataStore.edit { preferences ->
-            preferences[CACHED_WIND] = serializedSnapshot
+    suspend fun saveWind(response: WindResponse, latitude: Double, longitude: Double) {
+        val snapshot = CachedWindSnapshot(response, latitude, longitude, System.currentTimeMillis())
+        dataStore.edit { prefs ->
+            val others = decode(prefs[CACHED_WIND])
+                .filterNot { isSameLocation(it, latitude, longitude) }
+            prefs[CACHED_WIND] = json.encodeToString((listOf(snapshot) + others).take(MAX_SNAPSHOTS))
         }
     }
 
-    /**
-     * Retrieves saved weather data.
-     *
-     * Returns null if there is no saved data or if the
-     * saved location does not match the requested location.
-     */
-    suspend fun getCachedWind(
-        latitude: Double,
-        longitude: Double
-    ): CachedWindSnapshot? {
-
-        val preferences = dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
+    suspend fun getCachedWind(latitude: Double, longitude: Double): CachedWindSnapshot? {
+        val prefs = dataStore.data
+            .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
             .first()
-
-        val savedJson = preferences[CACHED_WIND]
-            ?: return null
-
-        val snapshot = try {
-            json.decodeFromString<CachedWindSnapshot>(
-                savedJson
-            )
-        } catch (_: Exception) {
-            return null
-        }
-
-        // Prevent displaying weather from a different location.
-        val sameLocation =
-            abs(snapshot.requestedLatitude - latitude) <= 0.05 &&
-                    abs(snapshot.requestedLongitude - longitude) <= 0.05
-
-        return if (sameLocation) snapshot else null
+        return decode(prefs[CACHED_WIND]).firstOrNull { isSameLocation(it, latitude, longitude) }
     }
 }

@@ -68,15 +68,6 @@ fun SettingsScreen(
             SettingsSectionTitle("CYCLONECONNECT")
 
             SettingsNavigationRow(
-                icon = Icons.Default.Warning,
-                title = "Cyclone Alert Preferences",
-                description = "Warning levels, updates and alert sounds",
-                onClick = {
-                    onSettingClick("cyclone_alerts")
-                }
-            )
-
-            SettingsNavigationRow(
                 icon = Icons.Default.LocationOn,
                 title = "Location & Safety",
                 description = "Location sharing and emergency preferences",
@@ -88,7 +79,7 @@ fun SettingsScreen(
             SettingsNavigationRow(
                 icon = Icons.Default.Bluetooth,
                 title = "Offline & Connectivity",
-                description = "Offline resources and Bluetooth mesh",
+                description = "Offline resources and saved resources",
                 onClick = {
                     onSettingClick("offline_connectivity")
                 }

@@ -126,11 +126,9 @@ fun LocationSearch(
             // Existing autocomplete from the first character.
             delay(150L.milliseconds)
 
-            IndianCities.suggest(
-                all = allCities,
-                query = query,
-                limit = 5
-            )
+            withContext(Dispatchers.Default) {
+                IndianCities.suggest(all = allCities, query = query, limit = 5)
+            }
         }
 
         suggestions = matchingCities.map { city ->

@@ -36,41 +36,40 @@ object IndianCities {
         }
     }
 
-    fun suggest(
-        all: List<CoastalCity>,
-        query: String,
-        limit: Int = 5
-    ): List<CoastalCity> {
+    private class Entry(val city: CoastalCity, val name: String, val state: String)
 
+    @Volatile private var indexSource: List<CoastalCity>? = null
+    @Volatile private var index: List<Entry> = emptyList()
+
+    private fun indexFor(all: List<CoastalCity>): List<Entry> {
+        if (indexSource === all) return index
+        val built = all.map {
+            Entry(it, it.name.lowercase(Locale.ROOT), it.state.lowercase(Locale.ROOT))
+        }
+        index = built
+        indexSource = all
+        return built
+    }
+
+    fun suggest(all: List<CoastalCity>, query: String, limit: Int = 5): List<CoastalCity> {
         val q = query.trim().lowercase(Locale.ROOT)
         if (q.isEmpty()) return emptyList()
 
-        val starts = all.filter {
-            it.name.lowercase(Locale.ROOT).startsWith(q)
+        val starts = ArrayList<Entry>()
+        val wordStarts = ArrayList<Entry>()
+        val contains = ArrayList<Entry>()
+
+        for (e in indexFor(all)) {
+            when {
+                e.name.startsWith(q) -> starts += e
+                e.name.split(' ', '-').any { it.startsWith(q) } -> wordStarts += e
+                e.name.contains(q) || e.state.contains(q) -> contains += e
+            }
         }
 
-        val wordStarts = all.filter { city ->
-            city !in starts &&
-                    city.name.lowercase(Locale.ROOT)
-                        .split(' ', '-')
-                        .any { it.startsWith(q) }
-        }
-
-        val contains = all.filter { city ->
-            city !in starts &&
-                    city !in wordStarts &&
-                    (
-                            city.name.lowercase(Locale.ROOT).contains(q) ||
-                                    city.state.lowercase(Locale.ROOT).contains(q)
-                            )
-        }
-
-        // Preserve relevance priority, but sort alphabetically within each group.
-        return (
-                starts.sortedBy { it.name.lowercase(Locale.ROOT) } +
-                        wordStarts.sortedBy { it.name.lowercase(Locale.ROOT) } +
-                        contains.sortedBy { it.name.lowercase(Locale.ROOT) }
-                ).distinct().take(limit)
+        val byName = compareBy<Entry> { it.name }
+        return (starts.sortedWith(byName) + wordStarts.sortedWith(byName) + contains.sortedWith(byName))
+            .asSequence().map { it.city }.distinct().take(limit).toList()
     }
 
 

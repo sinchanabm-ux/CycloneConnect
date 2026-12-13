@@ -11,6 +11,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import com.example.cycloneconnect.data.preferences.SettingsDataStore
 
 data class SosUiState(
     val busy: Boolean = false,
@@ -27,6 +31,8 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
     private val database by lazy { SosDatabase.getInstance(getApplication()) }
     private val classifier by lazy { DistilBertPriorityClassifier(app) }
 
+    private val settings = SettingsDataStore(app.applicationContext)
+
     private val requestsState = MutableStateFlow<List<SosRequest>>(emptyList())
     val requests: StateFlow<List<SosRequest>> = requestsState.asStateFlow()
 
@@ -37,6 +43,8 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    private var classifyJob: Job? = null
 
     fun classify(message: String, hasPermission: Boolean) {
         if (message.isBlank()) {
@@ -49,16 +57,24 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                 val priority = withContext(Dispatchers.Default) {
                     classifier.classify(message)
                 }
-                val fix = if (hasPermission) {
+                val prefs = settings.locationSafetyPreferences.first()
+                val mayAttachLocation = prefs.shareLocationWithSOS && prefs.includeCoordinates
+
+                val fix = if (hasPermission && mayAttachLocation) {
                     withContext(Dispatchers.IO) { getCurrentFix(getApplication()) }
                 } else null
+
                 state.value = SosUiState(
                     priority = priority,
                     fix = fix,
-                    error = if (!hasPermission) {
-                        "Location permission not granted; you can still review and save without GPS."
-                    } else null
+                    error = when {
+                        !mayAttachLocation -> "Location sharing is turned off in Settings; this SOS will be saved without GPS."
+                        !hasPermission -> "Location permission not granted; you can still review and save without GPS."
+                        else -> null
+                    }
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 state.value = SosUiState(
                     error = "Priority inference failed: ${e.localizedMessage ?: e.javaClass.simpleName}"
@@ -89,7 +105,7 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
                 // The Room Flow refreshes the visible saved-request list.
-                state.value = current.copy(busy = false, saved = true, error = null)
+                state.value = SosUiState(saved = true)
             } catch (e: Exception) {
                 state.value = current.copy(
                     busy = false,

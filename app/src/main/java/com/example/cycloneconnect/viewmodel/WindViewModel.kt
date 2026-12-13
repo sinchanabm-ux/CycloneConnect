@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 class WindViewModel(
     application: Application
@@ -45,6 +46,9 @@ class WindViewModel(
     val lastUpdatedMillis: StateFlow<Long?> = _lastUpdatedMillis
 
     private var fetchJob: Job? = null
+
+    private var loadedLatitude: Double? = null
+    private var loadedLongitude: Double? = null
 
     // Tracks the last automatic weather-fetch request.
     private var lastAutomaticLatitude: Double? = null
@@ -86,9 +90,19 @@ class WindViewModel(
             "Unavailable"
         )
 
-    fun fetchWind(latitude: Double, longitude: Double) {
-
+    fun fetchWind(latitude: Double, longitude: Double, isOnline: Boolean = true) {
         fetchJob?.cancel()
+
+        val movedToNewLocation =
+            loadedLatitude == null ||
+                    abs((loadedLatitude ?: 0.0) - latitude) > 0.05 ||
+                    abs((loadedLongitude ?: 0.0) - longitude) > 0.05
+
+        if (movedToNewLocation) {
+            _windData.value = null
+            _isLiveData.value = null
+            _lastUpdatedMillis.value = null
+        }
 
         fetchJob = viewModelScope.launch {
 
@@ -98,10 +112,14 @@ class WindViewModel(
             try {
                 val result = repository.getCurrentWind(
                     latitude = latitude,
-                    longitude = longitude
+                    longitude = longitude,
+                    isOnline = isOnline
                 )
 
                 currentCoroutineContext().ensureActive()
+
+                loadedLatitude = latitude
+                loadedLongitude = longitude
 
                 _windData.value = result.response
                 _isLiveData.value = result.isLive

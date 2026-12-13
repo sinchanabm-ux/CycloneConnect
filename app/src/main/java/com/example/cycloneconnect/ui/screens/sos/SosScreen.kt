@@ -21,11 +21,23 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cycloneconnect.data.sos.SosViewModel
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import java.text.DateFormat
+import com.example.cycloneconnect.data.preferences.SettingsDataStore
+import com.example.cycloneconnect.data.preferences.LocationSafetyPreferences
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
     val context = LocalContext.current
+
+    val settingsDataStore = remember {
+        SettingsDataStore(context.applicationContext)
+    }
+
+    val locationSafetyPreferences by
+    settingsDataStore.locationSafetyPreferences.collectAsState(
+        initial = LocationSafetyPreferences()
+    )
+
     val state by vm.uiState.collectAsState()
     val savedRequests by vm.requests.collectAsState()
     var message by remember { mutableStateOf("") }
@@ -36,7 +48,10 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
         val allowed =
             grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        vm.classify(message, allowed)
+        vm.classify(
+            message,
+            allowed && locationSafetyPreferences.shareLocationWithSOS
+        )
     }
 
     val hasLocation =
@@ -106,13 +121,18 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
 
             Button(
                 onClick = {
-                    if (hasLocation) vm.classify(message, true)
-                    else permissionLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
+                    if (!locationSafetyPreferences.shareLocationWithSOS) {
+                        vm.classify(message, false)
+                    } else if (hasLocation) {
+                        vm.classify(message, true)
+                    } else {
+                        permissionLauncher.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                            )
                         )
-                    )
+                    }
                 },
                 enabled = message.isNotBlank() && !state.busy,
                 modifier = Modifier.fillMaxWidth()

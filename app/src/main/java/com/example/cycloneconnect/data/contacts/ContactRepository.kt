@@ -102,8 +102,7 @@ class ContactRepository(
             val localContact = localMap[remoteContact.contactId]
 
             if (localContact == null) {
-                // New contact from another device
-                contactDao.upsert(remoteContact)
+                if (!remoteContact.isDeleted) contactDao.upsert(remoteContact)
             } else if (
                 localContact.syncStatus == "SYNCED" &&
                 remoteContact.updatedAtMillis > localContact.updatedAtMillis
@@ -125,11 +124,13 @@ class ContactRepository(
                 .await()
 
             // Mark as synced only after successful upload
-            contactDao.markAsSynced(
+            contactDao.markAsSyncedIfUnchanged(
                 contactId = contact.contactId,
-                ownerUid = uid
+                ownerUid = uid,
+                uploadedUpdatedAtMillis = contact.updatedAtMillis
             )
         }
+        contactDao.purgeSyncedDeletedContacts(uid)
     }
 
     // Convert local contact into Firestore-compatible data

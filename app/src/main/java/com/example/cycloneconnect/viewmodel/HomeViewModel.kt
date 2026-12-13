@@ -67,6 +67,21 @@ class HomeViewModel(
     }
 
     /**
+     * Disables automatic device-location usage.
+     * Manual city searches remain available.
+     */
+    fun disableDeviceLocation() {
+        locationJob?.cancel()
+        locationJob = null
+
+        // Do not clear a manually searched city.
+        if (_isViewingSearchedLocation.value) return
+
+        _selectedCoordinates.value = null
+        _locationState.value = LocationUiState.Unavailable
+    }
+
+    /**
      * Retrieves the user's current GPS location.
      */
     fun refreshLocation() {

@@ -20,8 +20,22 @@ class WeatherRepository(
 
     suspend fun getCurrentWind(
         latitude: Double,
-        longitude: Double
+        longitude: Double,
+        isOnline: Boolean = true
     ): WeatherFetchResult {
+
+        if (!isOnline) {
+            val cached = try {
+                weatherCache.getCachedWind(latitude, longitude)
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { null }
+
+            return cached?.let {
+                WeatherFetchResult(it.response, it.savedAtMillis, isLive = false)
+            } ?: throw IllegalStateException(
+                "You're offline and no saved weather exists for this location."
+            )
+        }
 
         try {
             val response = apiService.getCurrentWind(

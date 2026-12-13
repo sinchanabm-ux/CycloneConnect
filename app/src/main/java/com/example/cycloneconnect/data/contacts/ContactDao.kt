@@ -54,6 +54,21 @@ interface ContactDao {
         ownerUid: String
     )
 
+    @Query("""
+    UPDATE contacts SET syncStatus = 'SYNCED'
+    WHERE contactId = :contactId AND ownerUid = :ownerUid
+    AND updatedAtMillis = :uploadedUpdatedAtMillis
+""")
+    suspend fun markAsSyncedIfUnchanged(
+        contactId: String, ownerUid: String, uploadedUpdatedAtMillis: Long
+    ): Int
+
+    @Query("""
+    DELETE FROM contacts
+    WHERE ownerUid = :ownerUid AND isDeleted = 1 AND syncStatus = 'SYNCED'
+""")
+    suspend fun purgeSyncedDeletedContacts(ownerUid: String): Int
+
     // Soft-delete a contact instead of permanently removing it
     @Query("""
         UPDATE contacts

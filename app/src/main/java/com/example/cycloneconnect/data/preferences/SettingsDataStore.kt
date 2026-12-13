@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+import android.content.res.Configuration
 
 // Creates one DataStore instance for the application.
 private val Context.settingsDataStore by preferencesDataStore(
@@ -57,6 +58,12 @@ class SettingsDataStore(context: Context) {
 
     private val dataStore: DataStore<Preferences> =
         context.settingsDataStore
+
+    private val appContext = context.applicationContext
+
+    private fun systemPrefersDark(): Boolean =
+        (appContext.resources.configuration.uiMode and
+                Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
     companion object {
         private val INTENSITY_UPDATES =
@@ -140,7 +147,7 @@ class SettingsDataStore(context: Context) {
                 }
             }
             .map { preferences ->
-                preferences[DARK_THEME] ?: false
+                preferences[DARK_THEME] ?: systemPrefersDark()
             }
 
     // Observe saved alert preferences.

@@ -58,6 +58,8 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import com.example.cycloneconnect.data.preferences.SettingsDataStore
+import com.example.cycloneconnect.data.preferences.LocationSafetyPreferences
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,6 +79,15 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
 
     val context = LocalContext.current
+
+    val settingsDataStore = remember {
+        SettingsDataStore(context.applicationContext)
+    }
+
+    val locationSafetyPreferences by
+    settingsDataStore.locationSafetyPreferences.collectAsState(
+        initial = LocationSafetyPreferences()
+    )
 
     val windViewModel: WindViewModel = viewModel()
     val homeViewModel: HomeViewModel = viewModel()
@@ -148,14 +159,25 @@ fun HomeScreen(
         }
     }
 
-// Initial location check — run only once per HomeViewModel lifetime
-    LaunchedEffect(Unit) {
-        if (homeViewModel.shouldRunInitialLocationCheck()) {
+    // Initial location check — run only once per HomeViewModel lifetime
+    LaunchedEffect(locationSafetyPreferences.useDeviceLocation) {
+        if (!homeViewModel.shouldRunInitialLocationCheck()) {
+            if (!locationSafetyPreferences.useDeviceLocation) {
+                homeViewModel.disableDeviceLocation()
+            } else if (hasLocationPermission(context)) {
+                homeViewModel.refreshLocation()
+            }
+            return@LaunchedEffect
+        }
+
+        if (locationSafetyPreferences.useDeviceLocation) {
             if (hasLocationPermission(context)) {
                 homeViewModel.refreshLocation()
             } else {
                 permissionLauncher.launch(LOCATION_PERMISSIONS)
             }
+        } else {
+            homeViewModel.disableDeviceLocation()
         }
     }
 
@@ -206,7 +228,8 @@ fun HomeScreen(
             selectedCoordinates?.let { coordinates ->
                 windViewModel.fetchWind(
                     coordinates.lat,
-                    coordinates.lon
+                    coordinates.lon,
+                    connectivityState.isOnline != false     // NEW third argument
                 )
             }
 

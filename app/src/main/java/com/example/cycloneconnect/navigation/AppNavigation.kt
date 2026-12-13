@@ -49,6 +49,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import com.example.cycloneconnect.ui.screens.ContactsScreen
 import com.example.cycloneconnect.ui.screens.sos.FamilyFriendsScreen
+import com.example.cycloneconnect.ui.screens.sidemenu.settings.AccountSecuritySettingsScreen
 
 // Stores the names of all app destinations.
 object AppRoutes {
@@ -389,6 +390,14 @@ fun AppNavigation(
                 "accessibility" -> {
 
                     AccessibilitySettingsScreen(
+                        onBackClick = {
+                            navController.popBackSafely()
+                        }
+                    )
+                }
+
+                "account_security" -> {
+                    AccountSecuritySettingsScreen(
                         onBackClick = {
                             navController.popBackSafely()
                         }

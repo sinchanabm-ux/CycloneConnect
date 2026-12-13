@@ -65,15 +65,21 @@ fun LocationSafetySettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                // LOCATION SERVICES
+
+                Text(
+                    text = "Manage how CycloneConnect uses your location.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
                 SettingsSectionTitle("LOCATION SERVICES")
 
                 SettingsToggleCard(
                     title = "Use Device Location",
-                    description = "Allow CycloneConnect to use your device location for relevant safety features.",
+                    description = "Use your current device location for weather and location-based safety information.",
                     checked = preferences.useDeviceLocation,
                     onCheckedChange = { enabled ->
                         coroutineScope.launch {
@@ -82,23 +88,11 @@ fun LocationSafetySettingsScreen(
                     }
                 )
 
-                SettingsToggleCard(
-                    title = "Location-Based Cyclone Alerts",
-                    description = "Receive alerts relevant to your current location.",
-                    checked = preferences.locationBasedAlerts,
-                    onCheckedChange = { enabled ->
-                        coroutineScope.launch {
-                            settingsDataStore.updateLocationBasedAlerts(enabled)
-                        }
-                    }
-                )
-
-                // EMERGENCY LOCATION SHARING
                 SettingsSectionTitle("EMERGENCY LOCATION SHARING")
 
                 SettingsToggleCard(
                     title = "Share Location During SOS",
-                    description = "Include your location when sending an SOS message to rescuers or volunteers.",
+                    description = "Include your current location and geographical coordinates when sharing an SOS message.",
                     checked = preferences.shareLocationWithSOS,
                     onCheckedChange = { enabled ->
                         coroutineScope.launch {
@@ -106,33 +100,6 @@ fun LocationSafetySettingsScreen(
                         }
                     }
                 )
-
-                SettingsToggleCard(
-                    title = "Include Coordinates",
-                    description = "Attach your geographical coordinates to emergency messages.",
-                    checked = preferences.includeCoordinates,
-                    onCheckedChange = { enabled ->
-                        coroutineScope.launch {
-                            settingsDataStore.updateIncludeCoordinates(enabled)
-                        }
-                    }
-                )
-
-                // SAFETY INFORMATION
-                SettingsSectionTitle("SAFETY INFORMATION")
-
-                SettingsToggleCard(
-                    title = "Nearby Emergency Shelters",
-                    description = "Use your location to find nearby emergency shelters when this feature is available.",
-                    checked = preferences.nearbyShelters,
-                    onCheckedChange = { enabled ->
-                        coroutineScope.launch {
-                            settingsDataStore.updateNearbyShelters(enabled)
-                        }
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
