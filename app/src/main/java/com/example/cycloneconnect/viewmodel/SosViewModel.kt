@@ -1,4 +1,4 @@
-package com.example.cycloneconnect.data.sos
+package com.example.cycloneconnect.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -12,9 +12,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import com.example.cycloneconnect.data.preferences.SettingsDataStore
+import com.example.cycloneconnect.data.sos.DistilBertPriorityClassifier
+import com.example.cycloneconnect.data.sos.SosDatabase
+import com.example.cycloneconnect.data.sos.SosRequest
 
 data class SosUiState(
     val busy: Boolean = false,
@@ -44,8 +46,6 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private var classifyJob: Job? = null
-
     fun classify(message: String, hasPermission: Boolean) {
         if (message.isBlank()) {
             state.value = state.value.copy(error = "Enter an emergency description.")
@@ -58,7 +58,7 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                     classifier.classify(message)
                 }
                 val prefs = settings.locationSafetyPreferences.first()
-                val mayAttachLocation = prefs.shareLocationWithSOS && prefs.includeCoordinates
+                val mayAttachLocation = prefs.shareLocationWithSOS
 
                 val fix = if (hasPermission && mayAttachLocation) {
                     withContext(Dispatchers.IO) { getCurrentFix(getApplication()) }

@@ -18,7 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.cycloneconnect.data.sos.SosViewModel
+import com.example.cycloneconnect.viewmodel.SosViewModel
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import java.text.DateFormat
 import com.example.cycloneconnect.data.preferences.SettingsDataStore

@@ -34,7 +34,6 @@ import com.example.cycloneconnect.ui.screens.sos.EmergencyHelpScreen
 import com.example.cycloneconnect.ui.screens.sos.SosScreen
 import com.example.cycloneconnect.ui.screens.sos.VolunteerAssistanceScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.SettingsScreen
-import com.example.cycloneconnect.ui.screens.sidemenu.settings.CycloneAlertSettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.LocationSafetySettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.OfflineConnectivitySettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.AccessibilitySettingsScreen
@@ -359,15 +358,6 @@ fun AppNavigation(
             }
 
             when (settingKey) {
-
-                "cyclone_alerts" -> {
-
-                    CycloneAlertSettingsScreen(
-                        onBackClick = {
-                            navController.popBackSafely()
-                        }
-                    )
-                }
 
                 "location_safety" -> {
 
