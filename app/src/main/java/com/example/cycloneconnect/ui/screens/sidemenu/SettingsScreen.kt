@@ -1,5 +1,6 @@
 package com.example.cycloneconnect.ui.screens.sidemenu
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,7 +18,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.ui.theme.AppTopBar
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onBackClick: () -> Unit,
@@ -77,7 +77,7 @@ fun SettingsScreen(
             )
 
             SettingsNavigationRow(
-                icon = Icons.Default.Bluetooth,
+                icon = Icons.Default.WifiOff,
                 title = "Offline & Connectivity",
                 description = "Offline resources and saved resources",
                 onClick = {
@@ -143,8 +143,15 @@ private fun SettingsNavigationRow(
             .fillMaxWidth()
             .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant
+        ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 1.dp
         )
     ) {
         Row(

@@ -58,3 +58,37 @@ val emergencyRedDark = Color(0xFF9B0000)
 
 val onEmergencyRed = pureWhite
 val onEmergencyRedDark = pureWhite
+
+
+// --------------------------------------------------
+// HIGH CONTRAST ACCESSIBILITY PALETTE
+// --------------------------------------------------
+
+// Light theme
+val highContrastLightBackground = Color(0xFFF1F3F6)
+val highContrastLightSurface = Color(0xFFFFFFFF)
+val highContrastLightOnBackground = Color(0xFF000000)
+val highContrastLightOnSurface = Color(0xFF000000)
+val highContrastLightSurfaceVariant = Color(0xFFE1E7EE)
+val highContrastLightOnSurfaceVariant = Color(0xFF000000)
+val highContrastLightPrimary = Color(0xFF17365D)
+val highContrastLightOnPrimary = Color(0xFFFFFFFF)
+val highContrastLightSecondary = Color(0xFF17365D)
+val highContrastLightOnSecondary = Color(0xFFFFFFFF)
+val highContrastLightOutline = Color(0xFF333333)
+val highContrastLightOutlineVariant = Color(0xFF666666)
+
+// Dark theme
+val highContrastDarkBackground = Color(0xFF000000)
+val highContrastDarkSurface = Color(0xFF121820)
+val highContrastDarkOnBackground = Color(0xFFFFFFFF)
+val highContrastDarkOnSurface = Color(0xFFFFFFFF)
+val highContrastDarkSurfaceVariant = Color(0xFF26384D)
+val highContrastDarkOnSurfaceVariant = Color(0xFFFFFFFF)
+val highContrastDarkPrimary = Color(0xFFB8D4FF)
+val highContrastDarkOnPrimary = Color(0xFF000000)
+val highContrastDarkSecondary = Color(0xFFB8D4FF)
+val highContrastDarkOnSecondary = Color(0xFF000000)
+val highContrastDarkOutline = Color(0xFFE0E0E0)
+val highContrastDarkOutlineVariant = Color(0xFFBDBDBD)
+

@@ -224,47 +224,6 @@ fun AccessibilitySettingsScreen(
                     )
                 }
             }
-
-            // COLOUR-INDEPENDENT ALERTS
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(
-                            text = "Colour-Independent Alerts",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-
-                        Text(
-                            text = "Show severity labels and text alongside alert colours.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Switch(
-                        checked = accessibilityPreferences.colourIndependentAlerts,
-                        onCheckedChange = { enabled ->
-                            coroutineScope.launch {
-                                settingsDataStore.updateColourIndependentAlerts(enabled)
-                            }
-                        }
-                    )
-                }
-            }
-
         }
     }
 }

@@ -22,6 +22,7 @@ import com.example.cycloneconnect.ui.theme.CycloneConnectTheme
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cycloneconnect.data.preferences.AccessibilityPreferences
 import com.example.cycloneconnect.viewmodel.ConnectivityViewModel
 
 @Suppress("DEPRECATION")
@@ -38,6 +39,11 @@ class MainActivity : ComponentActivity() {
             val settingsDataStore = remember {
                 SettingsDataStore(context.applicationContext)
             }
+
+            val accessibilityPreferences by
+            settingsDataStore.accessibilityPreferences.collectAsState(
+                initial = AccessibilityPreferences()
+            )
 
             val connectivityViewModel: ConnectivityViewModel = viewModel()
 
@@ -62,7 +68,10 @@ class MainActivity : ComponentActivity() {
 
             val coroutineScope = rememberCoroutineScope()
 
-            CycloneConnectTheme(darkTheme = isDarkTheme) {
+            CycloneConnectTheme(
+                darkTheme = isDarkTheme,
+                accessibilityPreferences = accessibilityPreferences
+            ) {
 
                 var showSplash by rememberSaveable {
                     mutableStateOf(savedInstanceState == null)

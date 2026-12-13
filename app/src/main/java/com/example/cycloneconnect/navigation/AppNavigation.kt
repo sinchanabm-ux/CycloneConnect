@@ -49,6 +49,9 @@ import androidx.compose.animation.core.tween
 import com.example.cycloneconnect.ui.screens.ContactsScreen
 import com.example.cycloneconnect.ui.screens.sos.FamilyFriendsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.AccountSecuritySettingsScreen
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import com.example.cycloneconnect.ui.theme.LocalReduceAnimations
 
 // Stores the names of all app destinations.
 object AppRoutes {
@@ -122,6 +125,8 @@ fun AppNavigation(
 
     val navController = rememberNavController()
 
+    val reduceAnimations = LocalReduceAnimations.current
+
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -153,27 +158,35 @@ fun AppNavigation(
         startDestination = AppRoutes.HOME,
 
         enterTransition = {
-            fadeIn(
-                animationSpec = tween(180)
-            )
+            if (reduceAnimations) {
+                EnterTransition.None
+            } else {
+                fadeIn(animationSpec = tween(180))
+            }
         },
 
         exitTransition = {
-            fadeOut(
-                animationSpec = tween(120)
-            )
+            if (reduceAnimations) {
+                ExitTransition.None
+            } else {
+                fadeOut(animationSpec = tween(120))
+            }
         },
 
         popEnterTransition = {
-            fadeIn(
-                animationSpec = tween(180)
-            )
+            if (reduceAnimations) {
+                EnterTransition.None
+            } else {
+                fadeIn(animationSpec = tween(180))
+            }
         },
 
         popExitTransition = {
-            fadeOut(
-                animationSpec = tween(120)
-            )
+            if (reduceAnimations) {
+                ExitTransition.None
+            } else {
+                fadeOut(animationSpec = tween(120))
+            }
         }
 
     ) {
@@ -343,17 +356,10 @@ fun AppNavigation(
                 ?.getString("settingKey")
 
             val settingTitle = when (settingKey) {
-
-                "cyclone_alerts" -> "Cyclone Alerts"
                 "location_safety" -> "Location & Safety"
                 "offline_connectivity" -> "Offline & Connectivity"
-                "notifications" -> "Notifications"
-                "language" -> "Language"
                 "accessibility" -> "Accessibility"
-                "permissions" -> "Permissions"
                 "account_security" -> "Account Security"
-                "data_privacy" -> "Data & Privacy"
-
                 else -> "Settings"
             }
 
