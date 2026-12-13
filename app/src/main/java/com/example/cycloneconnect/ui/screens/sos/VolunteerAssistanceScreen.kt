@@ -59,7 +59,6 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 
 private val assistanceTypes = listOf("Food & Water", "Shelter", "Evacuation", "Medical Support", "Other")
-private val priorityLevels = listOf("Low", "High", "Critical")
 
 @Composable
 fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
@@ -75,7 +74,7 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
     var fullName by remember { mutableStateOf("") }
     var phoneNumber by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
-    var selectedType by remember { mutableStateOf(assistanceTypes.first()) }
+    var selectedTypes by remember { mutableStateOf(setOf(assistanceTypes.first())) }
     var priority by remember { mutableStateOf("High") }
     var details by remember { mutableStateOf("") }
     var preferredDate by remember { mutableStateOf("") }
@@ -164,20 +163,21 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
 
                 Text("Type of assistance", style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
+                Text(
+                    "Select all that apply",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 assistanceTypes.forEach { type ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        RadioButton(selected = selectedType == type, onClick = { selectedType = type; savedMessage = null })
+                        Checkbox(
+                            checked = type in selectedTypes,
+                            onCheckedChange = { checked ->
+                                selectedTypes = if (checked) selectedTypes + type else selectedTypes - type
+                                savedMessage = null
+                            }
+                        )
                         Text(type, color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(start = 4.dp))
-                    }
-                }
-
-                Text("Urgency level", style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
-                priorityLevels.forEach { level ->
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        RadioButton(selected = priority == level, onClick = { priority = level; savedMessage = null })
-                        Text(level, color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(start = 4.dp))
                     }
                 }
@@ -219,6 +219,7 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
                             fullName.isBlank() -> "Please enter your name."
                             phoneNumber.count { it.isDigit() } < 10 -> "Please enter a valid phone number."
                             location.isBlank() -> "Please enter your location or a nearby landmark."
+                            selectedTypes.isEmpty() -> "Please select at least one type of assistance."
                             preferredDate.isBlank() -> "Please select a preferred date."
                             preferredTime.isBlank() -> "Please select a preferred time."
                             !canBeContacted -> "Please confirm the contact consent checkbox to continue."
@@ -227,8 +228,8 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
                         if (errorMessage == null) {
                             val request = AssistanceRequest(
                                 fullName = fullName.trim(), phoneNumber = phoneNumber.trim(),
-                                location = location.trim(), assistanceType = selectedType,
-                                priority = priority, additionalDetails = details.trim(),
+                                location = location.trim(), assistanceType = selectedTypes.joinToString(", "),
+                                priority = "High", additionalDetails = details.trim(),
                                 preferredDate = preferredDate, preferredTime = preferredTime,
                                 canBeContacted = canBeContacted
                             )
@@ -238,7 +239,7 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
                                     savedMessage = "Your assistance request has been saved on this device. No volunteer or emergency service has been notified."
                                     fullName = ""; phoneNumber = ""; location = ""; details = ""
                                     preferredDate = ""; preferredTime = ""; canBeContacted = false
-                                    selectedType = assistanceTypes.first(); priority = "High"
+                                    selectedTypes = setOf(assistanceTypes.first())
                                 } catch (exception: Exception) {
                                     errorMessage = "Could not save the request. Please try again."
                                 }
