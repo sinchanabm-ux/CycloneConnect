@@ -152,7 +152,9 @@ fun HomeScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { result ->
-        if (result.values.any { it }) {
+        if (!locationSafetyPreferences.useDeviceLocation) {
+            homeViewModel.disableDeviceLocation()
+        } else if (result.values.any { it }) {
             homeViewModel.refreshLocation()
         } else {
             homeViewModel.onPermissionDenied()
@@ -588,15 +590,30 @@ fun HomeScreen(
                                 LocationSection(
                                     state = locationState,
                                     onRequestPermission = {
-                                        permissionLauncher.launch(LOCATION_PERMISSIONS)
+                                        if (locationSafetyPreferences.useDeviceLocation) {
+                                            permissionLauncher.launch(LOCATION_PERMISSIONS)
+                                        }
                                     },
                                     onRetry = {
-                                        homeViewModel.refreshLocation()
+                                        if (locationSafetyPreferences.useDeviceLocation) {
+                                            if (hasLocationPermission(context)) {
+                                                homeViewModel.refreshLocation()
+                                            } else {
+                                                permissionLauncher.launch(LOCATION_PERMISSIONS)
+                                            }
+                                        }
+                                    },
+                                    onReturnToMyLocation = {
+                                        if (locationSafetyPreferences.useDeviceLocation) {
+                                            if (hasLocationPermission(context)) {
+                                                homeViewModel.refreshLocation()
+                                            } else {
+                                                permissionLauncher.launch(LOCATION_PERMISSIONS)
+                                            }
+                                        }
                                     },
                                     isViewingSearchedLocation = isViewingSearchedLocation,
-                                    onReturnToMyLocation = {
-                                        homeViewModel.refreshLocation()
-                                    }
+                                    isDeviceLocationEnabled = locationSafetyPreferences.useDeviceLocation
                                 )
                             }
 
@@ -684,7 +701,8 @@ fun LocationSection(
     onRequestPermission: () -> Unit,
     onRetry: () -> Unit,
     isViewingSearchedLocation: Boolean = false,
-    onReturnToMyLocation: () -> Unit = {}
+    onReturnToMyLocation: () -> Unit = {},
+    isDeviceLocationEnabled: Boolean = true,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -755,6 +773,19 @@ fun LocationSection(
                     TextButton(onClick = onRetry, contentPadding = PaddingValues(0.dp)) {
                         Text("Try again")
                     }
+                }
+
+                LocationUiState.Disabled -> {
+                    Text(
+                        text = "Automatic location detection is off",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Text(
+                        text = "Turn on Use Device Location in Settings to detect your current location.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

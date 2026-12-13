@@ -355,6 +355,13 @@ class SettingsDataStore(context: Context) {
         dataStore.edit { it[WIFI_ONLY_DOWNLOADS] = enabled }
     }
 
+    // Enable or disable forced offline mode.
+    suspend fun updateForceOfflineMode(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[FORCE_OFFLINE_MODE] = enabled
+        }
+    }
+
     // Update accessibility preferences.
     suspend fun updateTextSize(size: String) {
         dataStore.edit { preferences ->

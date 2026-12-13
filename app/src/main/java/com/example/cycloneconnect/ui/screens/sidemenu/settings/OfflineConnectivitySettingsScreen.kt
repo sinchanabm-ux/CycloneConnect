@@ -3,25 +3,29 @@ package com.example.cycloneconnect.ui.screens.sidemenu.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.example.cycloneconnect.data.preferences.SettingsDataStore
 import com.example.cycloneconnect.data.preferences.OfflineConnectivityPreferences
+import com.example.cycloneconnect.data.preferences.SettingsDataStore
 import com.example.cycloneconnect.ui.theme.AppTopBar
+import com.example.cycloneconnect.viewmodel.ConnectivityState
 import kotlinx.coroutines.launch
 
 @Composable
 fun OfflineConnectivitySettingsScreen(
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    connectivityState: ConnectivityState
 ) {
-    val context = LocalContext.current
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val settingsDataStore = remember {
         SettingsDataStore(context.applicationContext)
@@ -31,6 +35,27 @@ fun OfflineConnectivitySettingsScreen(
         .collectAsState(initial = OfflineConnectivityPreferences())
 
     val coroutineScope = rememberCoroutineScope()
+
+    val connectionLabel = when {
+        connectivityState.isOnline == null -> "Checking connection..."
+        connectivityState.isForcedOffline -> "Forced offline mode"
+        connectivityState.isOnline == true -> "Internet available"
+        else -> "No internet connection"
+    }
+
+    val connectionDescription = when {
+        connectivityState.isOnline == null ->
+            "Checking your device's network connection."
+
+        connectivityState.isForcedOffline ->
+            "Internet is available, but CycloneConnect is operating in offline mode."
+
+        connectivityState.isOnline == true ->
+            "CycloneConnect can access online services."
+
+        else ->
+            "CycloneConnect is operating without an internet connection."
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -65,157 +90,161 @@ fun OfflineConnectivitySettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                    .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                // OFFLINE RESOURCES
-                OfflineSectionTitle("OFFLINE RESOURCES")
-
-                OfflineToggleCard(
-                    title = "Download Safety Guides",
-                    description = "Keep cyclone preparedness and emergency safety guides available offline.",
-                    checked = preferences.downloadGuides,
-                    onCheckedChange = { enabled ->
-                        coroutineScope.launch {
-                            settingsDataStore.updateDownloadGuides(enabled)
-                        }
-                    }
-                )
-
-                OfflineToggleCard(
-                    title = "Save Emergency Contacts Offline",
-                    description = "Keep important emergency contact information accessible without internet.",
-                    checked = preferences.saveEmergencyContacts,
-                    onCheckedChange = { enabled ->
-                        coroutineScope.launch {
-                            settingsDataStore.updateSaveEmergencyContacts(enabled)
-                        }
-                    }
-                )
-
-                OfflineToggleCard(
-                    title = "Enable Offline Access",
-                    description = "Allow access to previously downloaded resources when you are offline.",
-                    checked = preferences.offlineAccess,
-                    onCheckedChange = { enabled ->
-                        coroutineScope.launch {
-                            settingsDataStore.updateOfflineAccess(enabled)
-                        }
-                    }
-                )
-
-                // CONNECTIVITY
-                OfflineSectionTitle("CONNECTIVITY")
-
-                OfflineToggleCard(
-                    title = "Bluetooth Mesh Communication",
-                    description = "Enable your preference for using Bluetooth mesh communication during network outages.",
-                    checked = preferences.bluetoothMesh,
-                    onCheckedChange = { enabled ->
-                        coroutineScope.launch {
-                            settingsDataStore.updateBluetoothMesh(enabled)
-                        }
-                    }
-                )
-
-                OfflineToggleCard(
-                    title = "Allow Device Discovery",
-                    description = "Allow CycloneConnect to discover nearby devices for mesh communication.",
-                    checked = preferences.deviceDiscovery,
-                    onCheckedChange = { enabled ->
-                        coroutineScope.launch {
-                            settingsDataStore.updateDeviceDiscovery(enabled)
-                        }
-                    }
-                )
-
-                OfflineToggleCard(
-                    title = "Automatically Reconnect",
-                    description = "Allow automatic reconnection to available mesh devices.",
-                    checked = preferences.autoReconnect,
-                    onCheckedChange = { enabled ->
-                        coroutineScope.launch {
-                            settingsDataStore.updateAutoReconnect(enabled)
-                        }
-                    }
-                )
-
-                // DATA & STORAGE
-                OfflineSectionTitle("DATA & STORAGE")
-
-                OfflineToggleCard(
-                    title = "Download on Wi-Fi Only",
-                    description = "Restrict automatic resource downloads to Wi-Fi connections.",
-                    checked = preferences.wifiOnlyDownloads,
-                    onCheckedChange = { enabled ->
-                        coroutineScope.launch {
-                            settingsDataStore.updateWifiOnlyDownloads(enabled)
-                        }
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun OfflineSectionTitle(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary
-    )
-}
-
-@Composable
-private fun OfflineToggleCard(
-    title: String,
-    description: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "Manage your connection and access to locally saved information.",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                Text(
+                    text = "CONNECTION CONTROL",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (connectivityState.isOnline == true) {
+                                    Icons.Default.Wifi
+                                } else {
+                                    Icons.Default.WifiOff
+                                },
+                                contentDescription = null,
+                                tint = if (
+                                    connectivityState.isOnline == true &&
+                                    !connectivityState.isForcedOffline
+                                ) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                }
+                            )
+
+                            Text(
+                                text = connectionLabel,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        Text(
+                            text = connectionDescription,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = "Force Offline Mode",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+
+                                Spacer(modifier = Modifier.height(4.dp))
+
+                                Text(
+                                    text = "Temporarily make CycloneConnect operate as if internet is unavailable.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Switch(
+                                checked = preferences.forceOfflineMode,
+                                onCheckedChange = { enabled ->
+                                    coroutineScope.launch {
+                                        settingsDataStore.updateForceOfflineMode(enabled)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = "LOCAL DATA",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = "LOCAL",
+                                modifier = Modifier.padding(
+                                    horizontal = 8.dp,
+                                    vertical = 6.dp
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = "Saved emergency contacts",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Text(
+                                text = "Your locally stored contacts remain accessible without an internet connection.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
             }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange
-            )
         }
     }
 }

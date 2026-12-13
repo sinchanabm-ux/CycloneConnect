@@ -383,7 +383,8 @@ fun AppNavigation(
                     OfflineConnectivitySettingsScreen(
                         onBackClick = {
                             navController.popBackSafely()
-                        }
+                        },
+                        connectivityState = connectivityState
                     )
                 }
 

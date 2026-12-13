@@ -20,6 +20,7 @@ sealed interface LocationUiState {
     data object Loading : LocationUiState
     data object Denied : LocationUiState
     data object Unavailable : LocationUiState
+    data object Disabled : LocationUiState
 
     data class Found(
         val placeName: String?,
@@ -78,7 +79,7 @@ class HomeViewModel(
         if (_isViewingSearchedLocation.value) return
 
         _selectedCoordinates.value = null
-        _locationState.value = LocationUiState.Unavailable
+        _locationState.value = LocationUiState.Disabled
     }
 
     /**

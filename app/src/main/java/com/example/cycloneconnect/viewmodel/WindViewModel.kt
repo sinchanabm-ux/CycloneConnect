@@ -75,7 +75,12 @@ class WindViewModel(
         lastAutomaticLongitude = longitude
         lastAutomaticOnlineState = isOnline
 
-        fetchWind(latitude, longitude)
+        // Forward the actual connectivity state to the repository.
+        fetchWind(
+            latitude = latitude,
+            longitude = longitude,
+            isOnline = isOnline
+        )
     }
 
     val localWindIntensity: StateFlow<String> =
