@@ -31,8 +31,7 @@ data class OfflineConnectivityPreferences(
 data class AccessibilityPreferences(
     val textSize: String = "Normal",
     val highContrast: Boolean = false,
-    val reduceAnimations: Boolean = false,
-    val colourIndependentAlerts: Boolean = true
+    val reduceAnimations: Boolean = false
 )
 
 class SettingsDataStore(context: Context) {
@@ -68,9 +67,6 @@ class SettingsDataStore(context: Context) {
 
         private val REDUCE_ANIMATIONS =
             booleanPreferencesKey("accessibility_reduce_animations")
-
-        private val COLOUR_INDEPENDENT_ALERTS =
-            booleanPreferencesKey("accessibility_colour_independent_alerts")
     }
 
     private fun preferencesFlow(): Flow<Preferences> =
@@ -110,9 +106,7 @@ class SettingsDataStore(context: Context) {
             AccessibilityPreferences(
                 textSize = preferences[TEXT_SIZE] ?: "Normal",
                 highContrast = preferences[HIGH_CONTRAST] ?: false,
-                reduceAnimations = preferences[REDUCE_ANIMATIONS] ?: false,
-                colourIndependentAlerts =
-                    preferences[COLOUR_INDEPENDENT_ALERTS] ?: true
+                reduceAnimations = preferences[REDUCE_ANIMATIONS] ?: false
             )
         }
 
@@ -155,12 +149,6 @@ class SettingsDataStore(context: Context) {
     suspend fun updateReduceAnimations(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[REDUCE_ANIMATIONS] = enabled
-        }
-    }
-
-    suspend fun updateColourIndependentAlerts(enabled: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[COLOUR_INDEPENDENT_ALERTS] = enabled
         }
     }
 }

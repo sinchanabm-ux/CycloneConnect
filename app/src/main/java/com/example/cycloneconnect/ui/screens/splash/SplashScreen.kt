@@ -163,6 +163,7 @@ fun SplashScreen(
                 modifier = Modifier.height(20.dp),
                 contentAlignment = Alignment.Center
             ) {
+
                 if (reduceAnimations) {
                     Text(
                         text = "STAY INFORMED. STAY SAFE.",
@@ -171,15 +172,14 @@ fun SplashScreen(
                         letterSpacing = 2.sp,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    if (showTagline) {
-                        Text(
-                            text = "STAY INFORMED. STAY SAFE.",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            letterSpacing = 2.sp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                } else if (showTagline) {
+                    Text(
+                        text = "STAY INFORMED. STAY SAFE.",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 2.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         }

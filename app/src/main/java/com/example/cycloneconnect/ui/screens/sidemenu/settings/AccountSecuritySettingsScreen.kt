@@ -1,4 +1,3 @@
-
 package com.example.cycloneconnect.ui.screens.sidemenu.settings
 
 import androidx.compose.foundation.background
@@ -12,7 +11,6 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -23,6 +21,7 @@ import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import androidx.compose.foundation.BorderStroke
 
 @Composable
 fun AccountSecuritySettingsScreen(
@@ -111,6 +110,10 @@ fun AccountSecuritySettingsScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant
+                ),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
@@ -171,7 +174,7 @@ fun AccountSecuritySettingsScreen(
                 color = MaterialTheme.colorScheme.primary
             )
 
-            if (hasPasswordProvider && user != null) {
+            if (hasPasswordProvider) {
 
                 Text(
                     text = "Enter your current password and choose a new one.",
@@ -327,6 +330,10 @@ fun AccountSecuritySettingsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant
+                    ),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer
                     )

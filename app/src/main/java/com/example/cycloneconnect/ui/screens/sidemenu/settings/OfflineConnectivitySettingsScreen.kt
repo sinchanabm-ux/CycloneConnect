@@ -1,5 +1,6 @@
 package com.example.cycloneconnect.ui.screens.sidemenu.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -39,7 +40,7 @@ fun OfflineConnectivitySettingsScreen(
     val connectionLabel = when {
         connectivityState.isOnline == null -> "Checking connection..."
         connectivityState.isForcedOffline -> "Forced offline mode"
-        connectivityState.isOnline == true -> "Internet available"
+        connectivityState.isOnline -> "Internet available"
         else -> "No internet connection"
     }
 
@@ -50,7 +51,7 @@ fun OfflineConnectivitySettingsScreen(
         connectivityState.isForcedOffline ->
             "Internet is available, but CycloneConnect is operating in offline mode."
 
-        connectivityState.isOnline == true ->
+        connectivityState.isOnline ->
             "CycloneConnect can access online services."
 
         else ->
@@ -110,7 +111,11 @@ fun OfflineConnectivitySettingsScreen(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
-                    )
+                    ),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant
+                    ),
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -201,7 +206,11 @@ fun OfflineConnectivitySettingsScreen(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
-                    )
+                    ),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant
+                    ),
                 ) {
                     Row(
                         modifier = Modifier
