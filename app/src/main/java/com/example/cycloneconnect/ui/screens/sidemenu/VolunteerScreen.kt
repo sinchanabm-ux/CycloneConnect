@@ -1,5 +1,10 @@
 package com.example.cycloneconnect.ui.screens.sidemenu
 
+import android.widget.Toast
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,7 +23,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -29,6 +37,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,6 +80,7 @@ private val volunteerInterests = listOf(
     "Other"
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VolunteerScreen(onBackClick: () -> Unit) {
     val context = LocalContext.current
@@ -78,6 +93,12 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
     var allCities by remember { mutableStateOf<List<CoastalCity>>(emptyList()) }
     var suggestions by remember { mutableStateOf<List<CoastalCity>>(emptyList()) }
     var selectedInterests by remember { mutableStateOf(setOf<String>()) }
+    var preferredDate by remember { mutableStateOf("") }
+    var preferredTime by remember { mutableStateOf("") }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
+    val datePickerState = rememberDatePickerState()
+    val timePickerState = rememberTimePickerState()
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var submitted by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
@@ -108,13 +129,14 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
+        color = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
+                .background(MaterialTheme.colorScheme.background)
         ) {
             AppTopBar(
                 title = "Volunteer Registration",
@@ -145,6 +167,91 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                // The trailing action buttons provide a reliable tap target; the fields
+                // remain read-only so the keyboard never opens for date/time selection.
+                OutlinedTextField(
+                    value = preferredDate,
+                    onValueChange = {},
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showDatePicker = true },
+                    label = { Text("Preferred volunteer date") },
+                    placeholder = { Text("Select a date") },
+                    readOnly = true,
+                    singleLine = true,
+                    trailingIcon = {
+                        IconButton(onClick = { showDatePicker = true }) {
+                            Icon(Icons.Default.CalendarMonth, contentDescription = "Choose date")
+                        }
+                    }
+                )
+
+                OutlinedTextField(
+                    value = preferredTime,
+                    onValueChange = {},
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showTimePicker = true },
+                    label = { Text("Available time") },
+                    placeholder = { Text("Select a time") },
+                    readOnly = true,
+                    singleLine = true,
+                    trailingIcon = {
+                        IconButton(onClick = { showTimePicker = true }) {
+                            Icon(Icons.Default.AccessTime, contentDescription = "Choose time")
+                        }
+                    }
+                )
+
+                if (showDatePicker) {
+                    DatePickerDialog(
+                        onDismissRequest = { showDatePicker = false },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                datePickerState.selectedDateMillis?.let { millis ->
+                                    preferredDate = SimpleDateFormat(
+                                        "dd MMM yyyy",
+                                        Locale.getDefault()
+                                    ).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+                                        .format(Date(millis))
+                                }
+                                showDatePicker = false
+                            }) { Text("OK") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showDatePicker = false }) {
+                                Text("Cancel")
+                            }
+                        }
+                    ) {
+                        DatePicker(state = datePickerState)
+                    }
+                }
+
+                if (showTimePicker) {
+                    AlertDialog(
+                        onDismissRequest = { showTimePicker = false },
+                        title = { Text("Select available time") },
+                        text = { TimePicker(state = timePickerState) },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                preferredTime = String.format(
+                                    Locale.getDefault(),
+                                    "%02d:%02d",
+                                    timePickerState.hour,
+                                    timePickerState.minute
+                                )
+                                showTimePicker = false
+                            }) { Text("OK") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showTimePicker = false }) {
+                                Text("Cancel")
+                            }
+                        }
+                    )
+                }
 
                 OutlinedTextField(
                     value = fullName,
@@ -342,6 +449,8 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                             fullName.isBlank() -> "Please enter your full name."
                             phoneNumber.count { it.isDigit() } < 10 -> "Please enter a valid phone number."
                             selectedLocation == null -> "Please type your city/district and select a suggestion."
+                            preferredDate.isBlank() -> "Please select your preferred volunteer date."
+                            preferredTime.isBlank() -> "Please select your available time."
                             selectedInterests.isEmpty() -> "Please select at least one area of interest."
                             else -> null
                         }
@@ -353,12 +462,19 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                                         fullName = fullName.trim(),
                                         phoneNumber = phoneNumber.trim(),
                                         cityDistrict = selectedLocation.orEmpty(),
-                                        interests = selectedInterests.joinToString(" | ")
+                                        interests = selectedInterests.joinToString(" | "),
+                                        preferredDate = preferredDate,
+                                        preferredTime = preferredTime
                                     )
                                     withContext(Dispatchers.IO) {
                                         database.volunteerRegistrationDao().insert(record)
                                     }
                                     submitted = true
+                                    Toast.makeText(
+                                        context,
+                                        "Volunteer registration saved successfully!",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                 } catch (exception: Exception) {
                                     errorMessage = "Could not save registration locally. Please try again."
                                     submitted = false

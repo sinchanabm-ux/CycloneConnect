@@ -13,6 +13,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.material3.MaterialTheme
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.cycloneconnect.data.preferences.SettingsDataStore
@@ -77,16 +79,19 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(savedInstanceState == null)
                 }
 
+                // Read Compose theme values in the composable scope, before
+                // entering SideEffect (SideEffect itself is not composable).
+                val systemBarColor = MaterialTheme.colorScheme.surface.toArgb()
+
                 SideEffect {
                     val window = this@MainActivity.window
 
                     WindowCompat.setDecorFitsSystemWindows(window, false)
 
-                    window.statusBarColor =
-                        android.graphics.Color.TRANSPARENT
-
-                    window.navigationBarColor =
-                        android.graphics.Color.TRANSPARENT
+                    // Keep both system bars identical to the app bar surface in
+                    // both light and dark themes (rather than transparent overlays).
+                    window.statusBarColor = systemBarColor
+                    window.navigationBarColor = systemBarColor
 
                     val controller = WindowInsetsControllerCompat(
                         window,

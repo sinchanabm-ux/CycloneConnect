@@ -10,6 +10,8 @@ data class VolunteerRegistrationEntity(
     val phoneNumber: String,
     val cityDistrict: String,
     val interests: String,
+    val preferredDate: String = "",
+    val preferredTime: String = "",
     val createdAtMillis: Long = System.currentTimeMillis(),
     val status: String = "SAVED_LOCALLY"
 )
