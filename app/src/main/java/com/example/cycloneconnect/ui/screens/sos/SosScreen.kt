@@ -1,6 +1,8 @@
 package com.example.cycloneconnect.ui.screens.sos
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -96,6 +98,14 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
             Modifier.fillMaxSize().padding(padding)
                 .verticalScroll(rememberScrollState()).padding(20.dp)
         ) {
+            Button(
+                onClick = {
+                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:112")))
+                },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+            ) { Text("Call 112 — Emergency Helpline") }
+            Spacer(Modifier.height(12.dp))
             Text(
                 "Describe your emergency",
                 style = MaterialTheme.typography.titleLarge,
@@ -158,7 +168,9 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            "Predicted priority: ${state.priority}",
+                            if (state.priority == "Unclassified")
+                                "Priority: Unclassified — treat as High"
+                            else "Predicted priority: ${state.priority}",
                             style = MaterialTheme.typography.titleLarge
                         )
                         Text(

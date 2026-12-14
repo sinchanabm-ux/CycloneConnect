@@ -110,15 +110,20 @@ class ContactsViewModel(
         performOperation("Contact added successfully.") {
             repository.addContact(
                 name = name,
-                phoneNumber = phoneNumber,
+                phoneNumber = phoneNumber.filter { it.isDigit() || it == '+' },
                 relationship = relationship
             )
         }
     }
 
     fun updateContact(contact: ContactEntity) {
+        if (!validateContact(contact.name, contact.phoneNumber)) return
         performOperation("Contact updated successfully.") {
-            repository.updateContact(contact)
+            repository.updateContact(
+                contact.copy(
+                    phoneNumber = contact.phoneNumber.filter { it.isDigit() || it == '+' }
+                )
+            )
         }
     }
 
@@ -175,8 +180,8 @@ class ContactsViewModel(
             return false
         }
 
-        if (phoneNumber.isBlank()) {
-            showError("Please enter a phone number.")
+        if (phoneNumber.count { it.isDigit() } < 10) {
+            showError("Please enter a valid phone number with at least 10 digits.")
             return false
         }
 

@@ -10,8 +10,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.first
 import com.example.cycloneconnect.data.preferences.SettingsDataStore
 import com.example.cycloneconnect.data.sos.DistilBertPriorityClassifier
@@ -34,6 +36,8 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
     private val classifier by lazy { DistilBertPriorityClassifier(app) }
 
     private val settings = SettingsDataStore(app.applicationContext)
+    private var classifyJob: Job? = null
+    private var classifiedMessage: String? = null
 
     private val requestsState = MutableStateFlow<List<SosRequest>>(emptyList())
     val requests: StateFlow<List<SosRequest>> = requestsState.asStateFlow()
@@ -47,15 +51,18 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun classify(message: String, hasPermission: Boolean) {
-        if (message.isBlank()) {
+        val requestedMessage = message.trim()
+        if (requestedMessage.isBlank()) {
             state.value = state.value.copy(error = "Enter an emergency description.")
             return
         }
-        viewModelScope.launch {
+        classifyJob?.cancel()
+        classifiedMessage = null
+        classifyJob = viewModelScope.launch {
             state.value = SosUiState(busy = true)
             try {
                 val priority = withContext(Dispatchers.Default) {
-                    classifier.classify(message)
+                    classifier.classify(requestedMessage)
                 }
                 val prefs = settings.locationSafetyPreferences.first()
                 val mayAttachLocation = prefs.shareLocationWithSOS
@@ -64,6 +71,8 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                     withContext(Dispatchers.IO) { getCurrentFix(getApplication()) }
                 } else null
 
+                if (!kotlin.coroutines.coroutineContext.isActive) return@launch
+                classifiedMessage = requestedMessage
                 state.value = SosUiState(
                     priority = priority,
                     fix = fix,
@@ -86,6 +95,12 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
     fun save(message: String) {
         val current = state.value
         val priority = current.priority ?: return
+        if (classifiedMessage != message.trim()) {
+            state.value = current.copy(
+                error = "The message changed after analysis. Analyse it again before saving."
+            )
+            return
+        }
         if (message.isBlank()) {
             state.value = current.copy(error = "Emergency message is empty.")
             return
@@ -116,6 +131,9 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun reset() {
+        classifyJob?.cancel()
+        classifyJob = null
+        classifiedMessage = null
         state.value = SosUiState()
     }
 }

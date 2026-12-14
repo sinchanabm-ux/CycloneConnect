@@ -7,6 +7,7 @@ import ai.onnxruntime.OrtSession
 import java.nio.LongBuffer
 import java.text.Normalizer
 import java.util.Locale
+import org.json.JSONObject
 
 /**
  * Offline DistilBERT classifier. Uses the supplied uncased BERT WordPiece vocabulary,
@@ -54,9 +55,22 @@ class DistilBertPriorityClassifier(context: Context) {
         }
     }
 
+    private val labels: Map<Int, String> by lazy {
+        val json = app.assets.open("priority_labels.json").bufferedReader().use { it.readText() }
+        val root = JSONObject(json)
+        val idToLabel = root.getJSONObject("id_to_label")
+        buildMap {
+            for (key in idToLabel.keys()) put(key.toInt(), idToLabel.getString(key))
+        }
+    }
+
     fun classify(text: String): String {
         require(text.isNotBlank()) { "Enter an emergency description." }
         val tokens = wordPiece(text).take(126)
+        val unknownId = vocab["[UNK]"] ?: 100
+        if (tokens.isNotEmpty() &&
+            tokens.count { it == unknownId }.toFloat() / tokens.size > 0.5f
+        ) return "Unclassified"
         val ids = LongArray(128) { 0L }
         val mask = LongArray(128) { 0L }
         ids[0] = 101L
@@ -79,9 +93,8 @@ class DistilBertPriorityClassifier(context: Context) {
                         else -> error("Unexpected ONNX output format")
                     }
                     val index = logits.indices.maxByOrNull { logits[it] } ?: 0
-                    return listOf("Low", "High", "Critical").getOrElse(index) {
-                        error("Model returned an unknown class index: $index")
-                    }
+                    return labels[index]
+                        ?: error("priority_labels.json has no label for class index $index")
                 }
             }
         }

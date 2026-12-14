@@ -1,5 +1,8 @@
 package com.example.cycloneconnect.ui.screens.sos
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -30,6 +33,7 @@ fun EmergencyHelpScreen(
     onBackClick: () -> Unit,
     onNavigate: (String) -> Unit
 ) {
+    val context = LocalContext.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -117,6 +121,15 @@ fun EmergencyHelpScreen(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            Button(
+                onClick = {
+                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:112")))
+                },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+            ) { Text("Call 112 — Emergency Helpline") }
 
             Spacer(modifier = Modifier.height(32.dp))
 

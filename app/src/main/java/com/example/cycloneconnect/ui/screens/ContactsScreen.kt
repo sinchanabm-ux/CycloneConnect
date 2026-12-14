@@ -531,7 +531,7 @@ private fun ContactFormDialog(
         mutableStateOf(initialRelationship)
     }
 
-    val valid = name.isNotBlank() && phone.isNotBlank()
+    val valid = name.isNotBlank() && phone.count { it.isDigit() } >= 10
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -580,7 +580,7 @@ private fun ContactFormDialog(
 
                 OutlinedTextField(
                     value = phone,
-                    onValueChange = { phone = it },
+                    onValueChange = { input -> phone = input.filterIndexed { index, ch -> ch.isDigit() || (ch == '+' && index == 0) } },
                     label = { Text("Phone number") },
                     placeholder = { Text("Enter phone number") },
                     singleLine = true,
