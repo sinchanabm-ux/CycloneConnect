@@ -71,8 +71,8 @@ class DistilBertPriorityClassifier(context: Context) {
         if (tokens.isNotEmpty() &&
             tokens.count { it == unknownId }.toFloat() / tokens.size > 0.5f
         ) return "Unclassified"
-        val ids = LongArray(128) { 0L }
-        val mask = LongArray(128) { 0L }
+        val ids = LongArray(128)
+        val mask = LongArray(128)
         ids[0] = 101L
         mask[0] = 1L
         tokens.forEachIndexed { i, id -> ids[i + 1] = id.toLong(); mask[i + 1] = 1L }
@@ -87,8 +87,7 @@ class DistilBertPriorityClassifier(context: Context) {
                     if (name.contains("mask", true)) attention else inputIds
                 }
                 session.run(feed).use { result ->
-                    val output = result[0].value
-                    val logits = when (output) {
+                    val logits = when (val output = result[0].value) {
                         is Array<*> -> (output[0] as FloatArray)
                         else -> error("Unexpected ONNX output format")
                     }

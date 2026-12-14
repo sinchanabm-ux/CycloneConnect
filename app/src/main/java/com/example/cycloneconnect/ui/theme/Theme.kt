@@ -1,4 +1,3 @@
-
 package com.example.cycloneconnect.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme

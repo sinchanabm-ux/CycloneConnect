@@ -1,7 +1,6 @@
 package com.example.cycloneconnect.ui.screens.sos
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -27,6 +26,8 @@ import com.example.cycloneconnect.navigation.AppRoutes
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import com.example.cycloneconnect.ui.theme.emergencyRed
 import com.example.cycloneconnect.ui.theme.onEmergencyRed
+import androidx.compose.foundation.BorderStroke
+import androidx.core.net.toUri
 
 @Composable
 fun EmergencyHelpScreen(
@@ -87,6 +88,10 @@ fun EmergencyHelpScreen(
                     .size(180.dp)
                     .align(Alignment.CenterHorizontally),
                 shape = CircleShape,
+                border = BorderStroke(
+                    2.dp,
+                    MaterialTheme.colorScheme.outlineVariant
+                ),
                 color = emergencyRed,
                 contentColor = onEmergencyRed,
                 shadowElevation = 6.dp
@@ -125,7 +130,7 @@ fun EmergencyHelpScreen(
             Spacer(modifier = Modifier.height(14.dp))
             Button(
                 onClick = {
-                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:112")))
+                    context.startActivity(Intent(Intent.ACTION_DIAL, "tel:112".toUri()))
                 },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
@@ -190,6 +195,10 @@ fun EmergencyResourceCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant
+        ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primary
         ),

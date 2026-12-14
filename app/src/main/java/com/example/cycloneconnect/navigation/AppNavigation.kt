@@ -5,7 +5,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.cycloneconnect.ui.screens.HomeScreen
-import com.example.cycloneconnect.ui.screens.ComingSoonScreen
 import com.example.cycloneconnect.ui.screens.MapScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.VolunteerScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.PrivacyScreen
@@ -355,14 +354,6 @@ fun AppNavigation(
             val settingKey = backStackEntry.arguments
                 ?.getString("settingKey")
 
-            val settingTitle = when (settingKey) {
-                "location_safety" -> "Location & Safety"
-                "offline_connectivity" -> "Offline & Connectivity"
-                "accessibility" -> "Accessibility"
-                "account_security" -> "Account Security"
-                else -> "Settings"
-            }
-
             when (settingKey) {
 
                 "location_safety" -> {
@@ -395,16 +386,6 @@ fun AppNavigation(
 
                 "account_security" -> {
                     AccountSecuritySettingsScreen(
-                        onBackClick = {
-                            navController.popBackSafely()
-                        }
-                    )
-                }
-
-                else -> {
-
-                    ComingSoonScreen(
-                        title = settingTitle,
                         onBackClick = {
                             navController.popBackSafely()
                         }

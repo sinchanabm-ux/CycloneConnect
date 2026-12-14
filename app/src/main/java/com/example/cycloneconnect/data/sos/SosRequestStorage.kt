@@ -115,13 +115,13 @@ abstract class SosDatabase : RoomDatabase() {
         }
 
         private val MIGRATION_1_3 = object : Migration(1, 3) {
-            override fun migrate(database: SupportSQLiteDatabase) =
-                rebuildSosTable(database)
+            override fun migrate(db: SupportSQLiteDatabase) =
+                rebuildSosTable(db)
         }
 
         private val MIGRATION_2_3 = object : Migration(2, 3) {
-            override fun migrate(database: SupportSQLiteDatabase) =
-                rebuildSosTable(database)
+            override fun migrate(db: SupportSQLiteDatabase) =
+                rebuildSosTable(db)
         }
 
         fun getInstance(context: Context): SosDatabase =

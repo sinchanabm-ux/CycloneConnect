@@ -2,6 +2,7 @@ package com.example.cycloneconnect.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -115,6 +116,10 @@ fun ContactsScreen(
             ) {
                 Surface(
                     shape = CircleShape,
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant
+                    ),
                     color = if (isOnline)
                         MaterialTheme.colorScheme.primary
                     else
@@ -206,6 +211,10 @@ fun ContactsScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant
+                    ),
                     color = MaterialTheme.colorScheme.errorContainer
                 ) {
                     Text(
@@ -223,6 +232,10 @@ fun ContactsScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant
+                    ),
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Text(
@@ -409,6 +422,10 @@ private fun ContactManagementCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant
+        ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -426,6 +443,10 @@ private fun ContactManagementCard(
             Surface(
                 modifier = Modifier.size(48.dp),
                 shape = CircleShape,
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant
+                ),
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Box(

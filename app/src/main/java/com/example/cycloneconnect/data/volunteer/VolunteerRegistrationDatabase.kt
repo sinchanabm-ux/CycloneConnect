@@ -17,11 +17,11 @@ abstract class VolunteerRegistrationDatabase : RoomDatabase() {
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL(
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
                     "ALTER TABLE volunteer_registrations ADD COLUMN preferredDate TEXT NOT NULL DEFAULT ''"
                 )
-                database.execSQL(
+                db.execSQL(
                     "ALTER TABLE volunteer_registrations ADD COLUMN preferredTime TEXT NOT NULL DEFAULT ''"
                 )
             }
