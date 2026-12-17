@@ -29,6 +29,13 @@ data class SosUiState(
     val saved: Boolean = false
 )
 
+/** Separate state for the offline Bluetooth SOS form so it never clobbers the main SOS form. */
+data class BleSosUiState(
+    val busy: Boolean = false,
+    val priority: String? = null,
+    val error: String? = null
+)
+
 class SosViewModel(app: Application) : AndroidViewModel(app) {
     private val state = MutableStateFlow(SosUiState())
     val uiState: StateFlow<SosUiState> = state.asStateFlow()
@@ -38,6 +45,13 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
     private val settings = SettingsDataStore(app.applicationContext)
     private var classifyJob: Job? = null
     private var classifiedMessage: String? = null
+
+    private val bleState = MutableStateFlow(BleSosUiState())
+
+    val bleUiState: StateFlow<BleSosUiState> =
+        bleState.asStateFlow()
+
+    private var bleJob: Job? = null
 
     private val requestsState = MutableStateFlow<List<SosRequest>>(emptyList())
     val requests: StateFlow<List<SosRequest>> = requestsState.asStateFlow()
@@ -198,6 +212,68 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                 )
             }
         }
+    }
+
+    // ---------- Offline Bluetooth SOS: on-device priority classification ----------
+
+    /** Classifies the Bluetooth SOS message with the same on-device DistilBERT model (works offline). */
+    fun classifyForBle(message: String) {
+
+        val text = message.trim()
+
+        if (text.isBlank()) {
+            bleState.value = BleSosUiState(
+                error = "Enter an SOS message first."
+            )
+            return
+        }
+
+        bleJob?.cancel()
+
+        bleJob = viewModelScope.launch {
+
+            bleState.value = BleSosUiState(busy = true)
+
+            try {
+
+                val priority = withContext(Dispatchers.Default) {
+                    classifier.classify(text)
+                }
+
+                bleState.value = BleSosUiState(
+                    priority = priority
+                )
+
+            } catch (e: CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                bleState.value = BleSosUiState(
+                    error = "Priority inference failed: ${e.localizedMessage ?: e.javaClass.simpleName}"
+                )
+            }
+        }
+    }
+
+    /** Lets the person still send over Bluetooth if the model is unavailable; receiver treats it as High. */
+    fun markBleUnclassified() {
+
+        bleJob?.cancel()
+
+        bleState.value = BleSosUiState(
+            priority = "Unclassified"
+        )
+    }
+
+    fun resetBle() {
+
+        bleJob?.cancel()
+
+        bleJob = null
+
+        bleState.value = BleSosUiState()
     }
 
     fun reset() {

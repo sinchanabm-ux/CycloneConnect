@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +29,7 @@ import com.example.cycloneconnect.data.preferences.LocationSafetyPreferences
 import com.example.cycloneconnect.ui.theme.emergencyRed
 import com.example.cycloneconnect.ui.theme.onEmergencyRed
 import com.example.cycloneconnect.ui.screens.ble.BleSosSection
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -228,11 +230,12 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
 
             // ---- NEW: start ----
             Spacer(Modifier.height(24.dp))
-            Divider()
+            HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
             Spacer(Modifier.height(20.dp))
 
             // OFFLINE SOS VIA BLUETOOTH (phone-to-phone, no network needed)
-            BleSosSection()
+            // OFFLINE SOS VIA BLUETOOTH (phone-to-phone, no network needed)
+            BleSosSection(vm)
             // ---- NEW: end ----
 
             Spacer(Modifier.height(24.dp))

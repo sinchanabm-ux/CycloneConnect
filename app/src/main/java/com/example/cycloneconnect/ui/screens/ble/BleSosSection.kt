@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -20,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.cycloneconnect.data.ble.BleSosManager
+import com.example.cycloneconnect.viewmodel.SosViewModel
 
 /**
  * Offline phone-to-phone SOS over Bluetooth LE.
@@ -27,7 +29,8 @@ import com.example.cycloneconnect.data.ble.BleSosManager
  * top bar or scrolling of its own.
  */
 @Composable
-fun BleSosSection() {
+fun BleSosSection(vm: SosViewModel) {
+    val bleState by vm.bleUiState.collectAsState()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var status by remember { mutableStateOf("Preparing nearby SOS receiver…") }
@@ -130,7 +133,7 @@ fun BleSosSection() {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Offline SOS via Bluetooth", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Keep CycloneConnect open on both phones and Bluetooth enabled. This phone automatically becomes ready to receive SOS messages. On the sending phone, enter a message and tap Send SOS.")
+        Text("Keep CycloneConnect open on both phones and Bluetooth enabled. This phone automatically becomes ready to receive SOS messages. On the sending phone, enter a message, analyse it, then send it.")
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -145,22 +148,110 @@ fun BleSosSection() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("SEND AN SOS", fontWeight = FontWeight.Bold)
                 OutlinedTextField(
-                    value = message, onValueChange = { message = it },
-                    modifier = Modifier.fillMaxWidth(), label = { Text("SOS message") }, minLines = 2
-                )
-                Button(
-                    onClick = {
-                        if (!permissionsReady) {
-                            val missing = permissions.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
-                            permissionLauncher.launch(missing.toTypedArray())
-                        } else if (!bluetoothEnabled()) {
-                            startReceiverAfterBluetooth = false
-                            enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
-                        } else manager?.send(message)
+                    value = message,
+                    onValueChange = {
+                        message = it
+                        vm.resetBle()
                     },
-                    enabled = message.isNotBlank(), modifier = Modifier.fillMaxWidth()
-                ) { Text("Find nearby phone and send SOS") }
-                Text("The app searches automatically and sends when it finds another CycloneConnect receiver.", style = MaterialTheme.typography.bodySmall)
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("SOS message") },
+                    minLines = 2
+                )
+
+// Step 1: classify on-device (no network needed)
+                Button(
+                    onClick = { vm.classifyForBle(message) },
+                    enabled = message.isNotBlank() && !bleState.busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (bleState.busy) {
+                        CircularProgressIndicator(Modifier.size(20.dp))
+                    } else {
+                        Text("Analyse emergency")
+                    }
+                }
+
+                bleState.error?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error)
+                }
+
+                if (bleState.error?.startsWith("Priority inference failed:") == true) {
+                    Text(
+                        "You can still send it over Bluetooth without an AI priority label. It will be marked Unclassified and needs human review.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+
+                    OutlinedButton(
+                        onClick = { vm.markBleUnclassified() },
+                        enabled = message.isNotBlank() && !bleState.busy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Continue as Unclassified")
+                    }
+                }
+
+// Step 2: review the predicted priority, then send
+                bleState.priority?.let { priority ->
+
+                    val payload = "[${priority.uppercase()}] ${message.trim()}"
+
+                    val tooLong =
+                        payload.toByteArray(Charsets.UTF_8).size > 180
+
+                    HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
+
+                    Text(
+                        if (priority == "Unclassified")
+                            "Priority: Unclassified — treat as High"
+                        else
+                            "Predicted priority: $priority",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    if (tooLong) {
+                        Text(
+                            "Message is too long for Bluetooth. Keep it under about 160 characters.",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            if (!permissionsReady) {
+                                val missing = permissions.filter {
+                                    ContextCompat.checkSelfPermission(
+                                        context,
+                                        it
+                                    ) != PackageManager.PERMISSION_GRANTED
+                                }
+
+                                permissionLauncher.launch(missing.toTypedArray())
+
+                            } else if (!bluetoothEnabled()) {
+
+                                startReceiverAfterBluetooth = false
+
+                                enableBluetoothLauncher.launch(
+                                    Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
+                                )
+
+                            } else {
+                                manager?.send(payload)
+                            }
+                        },
+                        enabled = !tooLong,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Find nearby phone and send SOS")
+                    }
+                }
+
+                Text(
+                    "The app searches automatically and sends when it finds another CycloneConnect receiver. The priority label is sent with the message.",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
 
@@ -169,7 +260,7 @@ fun BleSosSection() {
                 Text("STATUS", fontWeight = FontWeight.Bold)
                 Text(status, color = MaterialTheme.colorScheme.primary)
                 if (received.isNotBlank()) {
-                    Divider()
+                    HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
                     Text("RECEIVED SOS", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                     Text(received, style = MaterialTheme.typography.bodyLarge)
                 }
