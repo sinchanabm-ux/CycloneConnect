@@ -31,6 +31,7 @@ import com.example.cycloneconnect.ui.screens.sidemenu.HelpSupportScreen
 import com.example.cycloneconnect.ui.screens.news.RegionalNewsScreen
 import com.example.cycloneconnect.ui.screens.sos.EmergencyHelpScreen
 import com.example.cycloneconnect.ui.screens.sos.SosScreen
+import com.example.cycloneconnect.ui.screens.ble.BleSosScreen
 import com.example.cycloneconnect.ui.screens.sos.VolunteerAssistanceScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.SettingsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.LocationSafetySettingsScreen
@@ -69,6 +70,7 @@ object AppRoutes {
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val SOS = "sos"
+    const val BLE_SOS = "ble_sos"
     const val EMERGENCY_HELP = "emergency_help"
     const val REGIONAL_NEWS = "regional_news"
     const val CONTACTS = "contacts"
@@ -261,6 +263,11 @@ fun AppNavigation(
                     navController.popBackSafely()
                 }
             )
+        }
+
+        // Nearby phone-to-phone BLE SOS
+        composable(AppRoutes.BLE_SOS) {
+            BleSosScreen(onBackClick = { navController.popBackSafely() })
         }
 
         // CONTACTS
