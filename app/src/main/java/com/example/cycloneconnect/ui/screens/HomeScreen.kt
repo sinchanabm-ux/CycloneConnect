@@ -67,6 +67,17 @@ import androidx.compose.animation.fadeOut
 import com.example.cycloneconnect.ui.theme.LocalReduceAnimations
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.example.cycloneconnect.data.weather.HorizonForecast
+import com.example.cycloneconnect.data.weather.forecastAt
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.ui.draw.clip// add this
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -958,7 +969,22 @@ fun CycloneForecastCard(
 
             // Research-model horizons are shown as placeholders until the
             // trained model is connected to the Android app.
-            PredictionHorizonSection()
+            PredictionHorizonSection(
+                windData = windData,
+                isLoading = isLoading
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Offline Map",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
 
             // Small live MapLibre preview. Tapping it opens the full interactive map.
             Card(
@@ -1408,69 +1434,184 @@ fun IntensityGuideTable() {
 
 
 @Composable
-private fun PredictionHorizonSection() {
-    // Values are taken directly from the corrected CNN-TCN held-out test prediction files.
-    // The same cyclone sample is used for all three horizons so the cards can be compared.
-    val predictions = listOf(
-        Triple("3H", "37.9 kt", "Wind speed"),
-        Triple("6H", "35.8 kt", "Wind speed"),
-        Triple("9H", "36.1 kt", "Wind speed")
-    )
+private fun PredictionHorizonSection(
+    windData: WindResponse?,
+    isLoading: Boolean
+) {
+    val currentKmh = windData?.current?.windSpeed
+    val shape = RoundedCornerShape(14.dp)
+    val horizons = listOf(3, 6, 9)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = "CNN-TCN wind-speed predictions",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
-        )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            predictions.forEach { (horizon, value, label) ->
-                Card(
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant
-                    ),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+            Text(
+                text = "Wind speed forecast",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.secondaryContainer, shape)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+        ) {
+            horizons.forEachIndexed { index, hours ->
+                if (index > 0) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant
                     )
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp, horizontal = 5.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = horizon,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        Text(
-                            text = value,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
                 }
+                HorizonRow(
+                    hours = hours,
+                    forecast = windData?.forecastAt(hours),
+                    currentKmh = currentKmh,
+                    isLoading = isLoading && windData == null
+                )
             }
         }
-        Text(
-            text = "Saved CNN-TCN test sample • 30 Nov 2025 • SID 2025331N06083",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
+}
+
+@Composable
+private fun HorizonRow(
+    hours: Int,
+    forecast: HorizonForecast?,
+    currentKmh: Double?,
+    isLoading: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val textColor = MaterialTheme.colorScheme.onSecondaryContainer
+    val knots = forecast?.let { it.speedKmh / 1.852 }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // LEFT: horizon + clock time
+        Column(modifier = Modifier.width(56.dp)) {
+            Text(
+                text = "+${hours}h",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = textColor
+            )
+            Text(
+                text = forecast?.timeLabel ?: " ",
+                style = MaterialTheme.typography.labelSmall,
+                color = textColor.copy(alpha = 0.65f)
+            )
+        }
+
+        if (forecast != null && knots != null) {
+
+            // MIDDLE: value + km/h + gauge
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(
+                                SpanStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            ) {
+                                append(String.format(Locale.US, "%.1f", knots))
+                            }
+                            withStyle(SpanStyle(fontSize = 13.sp)) { append(" kt") }
+                        },
+                        color = textColor
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = String.format(Locale.US, "%.1f km/h", forecast.speedKmh),
+                        modifier = Modifier.padding(bottom = 4.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = textColor.copy(alpha = 0.65f)
+                    )
+                }
+
+                // Gauge: full bar = 34 kt (cyclonic storm threshold)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(textColor.copy(alpha = 0.15f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth((knots / 34.0).toFloat().coerceIn(0.04f, 1f))
+                            .background(severityColor(knots))
+                    )
+                }
+            }
+
+            // RIGHT: trend vs now
+            if (currentKmh != null) {
+                val deltaKnots = (forecast.speedKmh - currentKmh) / 1.852
+                val (icon, tint) = when {
+                    deltaKnots > 0.3 ->
+                        Icons.Default.ArrowUpward to MaterialTheme.colorScheme.error
+                    deltaKnots < -0.3 ->
+                        Icons.Default.ArrowDownward to Color(0xFF66BB6A)
+                    else ->
+                        Icons.Default.Remove to textColor.copy(alpha = 0.6f)
+                }
+                Row(
+                    modifier = Modifier.width(64.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(2.dp))
+                    Text(
+                        text = String.format(
+                            Locale.US, "%.1f", kotlin.math.abs(deltaKnots)
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = tint
+                    )
+                }
+            } else {
+                Spacer(modifier = Modifier.width(64.dp))
+            }
+
+        } else {
+            Text(
+                text = if (isLoading) "Loading..." else "--",
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp),
+                style = MaterialTheme.typography.titleMedium,
+                color = textColor
+            )
+        }
+    }
+}
+
+// Accent color that follows the IMD intensity scale (knots).
+private fun severityColor(knots: Double): Color = when {
+    knots < 17 -> Color(0xFF66BB6A)   // below depression
+    knots < 34 -> Color(0xFFFFEE58)   // D / DD
+    knots < 48 -> Color(0xFFFFB74D)   // CS
+    knots < 64 -> Color(0xFFFF7043)   // SCS
+    else -> Color(0xFFE53935)         // VSCS and above
 }
