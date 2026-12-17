@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package com.example.cycloneconnect.ui.components
 
 import androidx.compose.foundation.layout.Box
@@ -28,6 +30,7 @@ import org.maplibre.android.annotations.PolylineOptions
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapView
+import kotlin.time.Duration.Companion.milliseconds
 import android.graphics.Color as AndroidColor
 
 private const val PREVIEW_MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty"
@@ -69,7 +72,7 @@ fun CycloneMapPreview(modifier: Modifier = Modifier) {
     }
 
     LaunchedEffect(mapView) {
-        delay(12_000)
+        delay(12_000.milliseconds)
         if (!loaded) failed = true
     }
 
