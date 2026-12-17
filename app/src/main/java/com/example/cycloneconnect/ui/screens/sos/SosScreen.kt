@@ -159,6 +159,19 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                 )
             }
 
+            if (state.error?.startsWith("Priority inference failed:") == true) {
+                Text(
+                    "You can still queue the request without an AI priority label. It will be marked Unclassified and needs human review.",
+                    modifier = Modifier.padding(top = 8.dp),
+                    color = MaterialTheme.colorScheme.error
+                )
+                OutlinedButton(
+                    onClick = { vm.saveUnclassified(message) },
+                    enabled = message.isNotBlank() && !state.busy,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                ) { Text("Save as Unclassified and continue") }
+            }
+
             if (state.priority != null) {
                 Card(Modifier.fillMaxWidth().padding(top = 14.dp)) {
                     Column(Modifier.padding(16.dp)) {
@@ -199,7 +212,7 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
 
             if (state.saved) {
                 Text(
-                    "SOS saved on this device. Status: QUEUED_OFFLINE. Not delivered.",
+                    "SOS saved on this device. Upload is queued and will retry when a network is available. It is not an emergency-service delivery.",
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 12.dp)
                 )
@@ -211,6 +224,12 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
+            if (savedRequests.any { it.status == "QUEUED_OFFLINE" || it.status == "AWAITING_BACKEND" }) {
+                OutlinedButton(
+                    onClick = { vm.retryBackendSync() },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                ) { Text("Retry upload to backend") }
+            }
             if (savedRequests.isEmpty()) {
                 Text("No SOS requests have been saved on this device.")
             } else {
@@ -225,7 +244,16 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                                 fontWeight = FontWeight.Bold
                             )
                             Text(request.message)
-                            Text("Status: ${request.status}")
+                            Text(
+                                when (request.status) {
+                                    "SENT_TO_BACKEND" -> "Status: Received by backend (demo server only)"
+                                    "QUEUED_OFFLINE", "AWAITING_BACKEND" -> "Status: Saved locally; waiting to upload"
+                                    else -> "Status: ${request.status}"
+                                }
+                            )
+                            if (request.serverReceiptId != null) {
+                                Text("Backend receipt: ${request.serverReceiptId}")
+                            }
                             Text("Saved: ${DateFormat.getDateTimeInstance().format(request.createdAt)}")
                             if (request.latitude != null && request.longitude != null) {
                                 Text("GPS: ${request.latitude}, ${request.longitude}")
@@ -237,7 +265,7 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text("Local storage only. Backend delivery and BLE relay are not enabled.")
+            Text("A backend receipt confirms receipt by this demo server only. It does not mean emergency responders have received the SOS. BLE relay is not enabled in this build.")
         }
     }
 }

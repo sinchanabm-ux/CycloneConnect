@@ -19,6 +19,7 @@ import com.example.cycloneconnect.data.preferences.SettingsDataStore
 import com.example.cycloneconnect.data.sos.DistilBertPriorityClassifier
 import com.example.cycloneconnect.data.sos.SosDatabase
 import com.example.cycloneconnect.data.sos.SosRequest
+import com.example.cycloneconnect.data.sos.SosSyncScheduler
 
 data class SosUiState(
     val busy: Boolean = false,
@@ -43,11 +44,18 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
     val requests: StateFlow<List<SosRequest>> = requestsState.asStateFlow()
 
     init {
+        // Retry any previously queued requests after app startup. WorkManager
+        // waits until a network connection is available.
+        SosSyncScheduler.enqueue(app.applicationContext)
         viewModelScope.launch {
             database.sosRequestDao().observeAll().collect { rows ->
                 requestsState.value = rows
             }
         }
+    }
+
+    fun retryBackendSync() {
+        SosSyncScheduler.enqueue(getApplication())
     }
 
     fun classify(message: String, hasPermission: Boolean) {
@@ -119,11 +127,42 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                         )
                     )
                 }
-                // The Room Flow refreshes the visible saved-request list.
+                // The request remains in Room until the backend acknowledges receipt.
+                // WorkManager uploads it when a network is available and retries failures.
+                SosSyncScheduler.enqueue(getApplication())
                 state.value = SosUiState(saved = true)
             } catch (e: Exception) {
                 state.value = current.copy(
                     busy = false,
+                    error = "Could not save SOS locally: ${e.localizedMessage ?: e.javaClass.simpleName}"
+                )
+            }
+        }
+    }
+
+    /** Allows an explicitly unclassified SOS to be queued if the model asset is unavailable. */
+    fun saveUnclassified(message: String) {
+        val cleanMessage = message.trim()
+        if (cleanMessage.isBlank()) {
+            state.value = state.value.copy(error = "Enter an emergency description.")
+            return
+        }
+        viewModelScope.launch {
+            state.value = SosUiState(busy = true, error = null)
+            try {
+                withContext(Dispatchers.IO) {
+                    database.sosRequestDao().insert(
+                        SosRequest(
+                            message = cleanMessage,
+                            predictedPriority = "Unclassified",
+                            status = "QUEUED_OFFLINE"
+                        )
+                    )
+                }
+                SosSyncScheduler.enqueue(getApplication())
+                state.value = SosUiState(saved = true)
+            } catch (e: Exception) {
+                state.value = SosUiState(
                     error = "Could not save SOS locally: ${e.localizedMessage ?: e.javaClass.simpleName}"
                 )
             }

@@ -12,6 +12,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
+import java.util.UUID
 
 /**
  * Locally stored SOS request. A queued record is not proof of delivery.
@@ -24,7 +25,10 @@ data class SosRequest(
     val latitude: Double? = null,
     val longitude: Double? = null,
     val createdAt: Long = System.currentTimeMillis(),
-    val status: String = "DRAFT_AWAITING_MODEL"
+    val status: String = "DRAFT_AWAITING_MODEL",
+    val requestUuid: String = UUID.randomUUID().toString(),
+    val serverReceiptId: String? = null,
+    val serverReceivedAt: Long? = null
 )
 
 @Dao
@@ -34,6 +38,15 @@ interface SosRequestDao {
 
     @Query("SELECT * FROM sos_requests ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<SosRequest>>
+
+    @Query("SELECT * FROM sos_requests WHERE status IN ('QUEUED_OFFLINE', 'AWAITING_BACKEND') ORDER BY createdAt ASC")
+    suspend fun getPendingRequests(): List<SosRequest>
+
+    @Query("UPDATE sos_requests SET status = :newStatus WHERE id = :id")
+    suspend fun updateStatus(id: Long, newStatus: String): Int
+
+    @Query("UPDATE sos_requests SET status = 'SENT_TO_BACKEND', serverReceiptId = :receiptId, serverReceivedAt = :receivedAt WHERE id = :id")
+    suspend fun markReceivedByBackend(id: Long, receiptId: String, receivedAt: Long): Int
 
     @Query("""
         UPDATE sos_requests
@@ -45,7 +58,7 @@ interface SosRequestDao {
 
 @Database(
     entities = [SosRequest::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class SosDatabase : RoomDatabase() {
@@ -124,6 +137,40 @@ abstract class SosDatabase : RoomDatabase() {
                 rebuildSosTable(db)
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS sos_requests_new")
+                db.execSQL(
+                    """
+                    CREATE TABLE sos_requests_new (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        message TEXT NOT NULL,
+                        predictedPriority TEXT,
+                        latitude REAL,
+                        longitude REAL,
+                        createdAt INTEGER NOT NULL,
+                        status TEXT NOT NULL,
+                        requestUuid TEXT NOT NULL,
+                        serverReceiptId TEXT,
+                        serverReceivedAt INTEGER
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO sos_requests_new
+                    (id, message, predictedPriority, latitude, longitude, createdAt, status,
+                     requestUuid, serverReceiptId, serverReceivedAt)
+                    SELECT id, message, predictedPriority, latitude, longitude, createdAt, status,
+                           'legacy-' || id, NULL, NULL
+                    FROM sos_requests
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE sos_requests")
+                db.execSQL("ALTER TABLE sos_requests_new RENAME TO sos_requests")
+            }
+        }
+
         fun getInstance(context: Context): SosDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -131,7 +178,7 @@ abstract class SosDatabase : RoomDatabase() {
                     SosDatabase::class.java,
                     "cycloneconnect_sos.db"
                 )
-                    .addMigrations(MIGRATION_1_3, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_3, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }

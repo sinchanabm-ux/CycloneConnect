@@ -1,0 +1,174 @@
+"""Local demonstration backend for CycloneConnect SOS requests.
+
+This prototype acknowledges receipt by this server only. It does not contact
+emergency services, volunteers, or any third party.
+"""
+from __future__ import annotations
+
+import os
+import sqlite3
+import uuid
+from contextlib import closing
+from pathlib import Path
+from typing import Optional
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = Path(os.environ.get("CYCLONECONNECT_SOS_DB", str(BASE_DIR / "data" / "sos_requests.db")))
+app = FastAPI(title="CycloneConnect SOS Demo API", version="1.0.0")
+
+
+class SosSubmission(BaseModel):
+    request_id: str = Field(min_length=1, max_length=100)
+    message: str = Field(min_length=1, max_length=5000)
+    priority: str = Field(default="Unclassified", max_length=40)
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    created_at: int
+
+
+class SosReceipt(BaseModel):
+    request_id: str
+    receipt_id: str
+    status: str
+    received_at: int
+    duplicate: bool = False
+
+
+def connect_db() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(DB_PATH, timeout=10)
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
+def initialise_db() -> None:
+    with closing(connect_db()) as connection:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS sos_requests (
+                request_id TEXT PRIMARY KEY,
+                receipt_id TEXT NOT NULL UNIQUE,
+                message TEXT NOT NULL,
+                priority TEXT NOT NULL,
+                latitude REAL,
+                longitude REAL,
+                created_at INTEGER NOT NULL,
+                received_at INTEGER NOT NULL
+            )
+            """
+        )
+        connection.commit()
+
+
+@app.on_event("startup")
+def on_startup() -> None:
+    initialise_db()
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    initialise_db()
+    return {"status": "ok", "service": "CycloneConnect SOS demo backend"}
+
+
+@app.post("/api/v1/sos", response_model=SosReceipt)
+def receive_sos(payload: SosSubmission) -> SosReceipt:
+    initialise_db()
+    if not payload.message.strip():
+        raise HTTPException(status_code=422, detail="Message cannot be blank")
+    if (payload.latitude is None) != (payload.longitude is None):
+        raise HTTPException(status_code=422, detail="Latitude and longitude must both be present or both be absent")
+    if payload.latitude is not None and not -90 <= payload.latitude <= 90:
+        raise HTTPException(status_code=422, detail="Latitude is out of range")
+    if payload.longitude is not None and not -180 <= payload.longitude <= 180:
+        raise HTTPException(status_code=422, detail="Longitude is out of range")
+
+    with closing(connect_db()) as connection:
+        existing = connection.execute(
+            "SELECT request_id, receipt_id, received_at FROM sos_requests WHERE request_id = ?",
+            (payload.request_id,),
+        ).fetchone()
+        if existing:
+            return SosReceipt(
+                request_id=existing["request_id"],
+                receipt_id=existing["receipt_id"],
+                status="RECEIVED",
+                received_at=existing["received_at"],
+                duplicate=True,
+            )
+
+        receipt_id = str(uuid.uuid4())
+        received_at = __import__("time").time_ns() // 1_000_000
+        try:
+            connection.execute(
+                """INSERT INTO sos_requests
+                   (request_id, receipt_id, message, priority, latitude, longitude, created_at, received_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    payload.request_id,
+                    receipt_id,
+                    payload.message.strip(),
+                    payload.priority,
+                    payload.latitude,
+                    payload.longitude,
+                    payload.created_at,
+                    received_at,
+                ),
+            )
+            connection.commit()
+        except sqlite3.IntegrityError:
+            # Protect against two retries arriving at almost the same time.
+            existing = connection.execute(
+                "SELECT request_id, receipt_id, received_at FROM sos_requests WHERE request_id = ?",
+                (payload.request_id,),
+            ).fetchone()
+            if not existing:
+                raise
+            return SosReceipt(
+                request_id=existing["request_id"],
+                receipt_id=existing["receipt_id"],
+                status="RECEIVED",
+                received_at=existing["received_at"],
+                duplicate=True,
+            )
+
+    return SosReceipt(
+        request_id=payload.request_id,
+        receipt_id=receipt_id,
+        status="RECEIVED",
+        received_at=received_at,
+        duplicate=False,
+    )
+
+
+@app.get("/api/v1/sos")
+def list_received_sos(limit: int = 100) -> dict[str, object]:
+    """Demo endpoint to view requests received by the local server."""
+    initialise_db()
+    limit = max(1, min(limit, 500))
+    with closing(connect_db()) as connection:
+        rows = connection.execute(
+            """SELECT request_id, receipt_id, message, priority, latitude, longitude,
+                      created_at, received_at
+               FROM sos_requests ORDER BY received_at DESC LIMIT ?""",
+            (limit,),
+        ).fetchall()
+    return {"count": len(rows), "requests": [dict(row) for row in rows]}
+
+
+@app.get("/api/v1/sos/{request_id}")
+def get_received_sos(request_id: str) -> dict[str, object]:
+    initialise_db()
+    with closing(connect_db()) as connection:
+        row = connection.execute(
+            """SELECT request_id, receipt_id, message, priority, latitude, longitude,
+                      created_at, received_at
+               FROM sos_requests WHERE request_id = ?""",
+            (request_id,),
+        ).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="SOS request not found")
+    return dict(row)
