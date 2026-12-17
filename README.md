@@ -8,7 +8,7 @@ CycloneConnect is an academic project from the Department of Computer Science an
 |---|---|---|
 | **Big Data Analytics** | Ingests NOAA GridSat-B1 satellite imagery and IBTrACS best-track records into HDFS, cleans and time-matches them with Apache Spark, extracts storm-centred image patches, and publishes curated records and model predictions to MongoDB Atlas. | [`big_data/`](big_data/) |
 | **Deep Learning** | Trains and compares seven satellite-image models for 3-, 6- and 9-hour cyclone wind-speed forecasting, exports them to TensorFlow Lite, and fine-tunes a DistilBERT classifier that assigns SOS messages a Critical, High or Low priority. | [`deep_learning/`](deep_learning/) |
-| **Mobile Application Development** | A Kotlin and Jetpack Compose Android app with a location-aware wind dashboard, on-device SOS priority classification, offline-first emergency contacts, a cyclone map, news, volunteer and assistance forms, and accessibility settings. | [`app/`](app/) |
+| **Mobile Application Development** | A Kotlin and Jetpack Compose Android app with a location-aware wind dashboard and 3/6/9-hour wind forecast, on-device SOS priority classification, phone-to-phone SOS over Bluetooth Low Energy, SOS upload to a FastAPI demo server, offline-first emergency contacts, a cyclone map, news, volunteer and assistance forms, and accessibility settings. | [`app/`](app/), [`backend/`](backend/) |
 
 > **Important:** CycloneConnect is a research and software prototype. It is not an operational forecast, warning or emergency-response system. Follow advisories from the India Meteorological Department (IMD), the National Disaster Management Authority (NDMA) and local authorities, and call **112** in an emergency.
 
@@ -49,15 +49,18 @@ flowchart LR
         D1[Disaster-response<br/>messages] --> D2[BiLSTM baseline<br/>DistilBERT fine-tune]
         D2 --> D3[ONNX export<br/>+ INT8 parity]
     end
-    subgraph MAD["Android app"]
+    subgraph MAD["Android app + demo server"]
         D3 -->|model.onnx| SOS[On-device SOS<br/>priority]
-        T2 -.->|planned| HZ[3H / 6H / 9H<br/>forecast cards]
-        OM[Open-Meteo] --> W[Wind dashboard]
+        SOS <-->|Bluetooth LE| PEER[Nearby phone]
+        SOS -->|Retry sync| API[FastAPI SOS server<br/>SQLite receipts]
+        T1 -->|saved CNN-TCN<br/>test predictions| API
+        T2 -.->|planned| MAP[Storm track on map]
+        OM[Open-Meteo] --> W[Wind dashboard<br/>+ 3/6/9 h forecast]
         FB[Firebase Auth<br/>+ Firestore] --> C[Accounts and contacts]
     end
 ```
 
-The satellite pipeline (Big Data) produces the training data for the forecasting models (Deep Learning), whose evaluated predictions are stored back in MongoDB. The SOS classifier (Deep Learning) is deployed inside the Android app and runs entirely on the phone. The forecasting models have been exported to TensorFlow Lite and the app already has 3-, 6- and 9-hour forecast slots and a storm-track map ready for them; connecting the two is the next integration step.
+The satellite pipeline (Big Data) produces the training data for the forecasting models (Deep Learning), whose evaluated predictions are stored back in MongoDB. The SOS classifier (Deep Learning) is deployed inside the Android app and runs entirely on the phone; a classified SOS can then travel to a nearby phone over Bluetooth or be uploaded to the demo server. The demo server also serves the CNN-TCN model's saved 3-, 6- and 9-hour test-set predictions. The app's dashboard forecast currently comes from Open-Meteo, and showing the team's own forecasts on the storm-track map is the next integration step.
 
 ---
 
@@ -67,14 +70,19 @@ The satellite pipeline (Big Data) produces the training data for the forecasting
 CycloneConnect/
 ├── app/                                   Android application (Kotlin, Jetpack Compose)
 │   └── src/main/
-│       ├── assets/                        place datasets, model.onnx (Git LFS), vocab.txt, priority_labels.json
+│       ├── assets/                        place datasets, model.onnx (Git LFS), vocab.txt, tokenizer files,
+│       │                                  priority_labels.json
 │       ├── java/com/example/cycloneconnect/
 │       │   ├── auth/  cyclone/  navigation/  viewmodel/
-│       │   ├── data/   assistance, contacts, cyclone, location, network, news,
+│       │   ├── data/   assistance, ble, contacts, cyclone, forecast, location, network, news,
 │       │   │           preferences, sos, volunteer, weather
-│       │   └── ui/     components, screens (auth, news, sidemenu, settings, sos, splash), theme
+│       │   └── ui/     components, screens (auth, ble, news, sidemenu, settings, sos, splash), theme
 │       └── res/                           fonts, drawables, backup rules
-├── docs/screenshots/                      app screenshots used in this README
+├── backend/                               FastAPI demo server
+│   ├── main.py  requirements.txt  run_windows.bat
+│   ├── data/sos_requests.db               SQLite store for received SOS requests
+│   └── forecast_data/                     CNN-TCN 3 h / 6 h / 9 h test-set predictions (CSV)
+├── docs/                                  system architecture (SVG, PNG) and screenshots/ used in this README
 ├── big_data/                              HDFS / Spark pipeline and MongoDB notebooks
 │   ├── download_gridsat.py  step5_ibtracs.py  step6_match.py  step7_patches.py
 │   ├── check_patches.py  check_runs.py  plot_patches.py  demo_queries.py
@@ -282,78 +290,98 @@ The parity run did not find the labelled CSVs in its Drive search path and fell 
 
 ### Overview
 
-A native Android app (minimum Android 7.0, API 24; target API 37) written in Kotlin with Jetpack Compose and Material 3, following MVVM with `ViewModel`, `StateFlow` and coroutines. It has 19 navigation routes, all implemented, across 69 Kotlin source files (about 12,800 lines).
+A native Android app (minimum Android 7.0, API 24; target API 37) written in Kotlin with Jetpack Compose and Material 3, following MVVM with `ViewModel`, `StateFlow` and coroutines. It has 19 navigation routes, all implemented, across 75 Kotlin source files (about 14,600 lines), plus a small FastAPI server in [`backend/`](backend/) that receives uploaded SOS requests.
 
 ### Features
 
 **Home dashboard**
 - Fused-location GPS fix (balanced power, last-known fallback), reverse-geocoded place name, and the nearest of 212 bundled coastal places with distance.
 - Current 10 m wind from Open-Meteo in km/h and knots, direction in degrees and compass point, and the IMD category (Below Depression → Super Cyclonic Storm) with an expandable reference table.
-- **LIVE DATA / SAVED DATA** badge with update time. Up to **8 location-tagged readings** are cached in DataStore; a reading is reused only within 0.05° of the requested place, so another city's data is never shown. When offline, the cache is read directly.
-- **Cyclone model horizons** cards (3H / 6H / 9H) ready for the forecasting models, and a live MapLibre map preview.
-- Search across 7,205 Indian places (GeoNames) with ranked suggestions, recommended coastal cities on an empty query, and a dedicated search mode.
-- ONLINE/OFFLINE badge, offline dialog, pull-to-refresh, and automatic refresh when connectivity returns.
+- **Wind speed forecast** for +3 h, +6 h and +9 h from Open-Meteo's hourly series (in the place's own time zone): each row shows the clock time, knots and km/h, a bar coloured by IMD band, and the change from now with an up or down arrow.
+- **LIVE DATA / SAVED DATA** badge with update time. Up to **8 location-tagged readings** (including their forecast) are cached in DataStore; a reading is reused only within 0.05° of the requested place, so another city's data is never shown.
+- Offline map preview, search across 7,205 Indian places (GeoNames) with ranked suggestions and a dedicated search mode, ONLINE/OFFLINE badge, offline dialog, pull-to-refresh and automatic refresh when connectivity returns.
 
 **Emergency features**
-- **Emergency Help hub** with a circular SOS button, a one-tap **Call 112** button (opens the dialer) and links to Emergency Information, Family & Friends and Volunteer Assistance.
-- **SOS:** the message is tokenised by a Kotlin WordPiece tokenizer and classified **on the device** by the DistilBERT ONNX model through ONNX Runtime—no network needed. A review card shows the priority, optional GPS coordinates and the message; saving stores it in Room as `QUEUED_OFFLINE`. Messages with mostly unknown tokens are marked "Unclassified — treat as High". Saving is refused if the text changed after analysis.
+- **Emergency Services hub** with a circular SOS button, a one-tap **Call 112** button (opens the dialer) and links to Emergency Information, Family & Friends and Volunteer Assistance.
+- **On-device SOS priority:** the message is tokenised by a Kotlin WordPiece tokenizer and classified **on the phone** by the DistilBERT ONNX model through ONNX Runtime, with no network. A result card shows the priority and optional GPS coordinates; **Save locally** stores it in Room as `QUEUED_OFFLINE`. Mostly-unknown text is marked "Unclassified — High", and if the model cannot run the user can continue as Unclassified.
+- **Bluetooth SOS (no network needed):** while the SOS screen is open, each phone advertises a CycloneConnect BLE service and runs a GATT server, so it can receive. After analysis, **Send SOS to nearby phone** scans for that service (20 s timeout), connects, writes the message tagged with its priority (for example `[CRITICAL] …`, up to 180 bytes) and disconnects. The receiver shows a red **Received SOS • CRITICAL** banner. Pause/Resume, permission prompts and Bluetooth-enable prompts are built in.
+- **SOS upload with receipts:** **Retry sync** posts every queued request to the demo server, which returns a receipt; the request then shows **Synced (demo)**. Each request has its own UUID and the server is idempotent, so a retry never creates a duplicate.
 - **Emergency contacts:** per-account contacts in Room with add/edit/soft-delete, search, call (`ACTION_DIAL`) and SMS (`ACTION_SENDTO`), synchronised with Cloud Firestore at `users/{uid}/contacts/{contactId}`. Local `PENDING` changes are never overwritten, and a row is marked synced only if it was not edited during upload.
-- **Emergency Information:** searchable before/during/after-cyclone guidance, evacuation advice and India helplines.
-- **Volunteer Assistance** (request help) and **Volunteer** (register to help) forms with date/time pickers and validation, saved in Room with schema migrations.
+- **Emergency Information** (searchable before/during/after-cyclone guidance and India helplines), **Volunteer Assistance** (request help) and **Volunteer** (register to help) forms with date/time pickers and validation, saved in Room with schema migrations.
 
 **Other screens**
 - **Cyclone Map** (MapLibre + OpenFreeMap): user location, nearest coast and a clearly labelled demonstration storm track.
 - **Regional News:** Google News RSS for 8 regions, de-duplicated, last 30 days, newest first.
 - **Accounts:** Firebase email/password and Google sign-in via Credential Manager; Profile; password change with re-authentication.
-- **Charities** (4 verified organisations, links to their own donation pages), **Help & Support** (searchable FAQs, e-mail support), **Privacy**, **About**.
+- **Charities** (4 verified organisations, links to their own donation pages), **Help & Support** (searchable FAQs, e-mail support), **Privacy**, **About** (Version 0.1).
 - **Settings:** Location & Safety (use device location; share location with SOS), Offline & Connectivity (connection status; force offline mode), Accessibility (text size Normal / Large ×1.15 / Extra Large ×1.30, high contrast, reduce animations), Account Security.
+
+### Demo SOS server
+
+[`backend/main.py`](backend/main.py) is a FastAPI service with SQLite storage:
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | Liveness check |
+| `POST /api/v1/sos` | Store an SOS (`request_id`, `message`, `priority`, `latitude`, `longitude`, `created_at`) and return `receipt_id`, `received_at` and `duplicate` |
+| `GET /api/v1/sos?limit=100` | List received requests, newest first |
+| `GET /api/v1/sos/{request_id}` | One received request |
+| `GET /api/v1/forecast/wind` | CNN-TCN 3 h / 6 h / 9 h predictions for the newest storm time present in all three saved test-set files (labelled "not live forecasts") |
+
+The server validates that the message is not blank and that coordinates are both present (and in range) or both absent. A server receipt confirms storage only; **it does not alert emergency services.**
 
 ### Design decisions
 
-- **Offline first.** Every write (SOS, contacts, forms) goes to Room before anything else, and every read shows local data immediately. Network work (weather, sync) is an enhancement on top, and the interface always states whether data is live, saved, queued or synced.
-- **On-device inference.** Classifying SOS text on the phone keeps working without a network and keeps the message private. The tokenizer is written in Kotlin so the app needs no Python or tokenizer library, and its output was verified token for token against the reference.
-- **Honest emergency UX.** The 112 button is always visible next to SOS, saved requests are labelled "not delivered", and the demonstration storm track and model cards are labelled as such.
+- **Offline first.** Every write (SOS, contacts, forms) goes to Room before anything else, and every read shows local data immediately. Network work (weather, sync, upload) is an enhancement on top, and the interface always states whether data is live, saved, queued or synced.
+- **Several ways out for an SOS.** The 112 call needs a cellular signal, the Bluetooth relay needs nothing but a nearby phone, and the upload needs a network. The app offers all three and labels what each one does.
+- **On-device inference.** Classifying SOS text on the phone keeps working without a network and keeps the message private. The tokenizer is written in Kotlin and was verified token for token against the reference.
+- **Honest emergency UX.** The 112 button is always visible next to SOS, statuses say "Queued offline" or "Synced (demo)", a note states that saves and receipts do not alert responders, and the demonstration storm track is labelled as such.
 - **One theme, every screen.** All components read colours and type from `MaterialTheme`, so dark mode, high contrast and text scaling apply everywhere without per-screen code.
-- **Defensive navigation and state.** Guarded navigation ignores double taps; ViewModels cancel stale jobs so a slow response for an old location cannot overwrite a newer one; coroutine cancellation is never mistaken for a network error.
-- **Minimal permissions.** Location only when a feature needs it, with separate switches for device location and SOS coordinates; no call, SMS, contacts, camera or Bluetooth permissions.
+- **Defensive state.** Guarded navigation ignores double taps; ViewModels cancel stale jobs; every Bluetooth call handles a revoked permission without crashing; the BLE advertisement carries only the service UUID, not the device name.
 
 ### Screenshots
 
-Captured on an Android phone (1080 × 2400) on 17 December 2026. Images are in [`docs/screenshots/`](docs/screenshots/).
+Captured on Android devices on 18 December 2026; images are in [`docs/screenshots/`](docs/screenshots/). Screens are shown in the light theme, plus one dark-theme and one high-contrast example; the splash animation runs on its dark background.
 
-| Splash | Home dashboard | Search and Stay Connected | Cyclone map |
+| Splash | Home dashboard | Forecast, map, search | Navigation drawer |
 |---|---|---|---|
-| <img src="docs/screenshots/splash.jpg" width="180" alt="Splash"> | <img src="docs/screenshots/home.jpg" width="180" alt="Home dashboard"> | <img src="docs/screenshots/home_lower.jpg" width="180" alt="Search and Stay Connected"> | <img src="docs/screenshots/cyclone_map.jpg" width="180" alt="Cyclone map"> |
+| <img src="docs/screenshots/splash.jpg" width="180" alt="Splash"> | <img src="docs/screenshots/home.jpg" width="180" alt="Home dashboard"> | <img src="docs/screenshots/home_lower.jpg" width="180" alt="Forecast, map and search"> | <img src="docs/screenshots/drawer.jpg" width="180" alt="Navigation drawer"> |
 
-| Location search | Viewing another city | Dark theme | High contrast |
+| Location search | Viewing another city | Cyclone map | Regional news |
 |---|---|---|---|
-| <img src="docs/screenshots/search.jpg" width="180" alt="Location search"> | <img src="docs/screenshots/search_result.jpg" width="180" alt="Viewing another city"> | <img src="docs/screenshots/home_dark.jpg" width="180" alt="Dark theme"> | <img src="docs/screenshots/home_high_contrast.jpg" width="180" alt="High contrast"> |
+| <img src="docs/screenshots/search.jpg" width="180" alt="Location search"> | <img src="docs/screenshots/search_result.jpg" width="180" alt="Viewing another city"> | <img src="docs/screenshots/cyclone_map.jpg" width="180" alt="Cyclone map"> | <img src="docs/screenshots/regional_news.jpg" width="180" alt="Regional news"> |
 
-| Emergency Help | Emergency SOS | Emergency information | Family & Friends |
+| Emergency Services | Emergency SOS | SOS received over Bluetooth | Emergency information |
 |---|---|---|---|
-| <img src="docs/screenshots/emergency_help.jpg" width="180" alt="Emergency Help"> | <img src="docs/screenshots/sos.jpg" width="180" alt="Emergency SOS"> | <img src="docs/screenshots/emergency_info.jpg" width="180" alt="Emergency information"> | <img src="docs/screenshots/family_friends.jpg" width="180" alt="Family & Friends"> |
+| <img src="docs/screenshots/emergency_services.jpg" width="180" alt="Emergency Services"> | <img src="docs/screenshots/sos.jpg" width="180" alt="Emergency SOS with Bluetooth receiver active"> | <img src="docs/screenshots/sos_bluetooth_received.jpg" width="180" alt="SOS received over Bluetooth and a saved Critical request"> | <img src="docs/screenshots/emergency_info.jpg" width="180" alt="Emergency information"> |
 
-| My Contacts (synced) | Add contact | Volunteer assistance | Volunteer registration |
+| My Contacts (synced) | Add contact | Family & Friends | Volunteer assistance |
 |---|---|---|---|
-| <img src="docs/screenshots/contacts.jpg" width="180" alt="My Contacts (synced)"> | <img src="docs/screenshots/add_contact.jpg" width="180" alt="Add contact"> | <img src="docs/screenshots/volunteer_assistance.jpg" width="180" alt="Volunteer assistance"> | <img src="docs/screenshots/volunteer_registration.jpg" width="180" alt="Volunteer registration"> |
+| <img src="docs/screenshots/contacts.jpg" width="180" alt="My Contacts (synced)"> | <img src="docs/screenshots/add_contact.jpg" width="180" alt="Add contact"> | <img src="docs/screenshots/family_friends.jpg" width="180" alt="Family & Friends"> | <img src="docs/screenshots/volunteer_assistance.jpg" width="180" alt="Volunteer assistance"> |
 
-| Offline & Connectivity | Offline dialog | Saved data offline | Accessibility |
+| Assistance (continued) | Volunteer registration | Volunteer availability | Charities |
 |---|---|---|---|
-| <img src="docs/screenshots/offline_connectivity.jpg" width="180" alt="Offline & Connectivity"> | <img src="docs/screenshots/offline_dialog.jpg" width="180" alt="Offline dialog"> | <img src="docs/screenshots/offline_saved_data.jpg" width="180" alt="Saved data offline"> | <img src="docs/screenshots/accessibility.jpg" width="180" alt="Accessibility"> |
+| <img src="docs/screenshots/volunteer_assistance_lower.jpg" width="180" alt="Volunteer assistance, continued"> | <img src="docs/screenshots/volunteer_registration.jpg" width="180" alt="Volunteer registration"> | <img src="docs/screenshots/volunteer_availability.jpg" width="180" alt="Volunteer availability"> | <img src="docs/screenshots/charities.jpg" width="180" alt="Charities"> |
 
-| Settings | Location & Safety | Password & Security | Profile |
+| Login | Create account | Profile (guest) | Profile (continued) |
 |---|---|---|---|
-| <img src="docs/screenshots/settings.jpg" width="180" alt="Settings"> | <img src="docs/screenshots/location_safety.jpg" width="180" alt="Location & Safety"> | <img src="docs/screenshots/password_security.jpg" width="180" alt="Password & Security"> | <img src="docs/screenshots/profile.jpg" width="180" alt="Profile"> |
+| <img src="docs/screenshots/login.jpg" width="180" alt="Login"> | <img src="docs/screenshots/register.jpg" width="180" alt="Create account"> | <img src="docs/screenshots/profile_guest.jpg" width="180" alt="Profile in guest mode"> | <img src="docs/screenshots/profile_guest_lower.jpg" width="180" alt="Profile, continued"> |
 
-| Login | Create account | Volunteer availability | Privacy (continued) |
+| Settings | Location & Safety | Offline & Connectivity | Accessibility (Extra Large) |
 |---|---|---|---|
-| <img src="docs/screenshots/login.jpg" width="180" alt="Login"> | <img src="docs/screenshots/register.jpg" width="180" alt="Create account"> | <img src="docs/screenshots/volunteer_availability.jpg" width="180" alt="Volunteer availability"> | <img src="docs/screenshots/privacy_lower.jpg" width="180" alt="Privacy (continued)"> |
+| <img src="docs/screenshots/settings.jpg" width="180" alt="Settings"> | <img src="docs/screenshots/location_safety.jpg" width="180" alt="Location & Safety"> | <img src="docs/screenshots/offline_connectivity.jpg" width="180" alt="Offline & Connectivity"> | <img src="docs/screenshots/accessibility_extra_large.jpg" width="180" alt="Accessibility with Extra Large text"> |
 
-| Regional news | Charities | Help & Support | Privacy |
+| Password & Security | Help & Support | Privacy | About |
 |---|---|---|---|
-| <img src="docs/screenshots/regional_news.jpg" width="180" alt="Regional news"> | <img src="docs/screenshots/charities.jpg" width="180" alt="Charities"> | <img src="docs/screenshots/help_support.jpg" width="180" alt="Help & Support"> | <img src="docs/screenshots/privacy.jpg" width="180" alt="Privacy"> |
+| <img src="docs/screenshots/password_security.jpg" width="180" alt="Password & Security"> | <img src="docs/screenshots/help_support.jpg" width="180" alt="Help & Support"> | <img src="docs/screenshots/privacy.jpg" width="180" alt="Privacy"> | <img src="docs/screenshots/about.jpg" width="180" alt="About"> |
 
-### App flow
+| Offline dialog | Saved data offline | Dark theme | High contrast |
+|---|---|---|---|
+| <img src="docs/screenshots/offline_dialog.jpg" width="180" alt="Offline dialog"> | <img src="docs/screenshots/offline_saved_data.jpg" width="180" alt="Saved data offline"> | <img src="docs/screenshots/home_dark.jpg" width="180" alt="Dark theme"> | <img src="docs/screenshots/home_high_contrast.jpg" width="180" alt="High contrast"> |
+
+### System architecture
+
+The full screen-and-data architecture is in [`docs/CycloneConnect_System_Architecture.svg`](docs/CycloneConnect_System_Architecture.svg) (PNG: [`docs/CycloneConnect_System_Architecture.png`](docs/CycloneConnect_System_Architecture.png)). The app flow in short:
 
 ```mermaid
 flowchart LR
@@ -361,9 +389,11 @@ flowchart LR
     H --> N[Regional news feed]
     H --> M[Cyclone map]
     H --> C[My contacts]
-    H --> E{Emergency help}
+    H --> E{Emergency Services}
     H --> S{Side menu}
     E --> E1[SOS] --> D[Phone dialer 112]
+    E1 <-.->|Bluetooth LE| PH[Nearby phone]
+    E1 -.->|Retry sync| SV[(Demo SOS server)]
     E --> E2[Emergency info]
     E --> E3[Family & friends]
     E --> E4[Volunteer assistance]
@@ -384,14 +414,12 @@ flowchart LR
     ST --> T4[Account security]
 ```
 
-### Architecture
-
 | Layer | Components |
 |---|---|
-| Presentation | Compose screens, `AppTopBar`, `CycloneConnectTheme` (light, dark, high contrast, scaled type) |
+| Presentation | Compose screens, `BleSosSection`, `AppTopBar`, `CycloneConnectTheme` (light, dark, high contrast, scaled type) |
 | State | `HomeViewModel`, `WindViewModel`, `SosViewModel`, `ContactsViewModel`, `AuthViewModel`, `NewsViewModel`, `ConnectivityViewModel` |
-| Data | `WeatherRepository` + `WeatherCacheDataStore`, `LocationHelper`, `DistilBertPriorityClassifier`, `ContactRepository` + DAOs, `AuthManager`, `NewsRepository`, `SettingsDataStore`, `ConnectivityObserver` |
-| Storage | Room: `cycloneconnect_sos.db`, `cycloneconnect_contacts.db`, `cycloneconnect_assistance.db`, `cycloneconnect_volunteers.db`; DataStore: settings, weather cache; Firestore: contacts |
+| Data | `WeatherRepository` + `WeatherCacheDataStore`, `LocationHelper`, `DistilBertPriorityClassifier`, `BleSosManager`, `SosBackendClient`, `ContactRepository` + DAOs, `AuthManager`, `NewsRepository`, `SettingsDataStore`, `ConnectivityObserver` |
+| Storage | Room: `cycloneconnect_sos.db` (v4, with request UUID and server receipt), `cycloneconnect_contacts.db`, `cycloneconnect_assistance.db`, `cycloneconnect_volunteers.db`; DataStore: settings, weather cache; Firestore: contacts; server: SQLite `sos_requests` |
 
 ### Technology stack
 
@@ -399,28 +427,37 @@ flowchart LR
 |---|---|
 | Language, build | Kotlin 2.2.10, Java 17 target, Gradle 9.6.0, AGP 9.4.1, KSP |
 | UI | Compose BOM 2026.02.01, Material 3, Material Icons Extended, Navigation Compose 2.10.2 |
-| Architecture | Lifecycle 2.11.0, Coroutines 1.10.2 |
+| Architecture | Lifecycle 2.11.0, Coroutines 1.10.2, WorkManager 2.10.1 |
 | Storage | Room 2.8.4, DataStore Preferences 1.1.7 |
 | Firebase | Firebase BoM 34.15.0 (Auth, Firestore), Credential Manager 1.3.0, Google ID 1.1.1 |
 | On-device ML | ONNX Runtime Android 1.20.0 |
+| Short-range radio | Android Bluetooth LE APIs (advertiser, scanner, GATT server and client) |
 | Maps, location | MapLibre Android 13.8.0, Play Services Location 21.3.0 |
 | Networking | Retrofit 2.11.0, OkHttp 4.12.0, kotlinx-serialization 1.7.3 |
+| Server | Python 3, FastAPI, Uvicorn, SQLite |
 
 ### Privacy and permissions
 
-Only `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `INTERNET` and `ACCESS_NETWORK_STATE` are requested. Calls and SMS use intents, so no `CALL_PHONE` or `SEND_SMS` permission is needed. SOS text is classified on the device and not uploaded. Backup and device-transfer rules exclude the app's databases, preferences and files. Open-Meteo and OpenFreeMap need no API keys.
+Declared permissions: `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` (dashboard, map, optional SOS coordinates), `INTERNET` and `ACCESS_NETWORK_STATE`, and for Bluetooth SOS `BLUETOOTH_SCAN` (`neverForLocation`), `BLUETOOTH_CONNECT` and `BLUETOOTH_ADVERTISE` on Android 12+ (`BLUETOOTH` and `BLUETOOTH_ADMIN` up to Android 11). Bluetooth LE is an optional feature, so the app installs on devices without it. Calls and SMS use intents, so no `CALL_PHONE` or `SEND_SMS` permission is needed. SOS text is classified on the device and leaves it only when the user sends it over Bluetooth or taps Retry sync; Bluetooth SOS messages are plain text, readable by any nearby CycloneConnect receiver. Backup rules exclude the app's databases, preferences and files. Clear-text HTTP is enabled only for the local demo server.
 
 ### Testing
 
-The pure-Kotlin logic was compiled from the project's own source files with the Kotlin 2.2.10 compiler and run on the JVM (with small stand-ins for Android's `Context`/`AssetManager`). **42 of 42 tests passed:**
-
+**Automated, on the app's own Kotlin source (JVM, Kotlin 2.2.10) — 54 of 54 passed**
 - IMD category at every boundary (16.9/17, 27.9/28, 33.9/34, 47.9/48, 63.9/64, 89.9/90, 119.9/120 kt), non-finite input and km/h conversion.
-- Loading both place datasets (7,205 and 212 entries), blank query, result limit, prefix ranking, case-insensitivity, exact "City, State" match, rejection of unknown places, and nearest-coast selection.
-- The app's WordPiece tokenizer produced **identical token IDs** to the Hugging Face `tokenizers` reference on 12 emergency messages, truncated long input to 128 tokens with `[SEP]`, and marked emoji-only input as Unclassified.
+- Both place datasets (7,205 and 212 entries), blank query, result limit, prefix ranking, case-insensitivity, exact "City, State" match, unknown places and nearest-coast selection.
+- The Kotlin WordPiece tokenizer produced **identical token IDs** to the Hugging Face `tokenizers` reference on 12 emergency messages, truncated long input to 128 tokens and marked emoji-only input as Unclassified.
+- The forecast selector (`forecastAt`): +3/+6/+9 h, rounding at 30 minutes, crossing midnight, 12 PM label, end of series, missing hourly block, gaps, and the knots shown.
 
-Search over 7,205 places took a median of 0.49 ms per query (95th percentile 0.70 ms) on the JVM.
+**Automated, on the demo server (FastAPI `TestClient`, empty database) — 13 of 14 passed**
+- Health check; valid SOS gets a receipt; the same `request_id` returns the same receipt with `duplicate: true`; blank message, half-present coordinates, out-of-range latitude/longitude and missing `created_at` are rejected with 422; listing, lookup and 404 for an unknown ID.
+- The forecast endpoint returns 503 because `main.py` reads `backend/forecast_data/`; it returns CNN-TCN values once the CSV files are in that folder.
 
-The app was also checked on an Android phone (see the screenshots above). The checks confirmed GPS location and nearest coast, live wind with correct km/h-to-knot conversion, search for another city, contact sync ("Contacts synchronised successfully"), the offline dialog followed by SAVED DATA, disabled buttons until required fields are filled, and dark, high-contrast and large-text modes.
+**On Android devices**
+- Every screen above was checked against its intended behaviour, including hand-checked numbers (for example 10.0 km/h shown as 5.4 kt, and +3 h 9.4 km/h shown as 5.1 kt, down 0.3).
+- Bluetooth: the receiver started automatically, the send button waited for analysis, and an SOS sent from one phone arrived on another as **Received SOS • CRITICAL**. Only the first 18 bytes of the message text arrived (`[CRITICAL] death i` for "death in nearby building"), because the receiver keeps only the first piece of a long GATT write (see limitations).
+- Sync: the server database records five requests uploaded by one Retry sync within 0.29 s, including three requests migrated from the previous database version.
+
+Search over 7,205 places takes a median of 0.49 ms per query on the JVM.
 
 ---
 
@@ -431,8 +468,11 @@ The app was also checked on an Android phone (see the screenshots above). The ch
 | Big Data → Deep Learning (curated Parquet → training) | ✅ In use by all forecasting notebooks |
 | Deep Learning → Big Data (ConvLSTM test predictions → MongoDB `predictions`) | ✅ 1,013 documents loaded and verified |
 | Deep Learning → App (DistilBERT ONNX → on-device SOS) | ✅ Bundled and running through ONNX Runtime |
-| Deep Learning → App (forecasting TFLite → 3H/6H/9H cards, storm track) | ⏳ Models exported and verified; app slots and map ready, model not yet wired in |
-| MongoDB → App (alerts, SOS delivery via an API) | ⏳ Collections, indexes and schemas prepared; API not yet built |
+| App → demo server (SOS upload with receipts) | ✅ FastAPI + SQLite, idempotent, tested |
+| App ↔ App (SOS over Bluetooth LE) | ✅ Tested between two devices; long messages arrive truncated (see limitations) |
+| Deep Learning → demo server (CNN-TCN 3/6/9 h test-set predictions) | ✅ Endpoint implemented; needs the CSVs in `backend/forecast_data/` |
+| Deep Learning → App (forecasting models → storm track on the map) | ⏳ TFLite models exported and verified; the app's forecast rows use Open-Meteo and the map uses a demonstration track |
+| MongoDB → App (alerts, SOS delivery) | ⏳ Collections, indexes and schemas prepared; the app uploads to the SQLite demo server instead |
 
 ---
 
@@ -443,7 +483,13 @@ The app was also checked on an Android phone (see the screenshots above). The ch
 1. Install Git LFS **before cloning** and pull the model: `git lfs install && git clone <repo> && git lfs pull`. A GitHub "Download ZIP" contains only a 134-byte LFS pointer instead of the 268 MB `app/src/main/assets/model.onnx`; the app detects this and shows an error on the SOS screen.
 2. Open the project in Android Studio and let Gradle sync.
 3. Firebase: the repository includes `app/google-services.json` for the team's project. To use your own, create a Firebase project, enable Email/Password and Google sign-in and Cloud Firestore, add the Android app with your SHA-1, and replace the file.
-4. Run on a device or emulator with Android 7.0+ and location enabled.
+4. Run on a device or emulator with Android 7.0+ and location enabled. For Bluetooth SOS, use two phones with Bluetooth on (one must support BLE advertising) and open the SOS screen on both.
+
+### Demo SOS server
+
+1. On Windows, double-click `backend/run_windows.bat` (it creates a virtual environment, installs FastAPI and Uvicorn, and serves on port 8000). Elsewhere: `cd backend && pip install -r requirements.txt && python -m uvicorn main:app --host 0.0.0.0 --port 8000`.
+2. The app posts to `http://127.0.0.1:8000`. On a USB-connected phone run `adb reverse tcp:8000 tcp:8000` so that address reaches the computer.
+3. Interactive API docs are at `http://127.0.0.1:8000/docs`; `GET /api/v1/sos` lists what the server has received.
 
 ### Big Data pipeline
 
@@ -463,9 +509,9 @@ Designed for Google Colab with a T4 GPU (TensorFlow 2.21, Keras 3.15, PyTorch + 
 
 **Deep Learning:** the final test set has only 8 storms (119 samples), so intervals are wide; image-only models do not beat persistence; CNN + TCN depends on accurate current wind; SOS labels are heuristic and English-only, and should be reviewed and partly hand-labelled with domain experts.
 
-**Mobile:** SOS, volunteer and assistance records are stored on the device and not yet delivered to responders; the map's storm track is demonstration data; the bundled FP32 model makes the app large (the verified INT8 model would cut it to 64 MB); no push notifications or official-alert ingestion yet.
+**Mobile:** Bluetooth SOS messages longer than 18 bytes are cut off on the receiver, because the default 23-byte MTU makes Android send them as a long (prepared) write and the receiver keeps only the first piece; uploads run only when the user taps Retry sync, to a local demo server that does not alert anyone; volunteer and assistance records stay on the device; the map's storm track is demonstration data; the bundled FP32 model makes the app large (the verified INT8 model would cut it to 64 MB); no push notifications or official-alert ingestion yet.
 
-**Next steps:** an API over MongoDB for SOS delivery and alerts; wiring the CNN + TCN TFLite model (or an API) into the 3H/6H/9H cards and map; bundling the INT8 SOS model; ingesting CAP alerts (SACHET); regional-language support; Compose UI and instrumented tests.
+**Next steps:** call `requestMtu(185)` before the Bluetooth write (or assemble prepared writes in `onExecuteWrite`) and add store-and-forward relay; schedule the existing `SosSyncWorker` after each save and host the server on HTTPS; show the CNN-TCN forecasts on the map; bundle the INT8 SOS model; ingest CAP alerts (SACHET); regional-language support; Compose UI and instrumented tests.
 
 ---
 
@@ -488,4 +534,5 @@ Designed for Google Colab with a T4 GPU (TensorFlow 2.21, Keras 3.15, PyTorch + 
 - India Meteorological Department, classification of cyclonic disturbances over the North Indian Ocean.
 - Place names © [GeoNames](https://www.geonames.org/) (CC BY 4.0); see `app/src/main/assets/GEONAMES_ATTRIBUTION.txt`.
 - Weather data: [Open-Meteo](https://open-meteo.com/). Map data © OpenStreetMap contributors, tiles © [OpenFreeMap](https://openfreemap.org/).
+- Android Developers, [Bluetooth Low Energy](https://developer.android.com/develop/connectivity/bluetooth/ble/ble-overview); [FastAPI](https://fastapi.tiangolo.com/).
 - Typeface: Atkinson Hyperlegible, Braille Institute of America.
