@@ -9,10 +9,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -24,10 +20,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.cycloneconnect.data.ble.BleSosManager
-import com.example.cycloneconnect.ui.theme.AppTopBar
 
+/**
+ * Offline phone-to-phone SOS over Bluetooth LE.
+ * Embedded inside SosScreen (the red SOS button destination); it has no Scaffold,
+ * top bar or scrolling of its own.
+ */
 @Composable
-fun BleSosScreen(onBackClick: () -> Unit) {
+fun BleSosSection() {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var status by remember { mutableStateOf("Preparing nearby SOS receiver…") }
@@ -125,70 +125,59 @@ fun BleSosScreen(onBackClick: () -> Unit) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    Scaffold(topBar = {
-        Column {
-            Box(Modifier.fillMaxWidth().statusBarsPadding())
-            AppTopBar(title = "Offline BLE SOS", navigationIcon = {
-                IconButton(onClick = onBackClick) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                }
-            })
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Offline SOS via Bluetooth", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Keep CycloneConnect open on both phones and Bluetooth enabled. This phone automatically becomes ready to receive SOS messages. On the sending phone, enter a message and tap Send SOS.")
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("AUTOMATIC RECEIVER", fontWeight = FontWeight.Bold)
+                Text(if (bluetoothReady) "Receiver is active and discoverable nearby." else status,
+                    color = MaterialTheme.colorScheme.primary)
+                Text("No Receive button is needed. The app starts receiving automatically when this screen opens.", style = MaterialTheme.typography.bodySmall)
+            }
         }
-    }) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text("Nearby phone-to-phone SOS", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("Keep CycloneConnect open on both phones and Bluetooth enabled. This phone automatically becomes ready to receive SOS messages. On the sending phone, enter a message and tap Send SOS.")
 
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("AUTOMATIC RECEIVER", fontWeight = FontWeight.Bold)
-                    Text(if (bluetoothReady) "Receiver is active and discoverable nearby." else status,
-                        color = MaterialTheme.colorScheme.primary)
-                    Text("No Receive button is needed. The app starts receiving automatically when this screen opens.", style = MaterialTheme.typography.bodySmall)
-                }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("SEND AN SOS", fontWeight = FontWeight.Bold)
+                OutlinedTextField(
+                    value = message, onValueChange = { message = it },
+                    modifier = Modifier.fillMaxWidth(), label = { Text("SOS message") }, minLines = 2
+                )
+                Button(
+                    onClick = {
+                        if (!permissionsReady) {
+                            val missing = permissions.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
+                            permissionLauncher.launch(missing.toTypedArray())
+                        } else if (!bluetoothEnabled()) {
+                            startReceiverAfterBluetooth = false
+                            enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                        } else manager?.send(message)
+                    },
+                    enabled = message.isNotBlank(), modifier = Modifier.fillMaxWidth()
+                ) { Text("Find nearby phone and send SOS") }
+                Text("The app searches automatically and sends when it finds another CycloneConnect receiver.", style = MaterialTheme.typography.bodySmall)
             }
-
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("SEND AN SOS", fontWeight = FontWeight.Bold)
-                    OutlinedTextField(
-                        value = message, onValueChange = { message = it },
-                        modifier = Modifier.fillMaxWidth(), label = { Text("SOS message") }, minLines = 2
-                    )
-                    Button(
-                        onClick = {
-                            if (!permissionsReady) {
-                                val missing = permissions.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
-                                permissionLauncher.launch(missing.toTypedArray())
-                            } else if (!bluetoothEnabled()) {
-                                startReceiverAfterBluetooth = false
-                                enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
-                            } else manager?.send(message)
-                        },
-                        enabled = message.isNotBlank(), modifier = Modifier.fillMaxWidth()
-                    ) { Text("Find nearby phone and send SOS") }
-                    Text("The app searches automatically and sends when it finds another CycloneConnect receiver.", style = MaterialTheme.typography.bodySmall)
-                }
-            }
-
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("STATUS", fontWeight = FontWeight.Bold)
-                    Text(status, color = MaterialTheme.colorScheme.primary)
-                    if (received.isNotBlank()) {
-                        Divider()
-                        Text("RECEIVED SOS", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
-                        Text(received, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-            OutlinedButton(onClick = { manager?.close(); bluetoothReady = false; status = "BLE stopped." }, modifier = Modifier.fillMaxWidth()) {
-                Text("Stop BLE")
-            }
-            Text("Demo limitation: one-to-one short text transfer between nearby phones while the app is open. It does not yet relay messages through multiple phones or guarantee emergency-service delivery.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("STATUS", fontWeight = FontWeight.Bold)
+                Text(status, color = MaterialTheme.colorScheme.primary)
+                if (received.isNotBlank()) {
+                    Divider()
+                    Text("RECEIVED SOS", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                    Text(received, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+        OutlinedButton(onClick = { manager?.close(); bluetoothReady = false; status = "BLE stopped." }, modifier = Modifier.fillMaxWidth()) {
+            Text("Stop BLE")
+        }
+        Text("Demo limitation: one-to-one short text transfer between nearby phones while the app is open. It does not yet relay messages through multiple phones or guarantee emergency-service delivery.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

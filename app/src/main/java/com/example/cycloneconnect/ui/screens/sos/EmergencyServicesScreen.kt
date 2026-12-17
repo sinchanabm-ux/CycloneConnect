@@ -12,7 +12,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material3.*
@@ -154,15 +153,6 @@ fun EmergencyHelpScreen(
             )
 
             Spacer(modifier = Modifier.height(14.dp))
-
-            EmergencyResourceCard(
-                title = "Offline SOS via Bluetooth",
-                description = "Automatically receive or send an SOS to a nearby phone",
-                icon = Icons.Default.Bluetooth,
-                onClick = { onNavigate(AppRoutes.BLE_SOS) }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
 
             EmergencyResourceCard(
                 title = "Emergency Information",

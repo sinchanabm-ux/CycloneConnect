@@ -27,6 +27,7 @@ import com.example.cycloneconnect.data.preferences.SettingsDataStore
 import com.example.cycloneconnect.data.preferences.LocationSafetyPreferences
 import com.example.cycloneconnect.ui.theme.emergencyRed
 import com.example.cycloneconnect.ui.theme.onEmergencyRed
+import com.example.cycloneconnect.ui.screens.ble.BleSosSection
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -225,6 +226,15 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                 )
             }
 
+            // ---- NEW: start ----
+            Spacer(Modifier.height(24.dp))
+            Divider()
+            Spacer(Modifier.height(20.dp))
+
+            // OFFLINE SOS VIA BLUETOOTH (phone-to-phone, no network needed)
+            BleSosSection()
+            // ---- NEW: end ----
+
             Spacer(Modifier.height(24.dp))
             Text(
                 "Saved SOS requests (${savedRequests.size})",
@@ -272,7 +282,7 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text("A backend receipt confirms receipt by this demo server only. It does not mean emergency responders have received the SOS. BLE relay is not enabled in this build.")
+            Text("A backend receipt confirms receipt by this demo server only. It does not mean emergency responders have received the SOS. Offline Bluetooth SOS is a one-to-one phone transfer and does not relay through other phones.")
         }
     }
 }
