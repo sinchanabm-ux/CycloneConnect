@@ -40,10 +40,16 @@ import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.core.net.toUri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import com.google.firebase.auth.FirebaseAuth
+import androidx.compose.ui.text.style.TextAlign
 
 @Composable
 fun FamilyFriendsScreen(
     onBackClick: () -> Unit,
+    onProfileClick: () -> Unit,          // NEW
     isOnline: Boolean,
     contactsViewModel: ContactsViewModel = viewModel()
 ) {
@@ -111,23 +117,43 @@ fun FamilyFriendsScreen(
                 }
 
                 uiState.errorMessage != null && uiState.contacts.isEmpty() -> {
+                    val isLoggedOut = FirebaseAuth.getInstance().currentUser == null
+
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outline
-                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.errorContainer
                         )
                     ) {
-                        Text(
-                            text = uiState.errorMessage ?: "Unable to load contacts.",
-                            modifier = Modifier.padding(16.dp),
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = uiState.errorMessage ?: "Unable to load contacts.",
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center
+                            )
+
+                            if (isLoggedOut) {
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                Button(
+                                    onClick = onProfileClick,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.onErrorContainer,
+                                        contentColor = MaterialTheme.colorScheme.errorContainer
+                                    )
+                                ) {
+                                    Text("Log in or create account")
+                                }
+                            }
+                        }
                     }
                 }
 

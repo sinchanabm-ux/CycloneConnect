@@ -52,7 +52,7 @@ fun EmergencyHelpScreen(
 
         // Shared app bar
         AppTopBar(
-            title = "Emergency Help",
+            title = "Emergency Services",
             navigationIcon = {
                 IconButton(onClick = onBackClick) {
                     Icon(
@@ -128,13 +128,19 @@ fun EmergencyHelpScreen(
             }
 
             Spacer(modifier = Modifier.height(14.dp))
+
             Button(
                 onClick = {
                     context.startActivity(Intent(Intent.ACTION_DIAL, "tel:112".toUri()))
                 },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-            ) { Text("Call 112 — Emergency Helpline") }
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = emergencyRed,
+                    contentColor = onEmergencyRed
+                )
+            ) {
+                Text("Call 112 — Emergency Helpline")
+            }
 
             Spacer(modifier = Modifier.height(32.dp))
 

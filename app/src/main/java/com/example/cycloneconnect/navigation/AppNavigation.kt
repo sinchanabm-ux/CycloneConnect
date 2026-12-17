@@ -236,10 +236,12 @@ fun AppNavigation(
                 onBackClick = {
                     navController.popBackSafely()
                 },
+                onProfileClick = {
+                    navController.navigateSafely(AppRoutes.PROFILE)
+                },
                 isOnline = connectivityState.isOnline == true
             )
         }
-
         // EMERGENCY HELP HUB (SOS, safety information and support resources)
         composable(AppRoutes.EMERGENCY_HELP) {
             EmergencyHelpScreen(

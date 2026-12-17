@@ -19,12 +19,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cycloneconnect.viewmodel.SosViewModel
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import java.text.DateFormat
 import com.example.cycloneconnect.data.preferences.SettingsDataStore
 import com.example.cycloneconnect.data.preferences.LocationSafetyPreferences
+import com.example.cycloneconnect.ui.theme.emergencyRed
+import com.example.cycloneconnect.ui.theme.onEmergencyRed
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,11 +103,16 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
         ) {
             Button(
                 onClick = {
-                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:112")))
+                    context.startActivity(Intent(Intent.ACTION_DIAL, "tel:112".toUri()))
                 },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-            ) { Text("Call 112 — Emergency Helpline") }
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = emergencyRed,
+                    contentColor = onEmergencyRed
+                )
+            ) {
+                Text("Call 112 — Emergency Helpline")
+            }
             Spacer(Modifier.height(12.dp))
             Text(
                 "Describe your emergency",
