@@ -172,3 +172,74 @@ def get_received_sos(request_id: str) -> dict[str, object]:
     if not row:
         raise HTTPException(status_code=404, detail="SOS request not found")
     return dict(row)
+
+
+# CNN-TCN forecast demonstration endpoint.
+# These are saved held-out test-set predictions, not live inference.
+import csv
+from datetime import datetime
+
+FORECAST_DATA_DIR = BASE_DIR / "forecast_data"
+FORECAST_FILES = {
+    3: FORECAST_DATA_DIR / "cnn_tcn_3h_test_predictions.csv",
+    6: FORECAST_DATA_DIR / "cnn_tcn_6h_test_predictions.csv",
+    9: FORECAST_DATA_DIR / "cnn_tcn_9h_test_predictions.csv",
+}
+
+
+def _read_prediction_rows(path: Path) -> dict[tuple[str, str], dict[str, str]]:
+    if not path.exists():
+        raise HTTPException(
+            status_code=503,
+            detail=f"Forecast prediction file is missing: {path.name}",
+        )
+    with path.open("r", newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        required = {"SID", "timestamp", "actual_wind_knots", "predicted_wind_knots"}
+        if not required.issubset(set(reader.fieldnames or [])):
+            raise HTTPException(status_code=500, detail=f"Invalid columns in {path.name}")
+        return {
+            (row["SID"], row["timestamp"]): row
+            for row in reader
+        }
+
+
+@app.get("/api/v1/forecast/wind")
+def get_cnn_tcn_wind_forecast() -> dict[str, object]:
+    """Return aligned saved CNN-TCN test predictions for 3h, 6h and 9h."""
+    rows_by_horizon = {
+        horizon: _read_prediction_rows(path)
+        for horizon, path in FORECAST_FILES.items()
+    }
+    common_keys = set.intersection(
+        *(set(rows.keys()) for rows in rows_by_horizon.values())
+    )
+    if not common_keys:
+        raise HTTPException(
+            status_code=404,
+            detail="No matching SID/timestamp exists across all three horizon files",
+        )
+
+    # Choose the newest common held-out test sample available in all files.
+    sid, timestamp = max(
+        common_keys,
+        key=lambda item: datetime.fromisoformat(item[1].replace("Z", "+00:00")),
+    )
+    predictions = {
+        f"h{horizon}": float(rows_by_horizon[horizon][(sid, timestamp)]["predicted_wind_knots"])
+        for horizon in (3, 6, 9)
+    }
+    actual = {
+        f"h{horizon}": float(rows_by_horizon[horizon][(sid, timestamp)]["actual_wind_knots"])
+        for horizon in (3, 6, 9)
+    }
+    return {
+        "model": "CNN-TCN",
+        "source": "saved_test_set_predictions",
+        "sid": sid,
+        "timestamp": timestamp,
+        **predictions,
+        "actual_wind_knots": actual,
+        "unit": "knots",
+        "note": "These are saved held-out test predictions, not live forecasts.",
+    }

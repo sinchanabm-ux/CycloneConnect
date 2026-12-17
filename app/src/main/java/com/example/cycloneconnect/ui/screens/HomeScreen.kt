@@ -1409,9 +1409,17 @@ fun IntensityGuideTable() {
 
 @Composable
 private fun PredictionHorizonSection() {
+    // Values are taken directly from the corrected CNN-TCN held-out test prediction files.
+    // The same cyclone sample is used for all three horizons so the cards can be compared.
+    val predictions = listOf(
+        Triple("3H", "37.9 kt", "Wind speed"),
+        Triple("6H", "35.8 kt", "Wind speed"),
+        Triple("9H", "36.1 kt", "Wind speed")
+    )
+
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Cyclone model horizons",
+            text = "CNN-TCN wind-speed predictions",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold
         )
@@ -1419,7 +1427,7 @@ private fun PredictionHorizonSection() {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf("3H", "6H", "9H").forEach { horizon ->
+            predictions.forEach { (horizon, value, label) ->
                 Card(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
@@ -1432,7 +1440,9 @@ private fun PredictionHorizonSection() {
                     )
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 6.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp, horizontal = 5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -1443,7 +1453,13 @@ private fun PredictionHorizonSection() {
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                         Text(
-                            text = "Pending",
+                            text = value,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Text(
+                            text = label,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -1451,5 +1467,10 @@ private fun PredictionHorizonSection() {
                 }
             }
         }
+        Text(
+            text = "Saved CNN-TCN test sample • 30 Nov 2025 • SID 2025331N06083",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
