@@ -5,46 +5,136 @@ import android.bluetooth.*
 import android.bluetooth.le.*
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelUuid
-import android.util.Base64
 import androidx.core.content.ContextCompat
 import java.util.UUID
 
-class BleSosManager(
+@Suppress("DEPRECATION")class BleSosManager(
     private val context: Context,
     private val onStatus: (String) -> Unit,
-    private val onMessage: (String) -> Unit
+    private val onMessage: (String) -> Unit,
+    private val onSendingChanged: (Boolean) -> Unit = {}
 ) {
     companion object {
         val SERVICE_UUID: UUID = UUID.fromString("7a1e0001-6f4b-4a9d-9d4b-6c6f6e656374")
         val MESSAGE_UUID: UUID = UUID.fromString("7a1e0002-6f4b-4a9d-9d4b-6c6f6e656374")
+        private const val SCAN_TIMEOUT_MS = 20_000L
     }
 
-    private val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
-    private val adapter get() = manager.adapter
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+    private val adapter get() = manager?.adapter
     private var advertiser: BluetoothLeAdvertiser? = null
     private var advertiseCallback: AdvertiseCallback? = null
     private var scanner: BluetoothLeScanner? = null
-    private var server: BluetoothGattServer? = null
-    private var client: BluetoothGatt? = null
+    @Volatile private var server: BluetoothGattServer? = null
+    @Volatile private var client: BluetoothGatt? = null
     private var scanCallback: ScanCallback? = null
     private var pendingMessage: String? = null
+    @Volatile private var lastWriteSucceeded = false
+
+    private fun postStatus(text: String) {
+        mainHandler.post { onStatus(text) }
+    }
+
+    private fun postMessage(text: String) {
+        mainHandler.post { onMessage(text) }
+    }
+
+    private fun postSending(sending: Boolean) {
+        mainHandler.post { onSendingChanged(sending) }
+    }
+
+    // Stops the button from staying disabled forever if no receiver is nearby.
+    private val scanTimeoutRunnable = Runnable {
+        if (scanCallback != null) {
+            stopScanning()
+            pendingMessage = null
+            postSending(false)
+            postStatus("No nearby CycloneConnect receiver found. Try again.")
+        }
+    }
 
     private fun permitted(permission: String) =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
     private fun canConnect() = android.os.Build.VERSION.SDK_INT < 31 ||
-        permitted(Manifest.permission.BLUETOOTH_CONNECT)
+            permitted(Manifest.permission.BLUETOOTH_CONNECT)
+
     private fun canAdvertise() = android.os.Build.VERSION.SDK_INT < 31 ||
-        permitted(Manifest.permission.BLUETOOTH_ADVERTISE)
+            permitted(Manifest.permission.BLUETOOTH_ADVERTISE)
+
     private fun canScan() = android.os.Build.VERSION.SDK_INT < 31 ||
-        permitted(Manifest.permission.BLUETOOTH_SCAN)
+            permitted(Manifest.permission.BLUETOOTH_SCAN)
+
+    private fun safeClose(gatt: BluetoothGatt?) {
+        if (gatt == null) return
+        val isCurrent = (client == gatt)
+        if (isCurrent) client = null
+        try {
+            gatt.close()
+        } catch (_: SecurityException) {
+            // Permission revoked before closing.
+        } catch (_: Exception) {
+            // Already closed or Bluetooth turned off.
+        }
+        if (isCurrent && scanCallback == null) {
+            postSending(false)
+        }
+    }
+
+    private fun safeDisconnect(gatt: BluetoothGatt?) {
+        if (gatt == null) return
+        try {
+            gatt.disconnect()
+        } catch (_: SecurityException) {
+            safeClose(gatt)
+        } catch (_: Exception) {
+            safeClose(gatt)
+        }
+    }
+
+    private fun safeCloseServer() {
+        val current = server
+        server = null
+        if (current == null) return
+        try {
+            current.close()
+        } catch (_: SecurityException) {
+            // Permission revoked before closing.
+        } catch (_: Exception) {
+            // Already closed or Bluetooth turned off.
+        }
+    }
 
     fun startReceiving() {
-        if (adapter == null || !adapter.isEnabled) { onStatus("Turn on Bluetooth on this phone."); return }
-        if (!canConnect() || !canAdvertise()) { onStatus("Bluetooth permissions are required."); return }
-        stopScanning()
+        val btAdapter = adapter
+        val btManager = manager
+        if (btManager == null || btAdapter == null || !btAdapter.isEnabled) {
+            postStatus("Turn on Bluetooth on this phone.")
+            return
+        }
+        if (!canConnect() || !canAdvertise()) {
+            postStatus("Bluetooth permissions are required.")
+            return
+        }
+
+        if (scanCallback != null) {
+            stopScanning()
+            pendingMessage = null
+            postSending(false)
+        }
+
         stopReceiving()
+
+        val bleAdvertiser = btAdapter.bluetoothLeAdvertiser
+        if (bleAdvertiser == null) {
+            postStatus("BLE advertising is not supported on this device.")
+            return
+        }
+
         val service = BluetoothGattService(SERVICE_UUID, BluetoothGattService.SERVICE_TYPE_PRIMARY)
         val characteristic = BluetoothGattCharacteristic(
             MESSAGE_UUID,
@@ -52,100 +142,294 @@ class BleSosManager(
             BluetoothGattCharacteristic.PERMISSION_WRITE
         )
         service.addCharacteristic(characteristic)
-        server = manager.openGattServer(context, object : BluetoothGattServerCallback() {
-            override fun onConnectionStateChange(device: BluetoothDevice, status: Int, newState: Int) {
-                onStatus(if (newState == BluetoothProfile.STATE_CONNECTED) "Phone connected. Waiting for SOS…" else "Receiver ready.")
-            }
-            override fun onCharacteristicWriteRequest(
-                device: BluetoothDevice, requestId: Int, characteristic: BluetoothGattCharacteristic,
-                preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray
-            ) {
-                val message = value.toString(Charsets.UTF_8)
-                onMessage(message)
-                onStatus("SOS received from nearby phone.")
-                if (responseNeeded) server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, 0, null)
-            }
-        })
-        if (server?.addService(service) != true) { onStatus("Could not open BLE receiver."); return }
-        advertiser = adapter.bluetoothLeAdvertiser
+
+        val gattServer = try {
+            btManager.openGattServer(context, object : BluetoothGattServerCallback() {
+                override fun onConnectionStateChange(device: BluetoothDevice, status: Int, newState: Int) {
+                    postStatus(
+                        if (newState == BluetoothProfile.STATE_CONNECTED)
+                            "Phone connected — waiting for SOS…"
+                        else
+                            "Receiver active and discoverable nearby."
+                    )
+                }
+
+                override fun onCharacteristicWriteRequest(
+                    device: BluetoothDevice,
+                    requestId: Int,
+                    characteristic: BluetoothGattCharacteristic,
+                    preparedWrite: Boolean,
+                    responseNeeded: Boolean,
+                    offset: Int,
+                    value: ByteArray
+                ) {
+                    if (offset == 0 && value.isNotEmpty()) {
+                        postMessage(value.toString(Charsets.UTF_8))
+                        postStatus("SOS received from nearby phone.")
+                    }
+                    if (responseNeeded) {
+                        try {
+                            server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, 0, null)
+                        } catch (_: SecurityException) {
+                            // Permission revoked before sending GATT response.
+                        }
+                    }
+                }
+            })
+        } catch (_: SecurityException) {
+            postStatus("Bluetooth permissions are required.")
+            return
+        }
+
+        server = gattServer
+        val added = try {
+            gattServer?.addService(service) == true
+        } catch (_: SecurityException) {
+            false
+        }
+        if (!added) {
+            safeCloseServer()
+            postStatus("Could not open BLE receiver.")
+            return
+        }
+
+        advertiser = bleAdvertiser
         val settings = AdvertiseSettings.Builder()
             .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
-            .setConnectable(true).setTimeout(0).setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM).build()
-        val data = AdvertiseData.Builder().setIncludeDeviceName(false)
-            .addServiceUuid(ParcelUuid(SERVICE_UUID)).build()
-        advertiseCallback = object : AdvertiseCallback() {
-            override fun onStartSuccess(settingsInEffect: AdvertiseSettings) { onStatus("Receiving mode ON. This phone is discoverable nearby.") }
-            override fun onStartFailure(errorCode: Int) { onStatus("BLE advertising failed ($errorCode).") }
+            .setConnectable(true)
+            .setTimeout(0)
+            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
+            .build()
+        val data = AdvertiseData.Builder()
+            .setIncludeDeviceName(false)
+            .addServiceUuid(ParcelUuid(SERVICE_UUID))
+            .build()
+
+        val callback = object : AdvertiseCallback() {
+            override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
+                postStatus("Receiver active and discoverable nearby.")
+            }
+
+            override fun onStartFailure(errorCode: Int) {
+                postStatus("BLE advertising failed (code $errorCode).")
+            }
         }
-        advertiser?.startAdvertising(settings, data, advertiseCallback)
+        advertiseCallback = callback
+
+        try {
+            bleAdvertiser.startAdvertising(settings, data, callback)
+        } catch (_: SecurityException) {
+            advertiseCallback = null
+            safeCloseServer()
+            postStatus("Bluetooth permissions are required.")
+        }
     }
 
     fun send(message: String) {
-        if (message.isBlank()) { onStatus("Enter an SOS message first."); return }
-        if (adapter == null || !adapter.isEnabled) { onStatus("Turn on Bluetooth on this phone."); return }
-        if (!canConnect() || !canScan()) { onStatus("Bluetooth permissions are required."); return }
+        if (message.isBlank()) {
+            postStatus("Enter an SOS message first.")
+            return
+        }
+        val btAdapter = adapter
+        if (btAdapter == null || !btAdapter.isEnabled) {
+            postStatus("Turn on Bluetooth on this phone.")
+            return
+        }
+        if (!canConnect() || !canScan()) {
+            postStatus("Bluetooth permissions are required.")
+            return
+        }
+        val bleScanner = btAdapter.bluetoothLeScanner
+        if (bleScanner == null) {
+            postStatus("BLE scanning is unavailable on this device.")
+            return
+        }
+
         stopScanning()
+        safeClose(client)
+        lastWriteSucceeded = false
         pendingMessage = message
-        scanner = adapter.bluetoothLeScanner
+        scanner = bleScanner
+
         val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE_UUID)).build()
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+
+        val gattCallback = object : BluetoothGattCallback() {
+            override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
+                if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                    if (!lastWriteSucceeded) {
+                        postStatus(
+                            if (status != BluetoothGatt.GATT_SUCCESS)
+                                "Connection failed (code $status)."
+                            else
+                                "Disconnected."
+                        )
+                    }
+                    pendingMessage = null
+                    safeClose(gatt)
+                    postSending(false)
+                    return
+                }
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    postStatus("Connection failed (code $status).")
+                    pendingMessage = null
+                    safeClose(gatt)
+                    postSending(false)
+                    return
+                }
+                if (newState == BluetoothProfile.STATE_CONNECTED) {
+                    postStatus("Connected — preparing SOS…")
+                    try {
+                        val started = gatt.discoverServices()
+                        if (!started) {
+                            postStatus("Could not inspect nearby receiver.")
+                            pendingMessage = null
+                            safeDisconnect(gatt)
+                        }
+                    } catch (_: SecurityException) {
+                        postStatus("Bluetooth permissions are required.")
+                        pendingMessage = null
+                        safeClose(gatt)
+                        postSending(false)
+                    }
+                }
+            }
+
+            override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
+                val characteristic = gatt.getService(SERVICE_UUID)?.getCharacteristic(MESSAGE_UUID)
+                val bytes = pendingMessage?.toByteArray(Charsets.UTF_8)
+                if (status != BluetoothGatt.GATT_SUCCESS || characteristic == null || bytes == null) {
+                    postStatus("Receiver service not found.")
+                    pendingMessage = null
+                    safeDisconnect(gatt)
+                    return
+                }
+                if (bytes.size > 180) {
+                    postStatus("Message is too long (max 180 bytes).")
+                    pendingMessage = null
+                    safeDisconnect(gatt)
+                    return
+                }
+                val started = try {
+                    characteristic.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                    @Suppress("DEPRECATION")
+                    characteristic.value = bytes
+                    @Suppress("DEPRECATION")
+                    gatt.writeCharacteristic(characteristic)
+                } catch (_: SecurityException) {
+                    postStatus("Bluetooth permissions are required.")
+                    pendingMessage = null
+                    safeClose(gatt)
+                    postSending(false)
+                    return
+                }
+                if (!started) {
+                    postStatus("Could not send SOS.")
+                    pendingMessage = null
+                    safeDisconnect(gatt)
+                }
+            }
+
+            override fun onCharacteristicWrite(
+                gatt: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+                status: Int
+            ) {
+                pendingMessage = null
+                if (status == BluetoothGatt.GATT_SUCCESS) {
+                    lastWriteSucceeded = true
+                    postStatus("SOS sent to nearby phone.")
+                } else {
+                    postStatus("SOS transmission failed (code $status).")
+                }
+                postSending(false)
+                safeDisconnect(gatt)
+            }
+        }
+
         val callback = object : ScanCallback() {
+            // In ScanCallback:
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 val device = result.device
                 stopScanning()
-                onStatus("Nearby receiver found. Connecting…")
-                client = device.connectGatt(context, false, object : BluetoothGattCallback() {
-                    override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
-                        if (status != BluetoothGatt.GATT_SUCCESS) { onStatus("Connection failed ($status)."); gatt.close(); return }
-                        if (newState == BluetoothProfile.STATE_CONNECTED) {
-                            onStatus("Connected. Preparing SOS…")
-                            gatt.discoverServices()
-                        } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                            onStatus("Disconnected.")
-                            gatt.close()
-                        }
+                postStatus("Nearby receiver found — connecting…")
+                try {
+                    val gatt = device.connectGatt(
+                        context,
+                        false,
+                        gattCallback,
+                        BluetoothDevice.TRANSPORT_LE
+                    )
+                    client = gatt
+                    if (gatt == null) {
+                        pendingMessage = null
+                        postSending(false)
+                        postStatus("Could not connect to nearby receiver.")
                     }
-                    override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
-                        val characteristic = gatt.getService(SERVICE_UUID)?.getCharacteristic(MESSAGE_UUID)
-                        val bytes = pendingMessage?.toByteArray(Charsets.UTF_8)
-                        if (status != BluetoothGatt.GATT_SUCCESS || characteristic == null || bytes == null) {
-                            onStatus("Receiver service not found."); gatt.disconnect(); return
-                        }
-                        if (bytes.size > 180) { onStatus("Message is too long. Keep it under 180 bytes."); gatt.disconnect(); return }
-                        characteristic.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-                        @Suppress("DEPRECATION")
-                        characteristic.value = bytes
-                        @Suppress("DEPRECATION")
-                        val started = gatt.writeCharacteristic(characteristic)
-                        if (!started) { onStatus("Could not send SOS."); gatt.disconnect() }
-                    }
-                    override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
-                        onStatus(if (status == BluetoothGatt.GATT_SUCCESS) "SOS sent to nearby phone." else "SOS transmission failed.")
-                        gatt.disconnect()
-                    }
-                })
+                } catch (_: SecurityException) {
+                    pendingMessage = null
+                    postSending(false)
+                    postStatus("Bluetooth permissions are required.")
+                }
             }
-            override fun onScanFailed(errorCode: Int) { onStatus("BLE scan failed ($errorCode).") }
+
+            override fun onScanFailed(errorCode: Int) {
+                mainHandler.removeCallbacks(scanTimeoutRunnable)
+                scanCallback = null
+                pendingMessage = null
+                postSending(false)
+                postStatus("BLE scan failed (code $errorCode).")
+            }
         }
+
         scanCallback = callback
-        scanner?.startScan(listOf(filter), settings, callback)
-        onStatus("Searching for a nearby CycloneConnect receiver…")
+        try {
+            bleScanner.startScan(listOf(filter), settings, callback)
+            postSending(true)
+            postStatus("Searching for a nearby CycloneConnect receiver…")
+            mainHandler.postDelayed(scanTimeoutRunnable, SCAN_TIMEOUT_MS)
+        } catch (_: SecurityException) {
+            scanCallback = null
+            pendingMessage = null
+            postSending(false)
+            postStatus("Bluetooth permissions are required.")
+        }
     }
 
     fun stopScanning() {
-        if (canScan()) try { scanCallback?.let { scanner?.stopScan(it) } } catch (_: Exception) {}
+        mainHandler.removeCallbacks(scanTimeoutRunnable)
+        val callback = scanCallback ?: return
         scanCallback = null
+        if (!canScan()) return
+        try {
+            scanner?.stopScan(callback)
+        } catch (_: SecurityException) {
+            // Permission revoked.
+        } catch (_: Exception) {
+            // Bluetooth adapter turned off or scanner unavailable.
+        }
     }
+
     fun stopReceiving() {
-        if (canAdvertise()) try { advertiseCallback?.let { advertiser?.stopAdvertising(it) } } catch (_: Exception) {}
+        val callback = advertiseCallback
         advertiseCallback = null
-        try { server?.close() } catch (_: Exception) {}
-        server = null
+        if (callback != null && canAdvertise()) {
+            try {
+                advertiser?.stopAdvertising(callback)
+            } catch (_: SecurityException) {
+                // Permission revoked.
+            } catch (_: Exception) {
+                // Bluetooth adapter turned off or advertiser unavailable.
+            }
+        }
+        safeCloseServer()
     }
+
     fun close() {
         stopScanning()
         stopReceiving()
-        try { client?.close() } catch (_: Exception) {}
-        client = null
+        safeClose(client)
+        pendingMessage = null
+        postSending(false)
     }
 }

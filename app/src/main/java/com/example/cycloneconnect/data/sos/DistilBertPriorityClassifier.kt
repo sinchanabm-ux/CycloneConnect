@@ -18,9 +18,8 @@ class DistilBertPriorityClassifier(context: Context) {
     private val env = OrtEnvironment.getEnvironment()
     private val session: OrtSession by lazy {
         val modelFile = java.io.File(app.filesDir, "sos_distilbert.onnx")
-        val assetLength = app.assets.open("model.onnx").use { it.available().toLong() }
+        val temporary = java.io.File(app.filesDir, "sos_distilbert.onnx.tmp")
 
-        // A GitHub source ZIP can contain the small Git LFS pointer instead of the model.
         app.assets.open("model.onnx").use { input ->
             val header = ByteArray(64)
             val count = input.read(header)
@@ -28,27 +27,23 @@ class DistilBertPriorityClassifier(context: Context) {
             if (headerText.startsWith("version https://git-lfs.github.com/spec/v1")) {
                 throw java.io.IOException(
                     "The bundled model.onnx is a Git LFS pointer, not the actual ONNX model. " +
-                        "Download the real model file and place it in app/src/main/assets/model.onnx."
+                            "Download the real model file and place it in app/src/main/assets/model.onnx."
                 )
             }
-        }
-
-        if (!modelFile.exists() || modelFile.length() != assetLength) {
-            val temporary = java.io.File(app.filesDir, "sos_distilbert.onnx.tmp")
-            app.assets.open("model.onnx").use { input ->
-                temporary.outputStream().use { output -> input.copyTo(output) }
-            }
-            if (temporary.length() != assetLength) {
-                temporary.delete()
-                throw java.io.IOException("Copied ONNX model size does not match the bundled asset.")
-            }
-            if (!temporary.renameTo(modelFile)) {
-                temporary.copyTo(modelFile, overwrite = true)
-                temporary.delete()
+            if (!modelFile.exists() || modelFile.length() == 0L) {
+                temporary.outputStream().use { output ->
+                    if (count > 0) output.write(header, 0, count)
+                    input.copyTo(output)
+                }
+                if (!temporary.renameTo(modelFile)) {
+                    temporary.copyTo(modelFile, overwrite = true)
+                    temporary.delete()
+                }
             }
         }
         env.createSession(modelFile.absolutePath, OrtSession.SessionOptions())
     }
+
     private val vocab: Map<String, Int> by lazy {
         app.assets.open("vocab.txt").bufferedReader().useLines { lines ->
             lines.mapIndexed { index, token -> token to index }.toMap()

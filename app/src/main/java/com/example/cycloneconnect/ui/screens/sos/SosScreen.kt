@@ -5,43 +5,62 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.cycloneconnect.viewmodel.SosViewModel
-import com.example.cycloneconnect.ui.theme.AppTopBar
-import java.text.DateFormat
-import com.example.cycloneconnect.data.preferences.SettingsDataStore
 import com.example.cycloneconnect.data.preferences.LocationSafetyPreferences
+import com.example.cycloneconnect.data.preferences.SettingsDataStore
+import com.example.cycloneconnect.data.sos.SosRequest
+import com.example.cycloneconnect.ui.screens.ble.BleSosSection
+import com.example.cycloneconnect.ui.theme.AppTopBar
+import com.example.cycloneconnect.ui.theme.LocalReduceAnimations
 import com.example.cycloneconnect.ui.theme.emergencyRed
 import com.example.cycloneconnect.ui.theme.onEmergencyRed
-import com.example.cycloneconnect.ui.screens.ble.BleSosSection
-
+import com.example.cycloneconnect.viewmodel.SosViewModel
+import java.text.DateFormat
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
     val context = LocalContext.current
+    val reduceAnimations = LocalReduceAnimations.current
 
     val settingsDataStore = remember {
         SettingsDataStore(context.applicationContext)
     }
-
-    val locationSafetyPreferences by
-    settingsDataStore.locationSafetyPreferences.collectAsState(
+    val locationSafetyPreferences by settingsDataStore.locationSafetyPreferences.collectAsState(
         initial = LocationSafetyPreferences()
     )
 
@@ -54,7 +73,7 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
     ) { grants ->
         val allowed =
             grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+                    grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         vm.classify(
             message,
             allowed && locationSafetyPreferences.shareLocationWithSOS
@@ -65,26 +84,32 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
         ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED ||
-        ContextCompat.checkSelfPermission(
-            context, Manifest.permission.ACCESS_COARSE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
+                ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.ACCESS_COARSE_LOCATION
+                ) == PackageManager.PERMISSION_GRANTED
 
     LaunchedEffect(state.saved) {
         if (state.saved) message = ""
     }
 
+    // Tracks conservative UTF-8 byte budget for BLE payloads ("[UNCLASSIFIED] " = 15 bytes)
+    val bleBytesUsed = remember(message, state.priority) {
+        val trimmed = message.trim()
+        val tagged = state.priority?.let { "[${it.uppercase(Locale.ROOT)}] $trimmed" } ?: trimmed
+        tagged.toByteArray(Charsets.UTF_8).size
+    }
+    val bleByteLimit = if (state.priority != null) 180 else 165
+
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column {
-                // Status bar background
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surface)
                         .statusBarsPadding()
                 )
-
-                // Shared app bar
                 AppTopBar(
                     title = "Emergency SOS",
                     navigationIcon = {
@@ -100,197 +125,534 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
         }
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding)
-                .verticalScroll(rememberScrollState()).padding(20.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // 1. Primary emergency call action
             Button(
                 onClick = {
                     context.startActivity(Intent(Intent.ACTION_DIAL, "tel:112".toUri()))
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp),
+                shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = emergencyRed,
                     contentColor = onEmergencyRed
                 )
             ) {
-                Text("Call 112 — Emergency Helpline")
+                Icon(
+                    imageVector = Icons.Filled.Call,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "Call 112 — Emergency Helpline",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
             }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                    "Describe your emergency once. CycloneConnect classifies it on this device " +
-                            "and lets you save it locally or send it to nearby phones through Bluetooth.",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Your message is classified on this device using the supplied fine-tuned DistilBERT model. " +
-                    "Confirming saves it locally; it does not send or deliver it."
-            )
-            Spacer(Modifier.height(14.dp))
-            OutlinedTextField(
-                value = message,
-                onValueChange = {
-                    message = it
-                    vm.reset()
-                },
+
+            // 2. Compose & on-device DistilBERT classifier card
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                minLines = 4,
-                label = { Text("Emergency description") }
-            )
-            Spacer(Modifier.height(12.dp))
-
-            Button(
-                onClick = {
-                    if (!locationSafetyPreferences.shareLocationWithSOS) {
-                        vm.classify(message, false)
-                    } else if (hasLocation) {
-                        vm.classify(message, true)
-                    } else {
-                        permissionLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION
-                            )
-                        )
-                    }
-                },
-                enabled = message.isNotBlank() && !state.busy,
-                modifier = Modifier.fillMaxWidth()
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
-                if (state.busy) CircularProgressIndicator(Modifier.size(20.dp))
-                else Text("Analyse emergency")
-            }
-
-            state.error?.let {
-                Text(
-                    it,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 10.dp)
-                )
-            }
-
-            if (state.error?.startsWith("Priority inference failed:") == true) {
-                Text(
-                    "You can still queue the request without an AI priority label. It will be marked Unclassified and needs human review.",
-                    modifier = Modifier.padding(top = 8.dp),
-                    color = MaterialTheme.colorScheme.error
-                )
-                OutlinedButton(
-                    onClick = { vm.markUnclassified(message) },
-                    enabled = message.isNotBlank() && !state.busy,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Continue as Unclassified")
-                }
-            }
-
-            if (state.priority != null) {
-                Card(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-                    Column(Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            "Review before saving",
+                            text = "Describe your emergency",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
                         )
-                        Text(
-                            if (state.priority == "Unclassified")
-                                "Priority: Unclassified — treat as High"
-                            else "Predicted priority: ${state.priority}",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Text(
-                            "Location: ${
-                                state.fix?.let { "${it.lat}, ${it.lon}" } ?: "Not available"
-                            }"
-                        )
-                        Text("Message: $message")
-                        Spacer(Modifier.height(12.dp))
-                        Button(
-                            onClick = { vm.save(message) },
-                            enabled = !state.busy && message.isNotBlank(),
-                            modifier = Modifier.fillMaxWidth()
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surfaceVariant
                         ) {
-                            Text(if (state.busy) "Saving..." else "Confirm and save locally")
+                            Text(
+                                text = "On-device AI",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
                         }
-                        OutlinedButton(
-                            onClick = { vm.reset() },
-                            modifier = Modifier.fillMaxWidth()
+                    }
+
+                    OutlinedTextField(
+                        value = message,
+                        onValueChange = {
+                            if (it != message) {
+                                message = it
+                                vm.reset()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3,
+                        maxLines = 6,
+                        shape = RoundedCornerShape(12.dp),
+                        placeholder = {
+                            Text("e.g., Water entering ground floor, 2 people need rescue")
+                        },
+                        trailingIcon = if (message.isNotEmpty()) {
+                            {
+                                IconButton(
+                                    onClick = {
+                                        message = ""
+                                        vm.reset()
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = "Clear message"
+                                    )
+                                }
+                            }
+                        } else null,
+                        supportingText = {
+                            Text(
+                                text = "$bleBytesUsed / $bleByteLimit bytes (BLE limit)",
+                                color = if (bleBytesUsed > bleByteLimit) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+                    )
+
+                    Button(
+                        onClick = {
+                            if (!locationSafetyPreferences.shareLocationWithSOS) {
+                                vm.classify(message, false)
+                            } else if (hasLocation) {
+                                vm.classify(message, true)
+                            } else {
+                                permissionLauncher.launch(
+                                    arrayOf(
+                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                    )
+                                )
+                            }
+                        },
+                        enabled = message.isNotBlank() && !state.busy,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        if (state.busy) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text("Analysing…")
+                        } else {
+                            Text("Analyse emergency")
+                        }
+                    }
+
+                    state.error?.let { errorText ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.1f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f))
                         ) {
-                            Text("Edit message")
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = errorText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                if (errorText.startsWith("Priority inference failed:")) {
+                                    Text(
+                                        text = "You can still continue without an AI label; it will be marked Unclassified for review.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    OutlinedButton(
+                                        onClick = { vm.markUnclassified(message) },
+                                        enabled = message.isNotBlank() && !state.busy,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text("Continue as Unclassified")
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (state.saved) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.tertiaryContainer
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Saved locally and queued for sync when online.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            if (state.saved) {
-                Text(
-                    "SOS saved on this device. Upload is queued and will retry when a network is available. It is not an emergency-service delivery.",
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 12.dp)
-                )
+            // 3. Classification result & save card (no duplicate message echo)
+            AnimatedVisibility(
+                visible = state.priority != null,
+                enter = if (reduceAnimations) EnterTransition.None else fadeIn() + expandVertically(),
+                exit = if (reduceAnimations) ExitTransition.None else fadeOut() + shrinkVertically()
+            ) {
+                val priority = state.priority ?: return@AnimatedVisibility
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Classification result",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            PriorityBadge(
+                                priority = priority,
+                                expandUnclassified = true
+                            )
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Filled.LocationOn,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = state.fix?.let {
+                                    "GPS: ${formatCoords(it.lat, it.lon)}"
+                                } ?: "Location not attached",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = { vm.save(message) },
+                                enabled = !state.busy && message.isNotBlank(),
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text(
+                                    text = if (state.busy) "Saving…" else "Save locally",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { vm.reset() },
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Edit,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text("Edit")
+                            }
+                        }
+                    }
+                }
             }
 
-            // ---- NEW: start ----
-            Spacer(Modifier.height(24.dp))
-            HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
-            Spacer(Modifier.height(20.dp))
-
-            // OFFLINE SOS VIA BLUETOOTH (phone-to-phone, no network needed)
+            // 4. Offline BLE integration (auto-receiver + direct send)
             BleSosSection(
                 message = message,
                 priority = state.priority
             )
-            // ---- NEW: end ----
 
-            Spacer(Modifier.height(24.dp))
-            Text(
-                "Saved SOS requests (${savedRequests.size})",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            if (savedRequests.any { it.status == "QUEUED_OFFLINE" || it.status == "AWAITING_BACKEND" }) {
-                OutlinedButton(
-                    onClick = { vm.retryBackendSync() },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                ) { Text("Retry upload to backend") }
-            }
-            if (savedRequests.isEmpty()) {
-                Text("No SOS requests have been saved on this device.")
-            } else {
-                savedRequests.forEach { request ->
-                    Card(
-                        Modifier.fillMaxWidth().padding(top = 8.dp)
+            // 5. Saved SOS requests
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val hasPending = savedRequests.any {
+                    it.status == "QUEUED_OFFLINE" || it.status == "AWAITING_BACKEND"
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Saved requests",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(
-                                request.predictedPriority ?: "Priority unavailable",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
+                        Text(
+                            text = "${savedRequests.size}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (hasPending) {
+                        TextButton(
+                            onClick = { vm.retryBackendSync() },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Refresh,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
                             )
-                            Text(request.message)
-                            Text(
-                                when (request.status) {
-                                    "SENT_TO_BACKEND" -> "Status: Received by backend (demo server only)"
-                                    "QUEUED_OFFLINE", "AWAITING_BACKEND" -> "Status: Saved locally; waiting to upload"
-                                    else -> "Status: ${request.status}"
-                                }
-                            )
-                            if (request.serverReceiptId != null) {
-                                Text("Backend receipt: ${request.serverReceiptId}")
-                            }
-                            Text("Saved: ${DateFormat.getDateTimeInstance().format(request.createdAt)}")
-                            if (request.latitude != null && request.longitude != null) {
-                                Text("GPS: ${request.latitude}, ${request.longitude}")
-                            } else {
-                                Text("GPS: Not available")
-                            }
+                            Spacer(Modifier.width(4.dp))
+                            Text("Retry sync")
                         }
                     }
                 }
+
+                if (savedRequests.isEmpty()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Text(
+                            text = "No saved SOS requests yet.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+                } else {
+                    savedRequests.forEach { request ->
+                        SavedSosCard(request = request)
+                    }
+                }
             }
-            Spacer(Modifier.height(16.dp))
-            Text("A backend receipt confirms receipt by this demo server only. It does not mean emergency responders have received the SOS. Offline Bluetooth SOS is a one-to-one phone transfer and does not relay through other phones.")
+
+            // Single consolidated footnote
+            Text(
+                text = "Demo note: local saves and backend receipts do not alert emergency responders. Bluetooth SOS transfers one-to-one while this screen is open.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+            )
         }
     }
 }
+
+@Composable
+private fun SavedSosCard(request: SosRequest) {
+    val timestamp = remember(request.createdAt) {
+        DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+            .format(request.createdAt)
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                PriorityBadge(priority = request.predictedPriority ?: "No priority")
+                Spacer(Modifier.weight(1f))
+                StatusBadge(status = request.status)
+            }
+
+            Text(
+                text = request.message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = timestamp,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (request.latitude != null && request.longitude != null) {
+                    Spacer(Modifier.width(12.dp))
+                    Icon(
+                        imageVector = Icons.Filled.LocationOn,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Spacer(Modifier.width(2.dp))
+                    Text(
+                        text = formatCoords(request.latitude, request.longitude),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            request.serverReceiptId?.let { receiptId ->
+                Text(
+                    text = "Receipt: $receiptId",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PriorityBadge(
+    priority: String,
+    expandUnclassified: Boolean = false
+) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val (container, content) = when (priority.lowercase(Locale.ROOT)) {
+        "critical" -> if (isDark) {
+            Color(0xFF4A1515) to Color(0xFFFFB4AB)
+        } else {
+            Color(0xFFFDE8E8) to emergencyRed
+        }
+        "high", "unclassified" -> if (isDark) {
+            Color(0xFF4A2C0A) to Color(0xFFFFD180)
+        } else {
+            Color(0xFFFFF3E0) to Color(0xFFB45309)
+        }
+        "low" -> MaterialTheme.colorScheme.tertiaryContainer to
+                MaterialTheme.colorScheme.onTertiaryContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant to
+                MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    val label = if (expandUnclassified && priority.equals("Unclassified", ignoreCase = true)) {
+        "Unclassified — High"
+    } else {
+        priority
+    }
+
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = container
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = content,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun StatusBadge(status: String) {
+    val (label, container, content) = when (status) {
+        "SENT_TO_BACKEND" -> Triple(
+            "Synced (demo)",
+            MaterialTheme.colorScheme.tertiaryContainer,
+            MaterialTheme.colorScheme.onTertiaryContainer
+        )
+        "AWAITING_BACKEND" -> Triple(
+            "Awaiting sync",
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer
+        )
+        "QUEUED_OFFLINE" -> Triple(
+            "Queued offline",
+            MaterialTheme.colorScheme.surfaceVariant,
+            MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        else -> Triple(
+            status,
+            MaterialTheme.colorScheme.surfaceVariant,
+            MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = container
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = content,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+        )
+    }
+}
+
+private fun formatCoords(lat: Double, lon: Double): String =
+    String.format(Locale.ROOT, "%.4f, %.4f", lat, lon)

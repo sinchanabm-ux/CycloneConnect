@@ -3,16 +3,26 @@ package com.example.cycloneconnect.ui.screens.ble
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -21,25 +31,28 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.cycloneconnect.data.ble.BleSosManager
+import java.util.Locale
 
-/**
- * Offline phone-to-phone SOS over Bluetooth LE.
- * Embedded inside SosScreen (the red SOS button destination); it has no Scaffold,
- * top bar or scrolling of its own.
- */
+private val RECEIVED_TAG_REGEX =
+    Regex("^\\[(LOW|HIGH|CRITICAL|UNCLASSIFIED)]\\s*(.*)$", RegexOption.DOT_MATCHES_ALL)
+
 @Composable
 fun BleSosSection(
     message: String,
-    priority: String?
+    priority: String?,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+
     var status by remember { mutableStateOf("Preparing nearby SOS receiver…") }
+    var isSending by remember { mutableStateOf(false) }
     var received by remember { mutableStateOf("") }
     var manager by remember { mutableStateOf<BleSosManager?>(null) }
     var permissionsReady by remember { mutableStateOf(false) }
-    var bluetoothReady by remember { mutableStateOf(false) }
+    var pausedByUser by remember { mutableStateOf(false) }
     var startReceiverAfterBluetooth by remember { mutableStateOf(false) }
+    var sendPayloadAfterEnable by remember { mutableStateOf<String?>(null) }
 
     val permissions = remember {
         if (Build.VERSION.SDK_INT >= 31) arrayOf(
@@ -50,25 +63,26 @@ fun BleSosSection(
     }
 
     fun bluetoothEnabled(): Boolean {
-        val adapter = (context.getSystemService(android.content.Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+        val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
         return adapter?.isEnabled == true
-    }
-
-    fun startReceiverIfReady() {
-        if (permissionsReady && bluetoothEnabled()) {
-            bluetoothReady = true
-            manager?.startReceiving()
-        }
     }
 
     val enableBluetoothLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
         if (bluetoothEnabled()) {
-            bluetoothReady = true
-            if (startReceiverAfterBluetooth) manager?.startReceiving()
+            val pending = sendPayloadAfterEnable
+            sendPayloadAfterEnable = null
+            if (pending != null) {
+                manager?.send(pending)
+            } else if (startReceiverAfterBluetooth && !pausedByUser) {
+                manager?.startReceiving()
+            }
             startReceiverAfterBluetooth = false
-        } else status = "Bluetooth is off. Turn it on to use nearby SOS."
+        } else {
+            sendPayloadAfterEnable = null
+            status = "Bluetooth is off. Turn it on to use nearby SOS."
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -78,25 +92,38 @@ fun BleSosSection(
         permissionsReady = granted
         if (granted) {
             if (bluetoothEnabled()) {
-                bluetoothReady = true
-                manager?.startReceiving()
+                val pending = sendPayloadAfterEnable
+                sendPayloadAfterEnable = null
+                if (pending != null) {
+                    manager?.send(pending)
+                } else if (!pausedByUser) {
+                    manager?.startReceiving()
+                }
             } else {
-                startReceiverAfterBluetooth = true
-                status = "Please enable Bluetooth once. Receiver will start automatically."
+                startReceiverAfterBluetooth = sendPayloadAfterEnable == null
+                status = "Turn on Bluetooth to start nearby SOS."
                 enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
             }
-        } else status = "Bluetooth permission is needed for nearby SOS. Allow it to continue."
+        } else {
+            sendPayloadAfterEnable = null
+            status = "Bluetooth permission is required for nearby SOS."
+        }
     }
 
     DisposableEffect(Unit) {
-        manager = BleSosManager(context.applicationContext,
+        val instance = BleSosManager(
+            context = context.applicationContext,
             onStatus = { status = it },
-            onMessage = { received = it }
+            onMessage = { received = it },
+            onSendingChanged = { isSending = it }
         )
-        onDispose { manager?.close(); manager = null }
+        manager = instance
+        onDispose {
+            instance.close()
+            manager = null
+        }
     }
 
-    // Request permissions on entry; after the first grant, receiver mode starts automatically.
     LaunchedEffect(Unit) {
         val missing = permissions.filter {
             ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
@@ -104,23 +131,25 @@ fun BleSosSection(
         if (missing.isEmpty()) {
             permissionsReady = true
             if (bluetoothEnabled()) {
-                bluetoothReady = true
                 manager?.startReceiving()
             } else {
                 startReceiverAfterBluetooth = true
-                status = "Enable Bluetooth once; nearby SOS receiving starts automatically."
+                status = "Turn on Bluetooth to start receiving nearby SOS."
                 enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
             }
         } else {
-            status = "Allow Bluetooth permission once; nearby SOS receiving starts automatically."
+            status = "Allow Bluetooth permission to enable nearby SOS."
             permissionLauncher.launch(missing.toTypedArray())
         }
     }
 
-    DisposableEffect(lifecycleOwner, permissionsReady) {
+    DisposableEffect(lifecycleOwner, permissionsReady, pausedByUser) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME && permissionsReady && bluetoothEnabled()) {
-                bluetoothReady = true
+            if (event == Lifecycle.Event.ON_RESUME &&
+                !pausedByUser &&
+                permissionsReady &&
+                bluetoothEnabled()
+            ) {
                 manager?.startReceiving()
             }
         }
@@ -128,111 +157,211 @@ fun BleSosSection(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    Column(
-        Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Text("Offline SOS via Bluetooth", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Keep CycloneConnect open on both phones and Bluetooth enabled. This phone automatically becomes ready to receive SOS messages. On the sending phone, enter a message, analyse it, then send it.")
+    val payload = priority?.let { "[${it.uppercase(Locale.ROOT)}] ${message.trim()}" }
+    val payloadBytes = payload?.toByteArray(Charsets.UTF_8)?.size ?: 0
+    val tooLong = payload != null && payloadBytes > 180
 
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("AUTOMATIC RECEIVER", fontWeight = FontWeight.Bold)
-                Text(if (bluetoothReady) "Receiver is active and discoverable nearby." else status,
-                    color = MaterialTheme.colorScheme.primary)
-                Text("No Receive button is needed. The app starts receiving automatically when this screen opens.", style = MaterialTheme.typography.bodySmall)
+    val dotColor: Color = when {
+        pausedByUser -> MaterialTheme.colorScheme.outline
+        status.contains("fail", true) ||
+                status.contains("not support", true) ||
+                status.contains("off", true) ||
+                status.contains("required", true) ||
+                status.contains("unavailable", true) -> MaterialTheme.colorScheme.error
+        status.contains("active", true) ||
+                status.contains("sent", true) ||
+                status.contains("received", true) -> MaterialTheme.colorScheme.onTertiaryContainer
+        else -> MaterialTheme.colorScheme.primary
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Received SOS alert banner (shown only when a nearby SOS arrives)
+        if (received.isNotBlank()) {
+            val match = RECEIVED_TAG_REGEX.matchEntire(received.trim())
+            val tag = match?.groupValues?.get(1)
+            val body = match?.groupValues?.get(2)?.ifBlank { received } ?: received
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = if (tag != null) "Received SOS • $tag" else "Received SOS",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = { received = "" },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Dismiss received SOS",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = body,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
         }
 
-
-        Card(Modifier.fillMaxWidth()) {
+        // Single unified BLE receiver & send card
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
             Column(
-                Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("SEND YOUR EMERGENCY", fontWeight = FontWeight.Bold)
-
-                if (priority == null) {
-                    Text(
-                        "Enter your emergency description above and analyse it first. " +
-                                "The same message and priority will be used for Bluetooth transmission.",
-                        style = MaterialTheme.typography.bodyMedium
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .background(dotColor, CircleShape)
                     )
-                } else {
+                    Spacer(Modifier.width(8.dp))
                     Text(
-                        if (priority == "Unclassified")
-                            "Priority: Unclassified — treat as High"
-                        else
-                            "Priority: $priority",
+                        text = "Nearby Bluetooth SOS",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
                     )
-
-                    val payload = "[${priority.uppercase()}] ${message.trim()}"
-                    val tooLong =
-                        payload.toByteArray(Charsets.UTF_8).size > 180
-
-                    if (tooLong) {
-                        Text(
-                            "Message is too long for Bluetooth. Please shorten your emergency description.",
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-
-                    Button(
+                    TextButton(
                         onClick = {
-                            if (!permissionsReady) {
-                                val missing = permissions.filter {
-                                    ContextCompat.checkSelfPermission(
-                                        context,
-                                        it
-                                    ) != PackageManager.PERMISSION_GRANTED
+                            if (pausedByUser) {
+                                pausedByUser = false
+                                if (!permissionsReady) {
+                                    val missing = permissions.filter {
+                                        ContextCompat.checkSelfPermission(context, it) !=
+                                                PackageManager.PERMISSION_GRANTED
+                                    }
+                                    permissionLauncher.launch(missing.toTypedArray())
+                                } else if (!bluetoothEnabled()) {
+                                    startReceiverAfterBluetooth = true
+                                    enableBluetoothLauncher.launch(
+                                        Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
+                                    )
+                                } else {
+                                    manager?.startReceiving()
                                 }
-
-                                permissionLauncher.launch(missing.toTypedArray())
-
-                            } else if (!bluetoothEnabled()) {
-                                startReceiverAfterBluetooth = false
-                                enableBluetoothLauncher.launch(
-                                    Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
-                                )
-
                             } else {
-                                manager?.send(payload)
+                                pausedByUser = true
+                                isSending = false
+                                manager?.close()
+                                status = "Receiver paused."
                             }
                         },
-                        enabled = message.isNotBlank() &&
-                                !tooLong &&
-                                permissionsReady,
-                        modifier = Modifier.fillMaxWidth()
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                     ) {
-                        Text("Find nearby phone and send SOS")
+                        Text(if (pausedByUser) "Resume" else "Pause")
                     }
                 }
 
+                // Single live status line (no duplicate status card)
                 Text(
-                    "The classified emergency message is transmitted directly " +
-                            "to a nearby CycloneConnect phone. No internet connection is required.",
-                    style = MaterialTheme.typography.bodySmall
+                    text = status,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-        }
 
+                if (tooLong) {
+                    Text(
+                        text = "Payload is $payloadBytes/180 bytes — shorten your message to send via Bluetooth.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
 
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("STATUS", fontWeight = FontWeight.Bold)
-                Text(status, color = MaterialTheme.colorScheme.primary)
-                if (received.isNotBlank()) {
-                    HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
-                    Text("RECEIVED SOS", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
-                    Text(received, style = MaterialTheme.typography.bodyLarge)
+                val sendingLabel = when {
+                    status.startsWith("Searching") -> "Searching…"
+                    status.startsWith("Nearby receiver") -> "Connecting…"
+                    else -> "Sending SOS…"
+                }
+
+                Button(
+                    onClick = {
+                        val toSend = payload ?: return@Button
+                        if (!permissionsReady) {
+                            sendPayloadAfterEnable = toSend
+                            val missing = permissions.filter {
+                                ContextCompat.checkSelfPermission(context, it) !=
+                                        PackageManager.PERMISSION_GRANTED
+                            }
+                            permissionLauncher.launch(missing.toTypedArray())
+                        } else if (!bluetoothEnabled()) {
+                            sendPayloadAfterEnable = toSend
+                            enableBluetoothLauncher.launch(
+                                Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
+                            )
+                        } else {
+                            pausedByUser = false
+                            manager?.send(toSend)
+                        }
+                    },
+                    enabled = priority != null && message.isNotBlank() && !tooLong && !isSending,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    if (isSending) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = LocalContentColor.current
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(sendingLabel)
+                    } else {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Send,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = when {
+                                priority == null -> "Analyse message to send via BLE"
+                                !permissionsReady -> "Allow Bluetooth & send SOS"
+                                else -> "Send SOS to nearby phone"
+                            }
+                        )
+                    }
                 }
             }
         }
-        OutlinedButton(onClick = { manager?.close(); bluetoothReady = false; status = "BLE stopped." }, modifier = Modifier.fillMaxWidth()) {
-            Text("Stop BLE")
-        }
-        Text("Demo limitation: one-to-one short text transfer between nearby phones while the app is open. It does not yet relay messages through multiple phones or guarantee emergency-service delivery.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
