@@ -13,7 +13,7 @@ import java.net.URL
 class SosBackendClient {
 
     companion object {
-        private const val BASE_URL = "http://10.0.2.2:8000"
+        private const val BASE_URL = "http://127.0.0.1:8000"
     }
 
     data class Receipt(
@@ -41,7 +41,7 @@ class SosBackendClient {
         try {
             val body = JSONObject().apply {
                 put("request_id", request.requestUuid)
-                put("message", request.message)
+                put("message", request.message.trim().ifEmpty { "Emergency assistance requested." })
                 put("priority", request.predictedPriority ?: "Unclassified")
                 put("latitude", request.latitude ?: JSONObject.NULL)
                 put("longitude", request.longitude ?: JSONObject.NULL)

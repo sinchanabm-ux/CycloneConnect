@@ -17,9 +17,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.first
 import com.example.cycloneconnect.data.preferences.SettingsDataStore
 import com.example.cycloneconnect.data.sos.DistilBertPriorityClassifier
+import com.example.cycloneconnect.data.sos.SosBackendClient
 import com.example.cycloneconnect.data.sos.SosDatabase
 import com.example.cycloneconnect.data.sos.SosRequest
-import com.example.cycloneconnect.data.sos.SosSyncScheduler
 
 data class SosUiState(
     val busy: Boolean = false,
@@ -35,7 +35,6 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
 
     private val database by lazy { SosDatabase.getInstance(getApplication()) }
     private val classifier by lazy { DistilBertPriorityClassifier(app) }
-
     private val settings = SettingsDataStore(app.applicationContext)
     private var classifyJob: Job? = null
     private var classifiedMessage: String? = null
@@ -44,9 +43,6 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
     val requests: StateFlow<List<SosRequest>> = requestsState.asStateFlow()
 
     init {
-        // Retry any previously queued requests after app startup. WorkManager
-        // waits until a network connection is available.
-        SosSyncScheduler.enqueue(app.applicationContext)
         viewModelScope.launch {
             database.sosRequestDao().observeAll().collect { rows ->
                 requestsState.value = rows
@@ -54,8 +50,48 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Directly uploads pending SOS requests on an IO thread, bypassing WorkManager. */
     fun retryBackendSync() {
-        SosSyncScheduler.enqueue(getApplication())
+        viewModelScope.launch {
+            val previousState = state.value
+            state.value = previousState.copy(busy = true, error = null)
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    val dao = database.sosRequestDao()
+                    val pending = dao.getPendingRequests()
+                    if (pending.isEmpty()) {
+                        return@withContext "No pending SOS requests were found."
+                    }
+
+                    val client = SosBackendClient()
+                    var uploaded = 0
+                    for (request in pending) {
+                        val receipt = client.submit(request)
+                        val updated = dao.markReceivedByBackend(
+                            request.id,
+                            receipt.receiptId,
+                            receipt.receivedAt
+                        )
+                        if (updated != 1) {
+                            throw IllegalStateException(
+                                "Backend received the SOS, but the local status could not be updated."
+                            )
+                        }
+                        uploaded++
+                    }
+                    "Uploaded $uploaded SOS request(s)."
+                }
+                // Successful delivery is reflected in the saved-request list by Room.
+                state.value = state.value.copy(busy = false, error = null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                state.value = state.value.copy(
+                    busy = false,
+                    error = "SOS upload failed: ${e.localizedMessage ?: e.javaClass.simpleName}"
+                )
+            }
+        }
     }
 
     fun classify(message: String, hasPermission: Boolean) {
@@ -74,7 +110,6 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 val prefs = settings.locationSafetyPreferences.first()
                 val mayAttachLocation = prefs.shareLocationWithSOS
-
                 val fix = if (hasPermission && mayAttachLocation) {
                     withContext(Dispatchers.IO) { getCurrentFix(getApplication()) }
                 } else null
@@ -127,9 +162,6 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                         )
                     )
                 }
-                // The request remains in Room until the backend acknowledges receipt.
-                // WorkManager uploads it when a network is available and retries failures.
-                SosSyncScheduler.enqueue(getApplication())
                 state.value = SosUiState(saved = true)
             } catch (e: Exception) {
                 state.value = current.copy(
@@ -159,7 +191,6 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                         )
                     )
                 }
-                SosSyncScheduler.enqueue(getApplication())
                 state.value = SosUiState(saved = true)
             } catch (e: Exception) {
                 state.value = SosUiState(
