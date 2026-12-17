@@ -21,7 +21,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.cycloneconnect.data.ble.BleSosManager
-import com.example.cycloneconnect.viewmodel.SosViewModel
 
 /**
  * Offline phone-to-phone SOS over Bluetooth LE.
@@ -29,13 +28,14 @@ import com.example.cycloneconnect.viewmodel.SosViewModel
  * top bar or scrolling of its own.
  */
 @Composable
-fun BleSosSection(vm: SosViewModel) {
-    val bleState by vm.bleUiState.collectAsState()
+fun BleSosSection(
+    message: String,
+    priority: String?
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var status by remember { mutableStateOf("Preparing nearby SOS receiver…") }
     var received by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("Emergency! I need help.") }
     var manager by remember { mutableStateOf<BleSosManager?>(null) }
     var permissionsReady by remember { mutableStateOf(false) }
     var bluetoothReady by remember { mutableStateOf(false) }
@@ -144,75 +144,37 @@ fun BleSosSection(vm: SosViewModel) {
             }
         }
 
+
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("SEND AN SOS", fontWeight = FontWeight.Bold)
-                OutlinedTextField(
-                    value = message,
-                    onValueChange = {
-                        message = it
-                        vm.resetBle()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("SOS message") },
-                    minLines = 2
-                )
+            Column(
+                Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("SEND YOUR EMERGENCY", fontWeight = FontWeight.Bold)
 
-// Step 1: classify on-device (no network needed)
-                Button(
-                    onClick = { vm.classifyForBle(message) },
-                    enabled = message.isNotBlank() && !bleState.busy,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    if (bleState.busy) {
-                        CircularProgressIndicator(Modifier.size(20.dp))
-                    } else {
-                        Text("Analyse emergency")
-                    }
-                }
-
-                bleState.error?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error)
-                }
-
-                if (bleState.error?.startsWith("Priority inference failed:") == true) {
+                if (priority == null) {
                     Text(
-                        "You can still send it over Bluetooth without an AI priority label. It will be marked Unclassified and needs human review.",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
+                        "Enter your emergency description above and analyse it first. " +
+                                "The same message and priority will be used for Bluetooth transmission.",
+                        style = MaterialTheme.typography.bodyMedium
                     )
-
-                    OutlinedButton(
-                        onClick = { vm.markBleUnclassified() },
-                        enabled = message.isNotBlank() && !bleState.busy,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Continue as Unclassified")
-                    }
-                }
-
-// Step 2: review the predicted priority, then send
-                bleState.priority?.let { priority ->
-
-                    val payload = "[${priority.uppercase()}] ${message.trim()}"
-
-                    val tooLong =
-                        payload.toByteArray(Charsets.UTF_8).size > 180
-
-                    HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
-
+                } else {
                     Text(
                         if (priority == "Unclassified")
                             "Priority: Unclassified — treat as High"
                         else
-                            "Predicted priority: $priority",
+                            "Priority: $priority",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
 
+                    val payload = "[${priority.uppercase()}] ${message.trim()}"
+                    val tooLong =
+                        payload.toByteArray(Charsets.UTF_8).size > 180
+
                     if (tooLong) {
                         Text(
-                            "Message is too long for Bluetooth. Keep it under about 160 characters.",
+                            "Message is too long for Bluetooth. Please shorten your emergency description.",
                             color = MaterialTheme.colorScheme.error
                         )
                     }
@@ -230,9 +192,7 @@ fun BleSosSection(vm: SosViewModel) {
                                 permissionLauncher.launch(missing.toTypedArray())
 
                             } else if (!bluetoothEnabled()) {
-
                                 startReceiverAfterBluetooth = false
-
                                 enableBluetoothLauncher.launch(
                                     Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
                                 )
@@ -241,7 +201,9 @@ fun BleSosSection(vm: SosViewModel) {
                                 manager?.send(payload)
                             }
                         },
-                        enabled = !tooLong,
+                        enabled = message.isNotBlank() &&
+                                !tooLong &&
+                                permissionsReady,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Find nearby phone and send SOS")
@@ -249,11 +211,13 @@ fun BleSosSection(vm: SosViewModel) {
                 }
 
                 Text(
-                    "The app searches automatically and sends when it finds another CycloneConnect receiver. The priority label is sent with the message.",
+                    "The classified emergency message is transmitted directly " +
+                            "to a nearby CycloneConnect phone. No internet connection is required.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
         }
+
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

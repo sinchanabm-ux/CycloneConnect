@@ -117,7 +117,8 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                "Describe your emergency",
+                    "Describe your emergency once. CycloneConnect classifies it on this device " +
+                            "and lets you save it locally or send it to nearby phones through Bluetooth.",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -176,10 +177,12 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                     color = MaterialTheme.colorScheme.error
                 )
                 OutlinedButton(
-                    onClick = { vm.saveUnclassified(message) },
+                    onClick = { vm.markUnclassified(message) },
                     enabled = message.isNotBlank() && !state.busy,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                ) { Text("Save as Unclassified and continue") }
+                ) {
+                    Text("Continue as Unclassified")
+                }
             }
 
             if (state.priority != null) {
@@ -234,8 +237,10 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
             Spacer(Modifier.height(20.dp))
 
             // OFFLINE SOS VIA BLUETOOTH (phone-to-phone, no network needed)
-            // OFFLINE SOS VIA BLUETOOTH (phone-to-phone, no network needed)
-            BleSosSection(vm)
+            BleSosSection(
+                message = message,
+                priority = state.priority
+            )
             // ---- NEW: end ----
 
             Spacer(Modifier.height(24.dp))
