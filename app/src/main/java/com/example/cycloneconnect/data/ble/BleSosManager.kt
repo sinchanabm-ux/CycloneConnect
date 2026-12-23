@@ -35,6 +35,9 @@ import java.util.UUID
     private var pendingMessage: String? = null
     @Volatile private var lastWriteSucceeded = false
 
+    @Volatile private var busy = false
+    private var listenWanted = false
+
     private fun postStatus(text: String) {
         mainHandler.post { onStatus(text) }
     }
@@ -44,16 +47,30 @@ import java.util.UUID
     }
 
     private fun postSending(sending: Boolean) {
-        mainHandler.post { onSendingChanged(sending) }
+        busy = sending
+        mainHandler.post {
+            if (!sending) mainHandler.removeCallbacks(scanTimeoutRunnable)
+            onSendingChanged(sending)
+            if (!sending) startAdvertising()   // back to listening
+        }
     }
 
-    // Stops the button from staying disabled forever if no receiver is nearby.
     private val scanTimeoutRunnable = Runnable {
-        if (scanCallback != null) {
+        if (busy) {
             stopScanning()
+            val gatt = client
+            client = null
             pendingMessage = null
+            try {
+                gatt?.disconnect()
+                gatt?.close()
+            } catch (_: SecurityException) {
+                // Permission revoked.
+            } catch (_: Exception) {
+                // Already closed or Bluetooth turned off.
+            }
+            if (!lastWriteSucceeded) postStatus("No reply from nearby receiver. Try again.")
             postSending(false)
-            postStatus("No nearby CycloneConnect receiver found. Try again.")
         }
     }
 
@@ -121,11 +138,7 @@ import java.util.UUID
             return
         }
 
-        if (scanCallback != null) {
-            stopScanning()
-            pendingMessage = null
-            postSending(false)
-        }
+        if (busy) return
 
         stopReceiving()
 
@@ -145,17 +158,16 @@ import java.util.UUID
 
         val gattServer = try {
             btManager.openGattServer(context, object : BluetoothGattServerCallback() {
+                override fun onServiceAdded(status: Int, service: BluetoothGattService) {
+                    mainHandler.post {
+                        if (status == BluetoothGatt.GATT_SUCCESS) startAdvertising(announce = true)
+                        else postStatus("Could not open BLE receiver.")
+                    }
+                }
+
                 override fun onConnectionStateChange(device: BluetoothDevice, status: Int, newState: Int) {
-                    postStatus(
-                        if (newState == BluetoothProfile.STATE_CONNECTED)
-                            "Phone connected — waiting for SOS…"
-                        else
-                            "Receiver active and discoverable nearby."
-                    )
                     if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                        mainHandler.postDelayed({
-                            if (server != null && scanCallback == null && client == null) startReceiving()
-                        }, 800)
+                        mainHandler.post { startAdvertising() }
                     }
                 }
 
@@ -168,16 +180,19 @@ import java.util.UUID
                     offset: Int,
                     value: ByteArray
                 ) {
-                    if (offset == 0 && value.isNotEmpty()) {
+                    val ok = !busy && !preparedWrite && offset == 0 && value.isNotEmpty()
+                    if (ok) {
                         postMessage(value.toString(Charsets.UTF_8))
                         postStatus("SOS received from nearby phone.")
                     }
                     if (responseNeeded) {
                         try {
-                            server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, 0, null)
-                        } catch (_: SecurityException) {
-                            // Permission revoked before sending GATT response.
-                        }
+                            server?.sendResponse(
+                                device, requestId,
+                                if (ok) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE,
+                                0, null
+                            )
+                        } catch (_: SecurityException) {}
                     }
                 }
             })
@@ -186,6 +201,7 @@ import java.util.UUID
             return
         }
 
+        listenWanted = true
         server = gattServer
         val added = try {
             gattServer?.addService(service) == true
@@ -195,10 +211,14 @@ import java.util.UUID
         if (!added) {
             safeCloseServer()
             postStatus("Could not open BLE receiver.")
-            return
         }
+    } // end of startReceiving()
 
-        advertiser = bleAdvertiser
+    private fun startAdvertising(announce: Boolean = false) {
+        if (!listenWanted || busy || server == null || !canAdvertise()) return
+        val ble = adapter?.bluetoothLeAdvertiser ?: return
+        stopAdvertising()
+
         val settings = AdvertiseSettings.Builder()
             .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
             .setConnectable(true)
@@ -209,28 +229,43 @@ import java.util.UUID
             .setIncludeDeviceName(false)
             .addServiceUuid(ParcelUuid(SERVICE_UUID))
             .build()
-
         val callback = object : AdvertiseCallback() {
             override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
-                postStatus("Receiver active and discoverable nearby.")
+                if (announce) postStatus("Receiver active and discoverable nearby.")
             }
-
             override fun onStartFailure(errorCode: Int) {
                 postStatus("BLE advertising failed (code $errorCode).")
             }
         }
+        advertiser = ble
         advertiseCallback = callback
-
         try {
-            bleAdvertiser.startAdvertising(settings, data, callback)
+            ble.startAdvertising(settings, data, callback)
         } catch (_: SecurityException) {
-            advertiseCallback = null
-            safeCloseServer()
             postStatus("Bluetooth permissions are required.")
         }
     }
 
+    private fun stopAdvertising() {
+        val callback = advertiseCallback ?: return
+        advertiseCallback = null
+        try {
+            advertiser?.stopAdvertising(callback)
+        } catch (_: SecurityException) {
+            // Permission revoked.
+        } catch (_: Exception) {
+            // Bluetooth turned off or advertiser unavailable.
+        }
+    }
+
+    fun stopReceiving() {
+        listenWanted = false
+        stopAdvertising()
+        safeCloseServer()
+    }
+
     fun send(message: String, done: MutableSet<String> = mutableSetOf()) {
+        if (busy) return
         if (message.isBlank()) {
             postStatus("Enter an SOS message first.")
             return
@@ -253,6 +288,8 @@ import java.util.UUID
         stopScanning()
         safeClose(client)
         lastWriteSucceeded = false
+        busy = true
+        stopAdvertising()   // half duplex: not listening while sending
         pendingMessage = message
         scanner = bleScanner
 
@@ -285,6 +322,7 @@ import java.util.UUID
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
                     postStatus("Connected — preparing SOS…")
                     try {
+                        gatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
                         val started = gatt.requestMtu(185) || gatt.discoverServices()
                         if (!started) {
                             postStatus("Could not inspect nearby receiver.")
@@ -413,7 +451,6 @@ import java.util.UUID
     }
 
     fun stopScanning() {
-        mainHandler.removeCallbacks(scanTimeoutRunnable)
         val callback = scanCallback ?: return
         scanCallback = null
         if (!canScan()) return
@@ -424,21 +461,6 @@ import java.util.UUID
         } catch (_: Exception) {
             // Bluetooth adapter turned off or scanner unavailable.
         }
-    }
-
-    fun stopReceiving() {
-        val callback = advertiseCallback
-        advertiseCallback = null
-        if (callback != null && canAdvertise()) {
-            try {
-                advertiser?.stopAdvertising(callback)
-            } catch (_: SecurityException) {
-                // Permission revoked.
-            } catch (_: Exception) {
-                // Bluetooth adapter turned off or advertiser unavailable.
-            }
-        }
-        safeCloseServer()
     }
 
     fun close() {

@@ -31,9 +31,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.cycloneconnect.data.ble.BleSosManager
 import com.example.cycloneconnect.data.ble.RelayStore
-import kotlinx.coroutines.delay
 import java.util.Locale
-import kotlin.time.Duration.Companion.milliseconds
 import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 private val RECEIVED_TAG_REGEX =
@@ -83,7 +81,9 @@ fun BleSosSection(
             val pending = sendPayloadAfterEnable
             sendPayloadAfterEnable = null
             if (pending != null) {
-                manager?.send(pending)
+                userSending = true
+                manager?.startReceiving()
+                manager?.send(relay.queueOwn(pending), done)
             } else if (startReceiverAfterBluetooth && !pausedByUser) {
                 manager?.startReceiving()
             }
@@ -155,18 +155,6 @@ fun BleSosSection(
         } else {
             status = "Allow Bluetooth permission to enable nearby SOS."
             permissionLauncher.launch(missing.toTypedArray())
-        }
-    }
-
-    LaunchedEffect(permissionsReady, pausedByUser) {
-        var turn = 0
-        while (permissionsReady && !pausedByUser) {
-            delay(30_000.milliseconds)
-            val queue = relay.outgoing()
-            if (!isSending && bluetoothEnabled() && queue.isNotEmpty()) {
-                userSending = false
-                manager?.send(queue[turn++ % queue.size], done)
-            }
         }
     }
 
@@ -337,6 +325,8 @@ fun BleSosSection(
                 }
 
                 val sendingLabel = when {
+                    status.startsWith("SOS sent") -> "Sent ✓"
+                    !userSending -> "Relaying SOS…"
                     status.startsWith("Searching") -> "Searching…"
                     status.startsWith("Nearby receiver") -> "Connecting…"
                     else -> "Sending SOS…"
@@ -359,11 +349,14 @@ fun BleSosSection(
                                 Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
                             )
                         } else {
-                            pausedByUser = false
-                            manager?.send(relay.queueOwn(toSend))
+                            if (pausedByUser) {
+                                pausedByUser = false
+                                manager?.startReceiving()
+                            }
+                            manager?.send(relay.queueOwn(toSend), done)
                         }
                     },
-                    enabled = priority != null && message.isNotBlank() && !tooLong,
+                    enabled = !isSending && priority != null && message.isNotBlank() && !tooLong,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
