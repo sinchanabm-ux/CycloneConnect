@@ -9,7 +9,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -35,6 +34,7 @@ import com.example.cycloneconnect.data.ble.RelayStore
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 private val RECEIVED_TAG_REGEX =
     Regex("^\\[(LOW|HIGH|CRITICAL|UNCLASSIFIED)]\\s*(.*)$", RegexOption.DOT_MATCHES_ALL)
@@ -217,7 +217,7 @@ fun BleSosSection(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
+                border = highContrastCardBorder()
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
@@ -267,7 +267,7 @@ fun BleSosSection(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            border = highContrastCardBorder()
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),

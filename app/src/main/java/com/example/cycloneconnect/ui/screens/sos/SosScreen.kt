@@ -12,7 +12,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -50,6 +49,7 @@ import com.example.cycloneconnect.ui.theme.onEmergencyRed
 import com.example.cycloneconnect.viewmodel.SosViewModel
 import java.text.DateFormat
 import java.util.Locale
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -164,7 +164,7 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                border = highContrastCardBorder()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -274,7 +274,7 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.error.copy(alpha = 0.1f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f))
+                            border = highContrastCardBorder()
                         ) {
                             Column(
                                 modifier = Modifier.padding(12.dp),
@@ -344,7 +344,7 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+                    border = highContrastCardBorder()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -475,7 +475,7 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        border = highContrastCardBorder()
                     ) {
                         Text(
                             text = "No saved SOS requests yet.",
@@ -513,7 +513,7 @@ private fun SavedSosCard(request: SosRequest) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = highContrastCardBorder()
     ) {
         Column(
             modifier = Modifier.padding(14.dp),

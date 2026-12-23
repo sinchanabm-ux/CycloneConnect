@@ -111,6 +111,10 @@ val LocalReduceAnimations = staticCompositionLocalOf {
     false
 }
 
+val LocalHighContrast = staticCompositionLocalOf {
+    false
+}
+
 @Composable
 fun CycloneConnectTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -168,7 +172,8 @@ fun CycloneConnectTheme(
     }
 
     CompositionLocalProvider(
-        LocalReduceAnimations provides accessibilityPreferences.reduceAnimations
+        LocalReduceAnimations provides accessibilityPreferences.reduceAnimations,
+        LocalHighContrast provides accessibilityPreferences.highContrast
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

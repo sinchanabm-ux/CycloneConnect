@@ -1,6 +1,6 @@
 package com.example.cycloneconnect.ui.screens.sidemenu.settings
 
-import androidx.compose.foundation.BorderStroke
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -125,10 +125,7 @@ private fun SettingsToggleCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        ),
+        border = highContrastCardBorder(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),

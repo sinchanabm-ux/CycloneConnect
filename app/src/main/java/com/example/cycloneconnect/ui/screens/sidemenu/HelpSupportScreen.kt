@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.example.cycloneconnect.ui.theme.AppTopBar
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 private data class HelpTopic(
     val question: String,
@@ -221,16 +222,17 @@ fun HelpSupportScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    elevation = CardDefaults.cardElevation(
-                        defaultElevation = 1.dp
-                    )
-                ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                elevation = CardDefaults.cardElevation(
+                    defaultElevation = 1.dp
+                ),
+                border = highContrastCardBorder()
+            ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -297,14 +299,15 @@ fun HelpSupportScreen(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 // Emergency disclaimer
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor =
-                            MaterialTheme.colorScheme.errorContainer
-                    )
-                ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor =
+                        MaterialTheme.colorScheme.errorContainer
+                ),
+                border = highContrastCardBorder()
+            ) {
                     Row(
                         modifier = Modifier.padding(16.dp),
                         verticalAlignment = Alignment.Top
@@ -385,7 +388,8 @@ private fun HelpFAQItem(
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp
-        )
+        ),
+        border = highContrastCardBorder()
     ) {
         Column(
             modifier = Modifier

@@ -1,7 +1,8 @@
+@file:Suppress("DEPRECATION")
+
 package com.example.cycloneconnect.ui.screens
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color as AndroidColor
 import android.graphics.Paint
@@ -53,13 +54,16 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapView
+import androidx.core.graphics.createBitmap
+import com.example.cycloneconnect.ui.theme.highContrastBorder
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty"
 
 private fun createDotIcon(context: Context, color: Int, sizeDp: Int): MapIcon {
     val density = context.resources.displayMetrics.density
     val sizePx = (sizeDp * density).toInt().coerceAtLeast(1)
-    val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+    val bitmap = createBitmap(sizePx, sizePx)
     val canvas = Canvas(bitmap)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -92,7 +96,7 @@ fun MapScreen(onBackClick: () -> Unit) {
     }
 
     // The screen is usually entered while the Activity is already RESUMED.
-    // Therefore initialise the MapView for the current state as well as
+    // Therefore, initialize the MapView for the current state as well as
     // forwarding future lifecycle changes.
     DisposableEffect(mapView, lifecycleOwner) {
         val lifecycle = lifecycleOwner.lifecycle
@@ -125,7 +129,7 @@ fun MapScreen(onBackClick: () -> Unit) {
     }
 
     LaunchedEffect(mapView) {
-        delay(15_000)
+        delay(15_000.milliseconds)
         if (!mapLoaded) mapError = true
     }
 
@@ -279,7 +283,8 @@ fun MapScreen(onBackClick: () -> Unit) {
                 Surface(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(8.dp),
+                        .padding(8.dp)
+                        .highContrastBorder(MaterialTheme.shapes.small),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                     shape = MaterialTheme.shapes.small
                 ) {

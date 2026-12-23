@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.ui.theme.AppTopBar
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 @Composable
 fun PrivacyScreen(onBackClick: () -> Unit) {
@@ -81,7 +82,8 @@ fun PrivacyScreen(onBackClick: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
                         containerColor = colors.secondaryContainer
-                    )
+                    ),
+                    border = highContrastCardBorder()
                 ) {
                     Text(
                         text = "Prototype notice: this in-app summary describes features present in the current project build. It is not a final legal privacy notice. Contact and data-retention arrangements must be confirmed before public release.",

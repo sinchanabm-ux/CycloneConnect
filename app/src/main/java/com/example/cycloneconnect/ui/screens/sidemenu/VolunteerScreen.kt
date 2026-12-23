@@ -72,6 +72,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import com.example.cycloneconnect.data.volunteer.VolunteerRegistrationDatabase
 import com.example.cycloneconnect.data.volunteer.VolunteerRegistrationEntity
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
+import kotlin.time.Duration.Companion.milliseconds
 
 private val volunteerInterests = listOf(
     "Rescue and relief support",
@@ -129,7 +131,7 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
             return@LaunchedEffect
         }
 
-        delay(150L)
+        delay(150L.milliseconds)
         suggestions = IndianCities.suggest(
             all = allCities,
             query = location,
@@ -266,7 +268,8 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surface
                             ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                            border = highContrastCardBorder()
                         ) {
                             Column {
                                 suggestions.forEachIndexed { index, city ->
@@ -512,7 +515,8 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer
-                        )
+                        ),
+                        border = highContrastCardBorder()
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text("Registration saved successfully", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)

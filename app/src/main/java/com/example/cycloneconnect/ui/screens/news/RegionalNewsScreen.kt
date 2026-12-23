@@ -32,6 +32,7 @@ import com.example.cycloneconnect.viewmodel.NewsViewModel
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 private data class NewsRegion(
     val name: String,
@@ -280,7 +281,8 @@ fun RegionalNewsScreen(
                                     ),
                                     elevation = CardDefaults.cardElevation(
                                         defaultElevation = 1.dp
-                                    )
+                                    ),
+                                    border = highContrastCardBorder()
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(16.dp),

@@ -1,6 +1,6 @@
 package com.example.cycloneconnect.ui.screens.sidemenu
 
-import androidx.compose.foundation.BorderStroke
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -143,10 +143,7 @@ private fun SettingsNavigationRow(
             .fillMaxWidth()
             .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        ),
+        border = highContrastCardBorder(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),

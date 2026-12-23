@@ -1,6 +1,6 @@
 package com.example.cycloneconnect.ui.screens.sidemenu.settings
 
-import androidx.compose.foundation.BorderStroke
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -112,10 +112,7 @@ fun OfflineConnectivitySettingsScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant
-                    ),
+                    border = highContrastCardBorder(),
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -207,10 +204,7 @@ fun OfflineConnectivitySettingsScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant
-                    ),
+                    border = highContrastCardBorder(),
                 ) {
                     Row(
                         modifier = Modifier

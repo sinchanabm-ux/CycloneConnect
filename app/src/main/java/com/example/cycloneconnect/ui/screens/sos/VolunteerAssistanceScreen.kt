@@ -32,7 +32,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Checkbox
@@ -57,6 +56,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import kotlinx.coroutines.launch
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 private val assistanceTypes = listOf("Food & Water", "Shelter", "Evacuation", "Medical Support", "Other")
 
@@ -134,7 +134,8 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
 
                 Card(
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                    border = highContrastCardBorder()
                 ) {
                     Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.Top) {
@@ -207,7 +208,12 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
 
                 errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 savedMessage?.let {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer
+                        ),
+                        border = highContrastCardBorder()
+                    ) {
                         Text(it, modifier = Modifier.padding(14.dp),
                             color = MaterialTheme.colorScheme.onSecondaryContainer)
                     }

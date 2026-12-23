@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.R
 import com.example.cycloneconnect.ui.theme.AppTopBar
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 @Composable
 fun AboutScreen(
@@ -177,7 +178,8 @@ private fun AboutSection(
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp
-        )
+        ),
+        border = highContrastCardBorder()
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

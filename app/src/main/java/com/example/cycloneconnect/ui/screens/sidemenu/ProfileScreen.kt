@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.background
 import com.example.cycloneconnect.ui.theme.AppTopBar
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -140,7 +141,8 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
-                    )
+                    ),
+                    border = highContrastCardBorder()
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -187,7 +189,8 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
+                    ),
+                    border = highContrastCardBorder()
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),

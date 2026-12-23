@@ -65,7 +65,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import com.example.cycloneconnect.ui.theme.LocalReduceAnimations
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
@@ -77,7 +76,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.ui.draw.clip// add this
+import androidx.compose.ui.draw.clip
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -636,8 +636,7 @@ fun HomeScreen(
                                             }
                                         }
                                     },
-                                    isViewingSearchedLocation = isViewingSearchedLocation,
-                                    isDeviceLocationEnabled = locationSafetyPreferences.useDeviceLocation
+                                    isViewingSearchedLocation = isViewingSearchedLocation
                                 )
                             }
 
@@ -726,7 +725,6 @@ fun LocationSection(
     onRetry: () -> Unit,
     isViewingSearchedLocation: Boolean = false,
     onReturnToMyLocation: () -> Unit = {},
-    isDeviceLocationEnabled: Boolean = true,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -833,10 +831,7 @@ fun CycloneForecastCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        ),
+        border = highContrastCardBorder(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         )
@@ -993,10 +988,7 @@ fun CycloneForecastCard(
                     .fillMaxWidth()
                     .height(190.dp),
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant
-                ),
+                border = highContrastCardBorder(),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -1147,10 +1139,7 @@ fun ActionCard(
             scaleY = scale
         },
         shape = shape,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        ),
+        border = highContrastCardBorder(),
         interactionSource = interactionSource,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primary,
@@ -1275,10 +1264,7 @@ fun SOSSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(64.dp),
-            border = BorderStroke(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant
-            ),
+            border = highContrastCardBorder(),
             shape = RoundedCornerShape(16.dp),
             elevation = ButtonDefaults.buttonElevation(
                 defaultElevation = 10.dp,

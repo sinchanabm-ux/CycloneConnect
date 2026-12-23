@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import androidx.core.net.toUri
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 private data class Charity(
     val name: String,
@@ -280,7 +281,6 @@ fun CharitiesScreen(
 
                 // Charity cards
                 if (filteredCharities.isEmpty()) {
-
                     item {
                         Box(
                             modifier = Modifier
@@ -362,7 +362,8 @@ private fun CharityDirectoryCard(
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp
-        )
+        ),
+        border = highContrastCardBorder()
     ) {
         Column(
             modifier = Modifier

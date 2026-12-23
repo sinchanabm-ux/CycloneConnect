@@ -26,7 +26,7 @@ import com.example.cycloneconnect.navigation.AppRoutes
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import com.example.cycloneconnect.ui.theme.emergencyRed
 import com.example.cycloneconnect.ui.theme.onEmergencyRed
-import androidx.compose.foundation.BorderStroke
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 import androidx.core.net.toUri
 
 @Composable
@@ -88,10 +88,7 @@ fun EmergencyHelpScreen(
                     .size(180.dp)
                     .align(Alignment.CenterHorizontally),
                 shape = CircleShape,
-                border = BorderStroke(
-                    2.dp,
-                    MaterialTheme.colorScheme.outlineVariant
-                ),
+                border = highContrastCardBorder(),
                 color = emergencyRed,
                 contentColor = onEmergencyRed,
                 shadowElevation = 6.dp
@@ -201,10 +198,7 @@ fun EmergencyResourceCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        ),
+        border = highContrastCardBorder(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primary
         ),

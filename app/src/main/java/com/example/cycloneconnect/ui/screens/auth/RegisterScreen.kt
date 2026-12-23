@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.example.cycloneconnect.R
 import com.example.cycloneconnect.viewmodel.AuthViewModel
 import com.example.cycloneconnect.ui.theme.AppTopBar
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 @Composable
 fun RegisterScreen(
@@ -96,7 +97,8 @@ fun RegisterScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer
                     ),
-                    shape = RoundedCornerShape(18.dp)
+                    shape = RoundedCornerShape(18.dp),
+                    border = highContrastCardBorder()
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp)

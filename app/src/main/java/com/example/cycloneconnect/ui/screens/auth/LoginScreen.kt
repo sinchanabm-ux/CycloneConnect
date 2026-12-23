@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.R
 import com.example.cycloneconnect.viewmodel.AuthViewModel
 import com.example.cycloneconnect.ui.theme.AppTopBar
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 @Composable
 fun LoginScreen(
@@ -86,7 +87,8 @@ fun LoginScreen(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer
                 ),
-                shape = RoundedCornerShape(18.dp)
+                shape = RoundedCornerShape(18.dp),
+                border = highContrastCardBorder()
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Text(
