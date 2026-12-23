@@ -137,6 +137,61 @@ abstract class SosDatabase : RoomDatabase() {
                 rebuildSosTable(db)
         }
 
+        private val MIGRATION_5_4 = object : Migration(5, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL(
+                    """
+            CREATE TABLE sos_requests_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                message TEXT NOT NULL,
+                predictedPriority TEXT,
+                latitude REAL,
+                longitude REAL,
+                createdAt INTEGER NOT NULL,
+                status TEXT NOT NULL,
+                requestUuid TEXT NOT NULL,
+                serverReceiptId TEXT,
+                serverReceivedAt INTEGER
+            )
+            """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+            INSERT INTO sos_requests_new (
+                id,
+                message,
+                predictedPriority,
+                latitude,
+                longitude,
+                createdAt,
+                status,
+                requestUuid,
+                serverReceiptId,
+                serverReceivedAt
+            )
+            SELECT
+                id,
+                message,
+                predictedPriority,
+                latitude,
+                longitude,
+                createdAt,
+                status,
+                requestUuid,
+                serverReceiptId,
+                serverReceivedAt
+            FROM sos_requests
+            """.trimIndent()
+                )
+
+                db.execSQL("DROP TABLE sos_requests")
+                db.execSQL(
+                    "ALTER TABLE sos_requests_new RENAME TO sos_requests"
+                )
+            }
+        }
         private val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP TABLE IF EXISTS sos_requests_new")
@@ -178,7 +233,7 @@ abstract class SosDatabase : RoomDatabase() {
                     SosDatabase::class.java,
                     "cycloneconnect_sos.db"
                 )
-                    .addMigrations(MIGRATION_1_3, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_3, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_5_4)
                     .build()
                     .also { INSTANCE = it }
             }
