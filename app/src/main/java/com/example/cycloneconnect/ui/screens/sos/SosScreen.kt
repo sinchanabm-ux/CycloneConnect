@@ -45,11 +45,11 @@ import com.example.cycloneconnect.ui.screens.ble.BleSosSection
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import com.example.cycloneconnect.ui.theme.LocalReduceAnimations
 import com.example.cycloneconnect.ui.theme.emergencyRed
+import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 import com.example.cycloneconnect.ui.theme.onEmergencyRed
 import com.example.cycloneconnect.viewmodel.SosViewModel
 import java.text.DateFormat
 import java.util.Locale
-import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,15 +88,28 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                     context, Manifest.permission.ACCESS_COARSE_LOCATION
                 ) == PackageManager.PERMISSION_GRANTED
 
+    val startAnalyze = {
+        if (!locationSafetyPreferences.shareLocationWithSOS) {
+            vm.classify(message, false)
+        } else if (hasLocation) {
+            vm.classify(message, true)
+        } else {
+            permissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
     LaunchedEffect(state.saved) {
         if (state.saved) message = ""
     }
 
     // Tracks conservative UTF-8 byte budget for BLE payloads ("[UNCLASSIFIED] " = 15 bytes)
-    val bleBytesUsed = remember(message, state.priority) {
-        val trimmed = message.trim()
-        val tagged = state.priority?.let { "[${it.uppercase(Locale.ROOT)}] $trimmed" } ?: trimmed
-        tagged.toByteArray(Charsets.UTF_8).size
+    val bleBytesUsed = remember(message) {
+        message.trim().toByteArray(Charsets.UTF_8).size
     }
     val bleByteLimit = if (state.priority != null) 140 else 125
 
@@ -237,38 +250,6 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                         }
                     )
 
-                    Button(
-                        onClick = {
-                            if (!locationSafetyPreferences.shareLocationWithSOS) {
-                                vm.classify(message, false)
-                            } else if (hasLocation) {
-                                vm.classify(message, true)
-                            } else {
-                                permissionLauncher.launch(
-                                    arrayOf(
-                                        Manifest.permission.ACCESS_FINE_LOCATION,
-                                        Manifest.permission.ACCESS_COARSE_LOCATION
-                                    )
-                                )
-                            }
-                        },
-                        enabled = message.isNotBlank() && !state.busy,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        if (state.busy) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text("Analysing…")
-                        } else {
-                            Text("Analyse emergency")
-                        }
-                    }
-
                     state.error?.let { errorText ->
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
@@ -333,7 +314,7 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                 }
             }
 
-            // 3. Classification result & save card (no duplicate message echo)
+            // 3. Classification result card (Save locally moved into BleSosSection below Send)
             AnimatedVisibility(
                 visible = state.priority != null,
                 enter = if (reduceAnimations) EnterTransition.None else fadeIn() + expandVertically(),
@@ -367,7 +348,10 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                             )
                         }
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Icon(
                                 imageVector = Icons.Filled.LocationOn,
                                 contentDescription = null,
@@ -380,26 +364,9 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                                     "GPS: ${formatCoords(it.lat, it.lon)}"
                                 } ?: "Location not attached",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
                             )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Button(
-                                onClick = { vm.save(message) },
-                                enabled = !state.busy && message.isNotBlank(),
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Text(
-                                    text = if (state.busy) "Saving…" else "Save locally",
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
                             OutlinedButton(
                                 onClick = { vm.reset() },
                                 shape = RoundedCornerShape(12.dp)
@@ -417,12 +384,16 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                 }
             }
 
-            // 4. Offline BLE integration (auto-receiver + direct send)
+            // 4. Offline BLE integration (combined Analyse & Send + Save locally below)
             BleSosSection(
                 message = message,
                 priority = state.priority,
                 gps = state.fix?.let { "%.4f,%.4f".format(Locale.US, it.lat, it.lon) },
-                onSent = { message = ""; vm.reset() }
+                onSent = { message = ""; vm.reset() },
+                isAnalyzing = state.busy,
+                onAnalyze = startAnalyze,
+                onSaveLocally = { vm.save(message) },
+                canSaveLocally = state.priority != null
             )
 
             // 5. Saved SOS requests
