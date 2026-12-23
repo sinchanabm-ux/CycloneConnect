@@ -31,7 +31,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.cycloneconnect.data.ble.BleSosManager
+import com.example.cycloneconnect.data.ble.RelayStore
+import kotlinx.coroutines.delay
 import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
 
 private val RECEIVED_TAG_REGEX =
     Regex("^\\[(LOW|HIGH|CRITICAL|UNCLASSIFIED)]\\s*(.*)$", RegexOption.DOT_MATCHES_ALL)
@@ -40,6 +43,8 @@ private val RECEIVED_TAG_REGEX =
 fun BleSosSection(
     message: String,
     priority: String?,
+    gps: String?,
+    onSent: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -53,6 +58,10 @@ fun BleSosSection(
     var pausedByUser by remember { mutableStateOf(false) }
     var startReceiverAfterBluetooth by remember { mutableStateOf(false) }
     var sendPayloadAfterEnable by remember { mutableStateOf<String?>(null) }
+    var userSending by remember { mutableStateOf(false) }
+    val currentOnSent by rememberUpdatedState(onSent)
+    val relay = remember { RelayStore(context.applicationContext) }
+    val done = remember { mutableSetOf<String>() }
 
     val permissions = remember {
         if (Build.VERSION.SDK_INT >= 31) arrayOf(
@@ -113,8 +122,14 @@ fun BleSosSection(
     DisposableEffect(Unit) {
         val instance = BleSosManager(
             context = context.applicationContext,
-            onStatus = { status = it },
-            onMessage = { received = it },
+            onStatus = {
+                status = it
+                if (userSending && it == "SOS sent to nearby phone.") {
+                    userSending = false
+                    currentOnSent()
+                }
+            },
+            onMessage = { raw -> relay.receive(raw)?.let { received = it } },
             onSendingChanged = { isSending = it }
         )
         manager = instance
@@ -143,6 +158,18 @@ fun BleSosSection(
         }
     }
 
+    LaunchedEffect(permissionsReady, pausedByUser) {
+        var turn = 0
+        while (permissionsReady && !pausedByUser) {
+            delay(30_000.milliseconds)
+            val queue = relay.outgoing()
+            if (!isSending && bluetoothEnabled() && queue.isNotEmpty()) {
+                userSending = false
+                manager?.send(queue[turn++ % queue.size], done)
+            }
+        }
+    }
+
     DisposableEffect(lifecycleOwner, permissionsReady, pausedByUser) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME &&
@@ -157,9 +184,11 @@ fun BleSosSection(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val payload = priority?.let { "[${it.uppercase(Locale.ROOT)}] ${message.trim()}" }
+    val payload = priority?.let {
+        "[${it.uppercase(Locale.ROOT)}] ${message.trim()}" + (gps?.let { g -> "\nGPS $g" } ?: "")
+    }
     val payloadBytes = payload?.toByteArray(Charsets.UTF_8)?.size ?: 0
-    val tooLong = payload != null && payloadBytes > 180
+    val tooLong = payload != null && payloadBytes > 165
 
     val dotColor: Color = when {
         pausedByUser -> MaterialTheme.colorScheme.outline
@@ -301,7 +330,7 @@ fun BleSosSection(
 
                 if (tooLong) {
                     Text(
-                        text = "Payload is $payloadBytes/180 bytes — shorten your message to send via Bluetooth.",
+                        text = "Payload is $payloadBytes/165 bytes — shorten your message to send via Bluetooth.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -315,6 +344,7 @@ fun BleSosSection(
 
                 Button(
                     onClick = {
+                        userSending = true
                         val toSend = payload ?: return@Button
                         if (!permissionsReady) {
                             sendPayloadAfterEnable = toSend
@@ -330,10 +360,10 @@ fun BleSosSection(
                             )
                         } else {
                             pausedByUser = false
-                            manager?.send(toSend)
+                            manager?.send(relay.queueOwn(toSend))
                         }
                     },
-                    enabled = priority != null && message.isNotBlank() && !tooLong && !isSending,
+                    enabled = priority != null && message.isNotBlank() && !tooLong,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {

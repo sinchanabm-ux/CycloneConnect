@@ -152,6 +152,11 @@ import java.util.UUID
                         else
                             "Receiver active and discoverable nearby."
                     )
+                    if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                        mainHandler.postDelayed({
+                            if (server != null && scanCallback == null && client == null) startReceiving()
+                        }, 800)
+                    }
                 }
 
                 override fun onCharacteristicWriteRequest(
@@ -225,7 +230,7 @@ import java.util.UUID
         }
     }
 
-    fun send(message: String) {
+    fun send(message: String, done: MutableSet<String> = mutableSetOf()) {
         if (message.isBlank()) {
             postStatus("Enter an SOS message first.")
             return
@@ -280,7 +285,7 @@ import java.util.UUID
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
                     postStatus("Connected — preparing SOS…")
                     try {
-                        val started = gatt.discoverServices()
+                        val started = gatt.requestMtu(185) || gatt.discoverServices()
                         if (!started) {
                             postStatus("Could not inspect nearby receiver.")
                             pendingMessage = null
@@ -292,6 +297,15 @@ import java.util.UUID
                         safeClose(gatt)
                         postSending(false)
                     }
+                }
+            }
+
+            override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
+                try {
+                    if (!gatt.discoverServices()) safeDisconnect(gatt)
+                } catch (_: SecurityException) {
+                    safeClose(gatt)
+                    postSending(false)
                 }
             }
 
@@ -338,6 +352,7 @@ import java.util.UUID
                 pendingMessage = null
                 if (status == BluetoothGatt.GATT_SUCCESS) {
                     lastWriteSucceeded = true
+                    done.add("${gatt.device.address}$message")
                     postStatus("SOS sent to nearby phone.")
                 } else {
                     postStatus("SOS transmission failed (code $status).")
@@ -350,6 +365,7 @@ import java.util.UUID
         val callback = object : ScanCallback() {
             // In ScanCallback:
             override fun onScanResult(callbackType: Int, result: ScanResult) {
+                if ("${result.device.address}$message" in done || scanCallback !== this) return
                 val device = result.device
                 stopScanning()
                 postStatus("Nearby receiver found — connecting…")

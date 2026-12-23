@@ -193,6 +193,7 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                         )
                     )
                 }
+                com.example.cycloneconnect.data.sos.SosSyncScheduler.enqueue(getApplication())
                 state.value = SosUiState(saved = true)
             } catch (e: Exception) {
                 state.value = SosUiState(

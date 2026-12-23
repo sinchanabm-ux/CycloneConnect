@@ -98,7 +98,7 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
         val tagged = state.priority?.let { "[${it.uppercase(Locale.ROOT)}] $trimmed" } ?: trimmed
         tagged.toByteArray(Charsets.UTF_8).size
     }
-    val bleByteLimit = if (state.priority != null) 180 else 165
+    val bleByteLimit = if (state.priority != null) 140 else 125
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -420,7 +420,9 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
             // 4. Offline BLE integration (auto-receiver + direct send)
             BleSosSection(
                 message = message,
-                priority = state.priority
+                priority = state.priority,
+                gps = state.fix?.let { "%.4f,%.4f".format(Locale.US, it.lat, it.lon) },
+                onSent = { message = ""; vm.reset() }
             )
 
             // 5. Saved SOS requests
