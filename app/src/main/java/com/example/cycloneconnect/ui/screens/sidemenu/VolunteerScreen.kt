@@ -1,9 +1,6 @@
 package com.example.cycloneconnect.ui.screens.sidemenu
 
 import android.widget.Toast
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,15 +21,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,11 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -74,6 +63,20 @@ import com.example.cycloneconnect.data.volunteer.VolunteerRegistrationDatabase
 import com.example.cycloneconnect.data.volunteer.VolunteerRegistrationEntity
 import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.rememberDateRangePickerState
+import androidx.compose.ui.semantics.Role
+import com.example.cycloneconnect.data.volunteer.AvailabilityPeriod
+import com.example.cycloneconnect.data.volunteer.toStorageString
 
 private val volunteerInterests = listOf(
     "Rescue and relief support",
@@ -83,6 +86,29 @@ private val volunteerInterests = listOf(
     "Communication and awareness",
     "Other"
 )
+
+private val dailyCommitments = listOf("A few hours", "Half day", "Full day")
+
+@Composable
+private fun CompactCheckboxRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    // The whole row is the tap target, so rows can sit close together.
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 40.dp)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(text = label, style = MaterialTheme.typography.bodyMedium)
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,7 +121,6 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
     var stateName by remember { mutableStateOf("") }
     var pinCode by remember { mutableStateOf("") }
     var availabilityDuration by remember { mutableStateOf("") }
-    var durationMenuExpanded by remember { mutableStateOf(false) }
     var previousExperience by remember { mutableStateOf("") }
     var additionalSkills by remember { mutableStateOf("") }
     var consentToContact by remember { mutableStateOf(false) }
@@ -105,12 +130,8 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
     var allCities by remember { mutableStateOf<List<CoastalCity>>(emptyList()) }
     var suggestions by remember { mutableStateOf<List<CoastalCity>>(emptyList()) }
     var selectedInterests by remember { mutableStateOf(setOf<String>()) }
-    var preferredDate by remember { mutableStateOf("") }
-    var preferredTime by remember { mutableStateOf("") }
-    var showDatePicker by remember { mutableStateOf(false) }
-    var showTimePicker by remember { mutableStateOf(false) }
-    val datePickerState = rememberDatePickerState()
-    val timePickerState = rememberTimePickerState()
+    var periods by remember { mutableStateOf(listOf<AvailabilityPeriod>()) }
+    var showRangePicker by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var submitted by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
@@ -339,107 +360,117 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                 )
 
                 Text("AVAILABILITY", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                // The trailing action buttons provide a reliable tap target; the fields
-                // remain read-only so the keyboard never opens for date/time selection.
-                OutlinedTextField(
-                    value = preferredDate,
-                    onValueChange = {},
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showDatePicker = true },
-                    label = { Text("Preferred volunteer date") },
-                    placeholder = { Text("Select a date") },
-                    readOnly = true,
-                    singleLine = true,
-                    trailingIcon = {
-                        IconButton(onClick = { showDatePicker = true }) {
-                            Icon(Icons.Default.CalendarMonth, contentDescription = "Choose date")
-                        }
-                    }
+                Text(
+                    text = "Add every period you are free. You can add more than one.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                OutlinedTextField(
-                    value = preferredTime,
-                    onValueChange = {},
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showTimePicker = true },
-                    label = { Text("Available time") },
-                    placeholder = { Text("Select a time") },
-                    readOnly = true,
-                    singleLine = true,
-                    trailingIcon = {
-                        IconButton(onClick = { showTimePicker = true }) {
-                            Icon(Icons.Default.AccessTime, contentDescription = "Choose time")
-                        }
-                    }
-                )
-
-                if (showDatePicker) {
-                    DatePickerDialog(
-                        onDismissRequest = { showDatePicker = false },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                datePickerState.selectedDateMillis?.let { millis ->
-                                    preferredDate = SimpleDateFormat(
-                                        "dd MMM yyyy",
-                                        Locale.getDefault()
-                                    ).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
-                                        .format(Date(millis))
-                                }
-                                showDatePicker = false
-                            }) { Text("OK") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showDatePicker = false }) {
-                                Text("Cancel")
+                periods.forEach { period ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        border = highContrastCardBorder()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(period.label(), style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    text = if (period.days == 1) "1 day" else "${period.days} days",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            IconButton(onClick = {
+                                periods = periods - period
+                                submitted = false
+                                errorMessage = null
+                            }) {
+                                Icon(Icons.Default.Close, contentDescription = "Remove ${period.label()}")
                             }
                         }
-                    ) {
-                        DatePicker(state = datePickerState)
                     }
                 }
 
-                if (showTimePicker) {
-                    AlertDialog(
-                        onDismissRequest = { showTimePicker = false },
-                        title = { Text("Select available time") },
-                        text = { TimePicker(state = timePickerState) },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                preferredTime = String.format(
-                                    Locale.getDefault(),
-                                    "%02d:%02d",
-                                    timePickerState.hour,
-                                    timePickerState.minute
-                                )
-                                showTimePicker = false
-                            }) { Text("OK") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showTimePicker = false }) {
-                                Text("Cancel")
-                            }
+                OutlinedButton(
+                    onClick = { showRangePicker = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.CalendarMonth, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(if (periods.isEmpty()) "Add dates" else "Add another period")
+                }
+
+                if (showRangePicker) {
+                    val today = remember { AvailabilityPeriod.todayUtcMillis() }
+                    val rangeState = rememberDateRangePickerState(
+                        selectableDates = object : SelectableDates {
+                            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= today
                         }
                     )
+                    // A start date with no end date counts as a single day.
+                    val picked = rangeState.selectedStartDateMillis?.let { start ->
+                        AvailabilityPeriod(start, rangeState.selectedEndDateMillis ?: start)
+                    }
+                    val overlaps = picked != null && periods.any { it.overlaps(picked) }
+
+                    DatePickerDialog(
+                        onDismissRequest = { showRangePicker = false },
+                        confirmButton = {
+                            TextButton(
+                                enabled = picked != null && !overlaps,
+                                onClick = {
+                                    picked?.let { period ->
+                                        periods = (periods + period).sortedBy { it.startMillis }
+                                        submitted = false
+                                        errorMessage = null
+                                    }
+                                    showRangePicker = false
+                                }
+                            ) { Text("Add") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showRangePicker = false }) { Text("Cancel") }
+                        }
+                    ) {
+                        DateRangePicker(
+                            state = rangeState,
+                            modifier = Modifier.weight(1f),
+                            title = {
+                                Text(
+                                    text = "Select dates",
+                                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp),
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            },
+                            headline = {
+                                Text(
+                                    text = picked?.label() ?: "Start date – End date",
+                                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 12.dp),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            },
+                            showModeToggle = false
+                        )
+                    }
                 }
 
-                OutlinedTextField(
-                    value = availabilityDuration,
-                    onValueChange = {},
-                    modifier = Modifier.fillMaxWidth().clickable { durationMenuExpanded = true },
-                    label = { Text("Availability duration") },
-                    placeholder = { Text("Choose how long you are available") },
-                    readOnly = true,
-                    trailingIcon = { TextButton(onClick = { durationMenuExpanded = true }) { Text("Choose") } }
-                )
-                DropdownMenu(expanded = durationMenuExpanded, onDismissRequest = { durationMenuExpanded = false }) {
-                    listOf("A few hours", "Half day", "Full day", "Multiple days").forEach { option ->
-                        DropdownMenuItem(text = { Text(option) }, onClick = {
-                            availabilityDuration = option
-                            durationMenuExpanded = false
-                            submitted = false
-                        })
+                Text("Time you can give each day", style = MaterialTheme.typography.bodyMedium)
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    dailyCommitments.forEachIndexed { index, option ->
+                        SegmentedButton(
+                            selected = availabilityDuration == option,
+                            onClick = {
+                                availabilityDuration = option
+                                submitted = false
+                                errorMessage = null
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(index, dailyCommitments.size)
+                        ) {
+                            Text(option)
+                        }
                     }
                 }
 
@@ -456,26 +487,17 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                volunteerInterests.forEach { interest ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
+                Column {
+                    volunteerInterests.forEach { interest ->
+                        CompactCheckboxRow(
+                            label = interest,
                             checked = interest in selectedInterests,
                             onCheckedChange = { checked ->
-                                selectedInterests = if (checked) {
-                                    selectedInterests + interest
-                                } else {
-                                    selectedInterests - interest
-                                }
+                                selectedInterests =
+                                    if (checked) selectedInterests + interest else selectedInterests - interest
                                 submitted = false
                                 errorMessage = null
                             }
-                        )
-                        Text(
-                            text = interest,
-                            style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
@@ -497,10 +519,11 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                     minLines = 2,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = consentToContact, onCheckedChange = { consentToContact = it; submitted = false; errorMessage = null })
-                    Text("I agree to be contacted about volunteer opportunities.", style = MaterialTheme.typography.bodySmall)
-                }
+                CompactCheckboxRow(
+                    label = "I agree to be contacted about volunteer opportunities.",
+                    checked = consentToContact,
+                    onCheckedChange = { consentToContact = it; submitted = false; errorMessage = null }
+                )
 
                 errorMessage?.let { message ->
                     Text(
@@ -522,8 +545,8 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                             Text("Registration saved successfully", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                             Text("Name: $fullName", color = MaterialTheme.colorScheme.onSecondaryContainer)
                             Text("Phone: $phoneNumber", color = MaterialTheme.colorScheme.onSecondaryContainer)
-                            Text("Location: ${selectedLocation.orEmpty()}, $stateName ${pinCode}", color = MaterialTheme.colorScheme.onSecondaryContainer)
-                            Text("Availability: $preferredDate at $preferredTime ($availabilityDuration)", color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Text("Location: ${selectedLocation.orEmpty()}, $stateName $pinCode", color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Text("Available: ${periods.joinToString { it.label() }} ($availabilityDuration each day)", color = MaterialTheme.colorScheme.onSecondaryContainer)
                             Text("Interests: ${selectedInterests.joinToString()}", color = MaterialTheme.colorScheme.onSecondaryContainer)
                             Text("Saved only on this device. It has not been sent to a server or assigned to an emergency response team.", color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.bodySmall)
                         }
@@ -538,8 +561,7 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                             emailAddress.isNotBlank() && !android.util.Patterns.EMAIL_ADDRESS.matcher(emailAddress).matches() -> "Please enter a valid email address."
                             pinCode.isNotBlank() && pinCode.length != 6 -> "Please enter a valid 6-digit PIN code."
                             selectedLocation == null -> "Please type your city/district and select a suggestion."
-                            preferredDate.isBlank() -> "Please select your preferred volunteer date."
-                            preferredTime.isBlank() -> "Please select your available time."
+                            periods.isEmpty() -> "Please add at least one period you are available."
                             stateName.isBlank() -> "Please enter your state."
                             availabilityDuration.isBlank() -> "Please select your availability duration."
                             !consentToContact -> "Please agree to be contacted about volunteer opportunities."
@@ -555,8 +577,7 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                                         phoneNumber = phoneNumber.trim(),
                                         cityDistrict = selectedLocation.orEmpty(),
                                         interests = selectedInterests.joinToString(" | "),
-                                        preferredDate = preferredDate,
-                                        preferredTime = preferredTime,
+                                        preferredDate = periods.toStorageString(),
                                         emailAddress = emailAddress.trim(),
                                         state = stateName.trim(),
                                         pinCode = pinCode.trim(),
@@ -574,7 +595,7 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                                         "Volunteer registration saved successfully!",
                                         Toast.LENGTH_SHORT
                                     ).show()
-                                } catch (exception: Exception) {
+                                } catch (_: Exception) {
                                     errorMessage = "Could not save registration locally. Please try again."
                                     submitted = false
                                 } finally {
