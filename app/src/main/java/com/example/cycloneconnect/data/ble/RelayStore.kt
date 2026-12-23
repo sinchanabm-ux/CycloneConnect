@@ -14,8 +14,14 @@ class RelayStore(context: Context) {
     }
 
     private fun live(): Map<String, List<String>> = prefs.all
-        .mapValues { (it.value as String).split("|", limit = 3) }
-        .filterValues { it[0].toLong() > System.currentTimeMillis() }
+        .mapNotNull { (key, value) ->
+            val raw = value as? String ?: return@mapNotNull null
+            val parts = raw.split("|", limit = 3)
+            if (parts.size < 3) return@mapNotNull null
+            val expiresAt = parts[0].toLongOrNull() ?: return@mapNotNull null
+            if (expiresAt > System.currentTimeMillis()) key to parts else null
+        }
+        .toMap()
 
     fun queueOwn(text: String): String {
         val id = UUID.randomUUID().toString().take(8)
@@ -25,13 +31,14 @@ class RelayStore(context: Context) {
 
     /** Returns the text to display, or null if already seen. */
     fun receive(raw: String): String? {
-        val (id, hops, text) = frame.matchEntire(raw)?.destructured ?: return raw
+        val match = frame.matchEntire(raw) ?: return raw
+        val (id, hops, text) = match.destructured
         if (id in live()) return null
-        save(id, hops.toInt() - 1, text)   // below 0 means don't forward
+        save(id, hops.toInt() - 1, text) // below 0 means don't forward
         return text
     }
 
     fun outgoing(): List<String> = live()
-        .filterValues { it[1].toInt() >= 0 }
+        .filterValues { (it[1].toIntOrNull() ?: -1) >= 0 }
         .map { (id, v) -> "R|$id|${v[1]}|${v[2]}" }
 }

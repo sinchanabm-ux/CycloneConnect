@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -29,10 +30,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.example.cycloneconnect.data.ble.BleSosManager
+import com.example.cycloneconnect.data.ble.BleSosManagerProvider
 import com.example.cycloneconnect.data.ble.RelayStore
+import kotlinx.coroutines.delay
 import java.util.Locale
-import com.example.cycloneconnect.ui.theme.highContrastCardBorder
+import kotlin.time.Duration.Companion.milliseconds
 
 private val RECEIVED_TAG_REGEX =
     Regex("^\\[(LOW|HIGH|CRITICAL|UNCLASSIFIED)]\\s*(.*)$", RegexOption.DOT_MATCHES_ALL)
@@ -51,7 +53,6 @@ fun BleSosSection(
     var status by remember { mutableStateOf("Preparing nearby SOS receiver…") }
     var isSending by remember { mutableStateOf(false) }
     var received by remember { mutableStateOf("") }
-    var manager by remember { mutableStateOf<BleSosManager?>(null) }
     var permissionsReady by remember { mutableStateOf(false) }
     var pausedByUser by remember { mutableStateOf(false) }
     var startReceiverAfterBluetooth by remember { mutableStateOf(false) }
@@ -60,6 +61,29 @@ fun BleSosSection(
     val currentOnSent by rememberUpdatedState(onSent)
     val relay = remember { RelayStore(context.applicationContext) }
     val done = remember { mutableSetOf<String>() }
+
+    // Single shared singleton instance — avoids dual GATT server / advertiser collisions
+    val manager = remember { BleSosManagerProvider.getInstance(context.applicationContext) }
+    val isScanning by manager.isScanning.collectAsState()
+    val isBroadcasting by manager.isBroadcasting.collectAsState()
+    val receivedBeacons by manager.receivedBeacons.collectAsState()
+
+    DisposableEffect(manager) {
+        manager.setCallbacks(
+            onStatus = {
+                status = it
+                if (userSending && it == "SOS sent to nearby phone.") {
+                    userSending = false
+                    currentOnSent()
+                }
+            },
+            onMessage = { raw -> relay.receive(raw)?.let { received = it } },
+            onSendingChanged = { isSending = it }
+        )
+        onDispose {
+            manager.close()
+        }
+    }
 
     val permissions = remember {
         if (Build.VERSION.SDK_INT >= 31) arrayOf(
@@ -81,11 +105,9 @@ fun BleSosSection(
             val pending = sendPayloadAfterEnable
             sendPayloadAfterEnable = null
             if (pending != null) {
-                userSending = true
-                manager?.startReceiving()
-                manager?.send(relay.queueOwn(pending), done)
+                manager.send(pending, done)
             } else if (startReceiverAfterBluetooth && !pausedByUser) {
-                manager?.startReceiving()
+                manager.startReceiving()
             }
             startReceiverAfterBluetooth = false
         } else {
@@ -104,9 +126,9 @@ fun BleSosSection(
                 val pending = sendPayloadAfterEnable
                 sendPayloadAfterEnable = null
                 if (pending != null) {
-                    manager?.send(pending)
+                    manager.send(pending, done)
                 } else if (!pausedByUser) {
-                    manager?.startReceiving()
+                    manager.startReceiving()
                 }
             } else {
                 startReceiverAfterBluetooth = sendPayloadAfterEnable == null
@@ -119,26 +141,6 @@ fun BleSosSection(
         }
     }
 
-    DisposableEffect(Unit) {
-        val instance = BleSosManager(
-            context = context.applicationContext,
-            onStatus = {
-                status = it
-                if (userSending && it == "SOS sent to nearby phone.") {
-                    userSending = false
-                    currentOnSent()
-                }
-            },
-            onMessage = { raw -> relay.receive(raw)?.let { received = it } },
-            onSendingChanged = { isSending = it }
-        )
-        manager = instance
-        onDispose {
-            instance.close()
-            manager = null
-        }
-    }
-
     LaunchedEffect(Unit) {
         val missing = permissions.filter {
             ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
@@ -146,7 +148,7 @@ fun BleSosSection(
         if (missing.isEmpty()) {
             permissionsReady = true
             if (bluetoothEnabled()) {
-                manager?.startReceiving()
+                manager.startReceiving()
             } else {
                 startReceiverAfterBluetooth = true
                 status = "Turn on Bluetooth to start receiving nearby SOS."
@@ -158,6 +160,18 @@ fun BleSosSection(
         }
     }
 
+    LaunchedEffect(permissionsReady, pausedByUser) {
+        var turn = 0
+        while (permissionsReady && !pausedByUser) {
+            delay(30_000.milliseconds)
+            val queue = relay.outgoing()
+            if (!isSending && bluetoothEnabled() && queue.isNotEmpty()) {
+                userSending = false
+                manager.send(queue[turn++ % queue.size], done)
+            }
+        }
+    }
+
     DisposableEffect(lifecycleOwner, permissionsReady, pausedByUser) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME &&
@@ -165,7 +179,7 @@ fun BleSosSection(
                 permissionsReady &&
                 bluetoothEnabled()
             ) {
-                manager?.startReceiving()
+                manager.startReceiving()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -195,7 +209,6 @@ fun BleSosSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Received SOS alert banner (shown only when a nearby SOS arrives)
         if (received.isNotBlank()) {
             val match = RECEIVED_TAG_REGEX.matchEntire(received.trim())
             val tag = match?.groupValues?.get(1)
@@ -205,7 +218,7 @@ fun BleSosSection(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
-                border = highContrastCardBorder()
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
@@ -250,12 +263,11 @@ fun BleSosSection(
             }
         }
 
-        // Single unified BLE receiver & send card
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = highContrastCardBorder()
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -294,12 +306,12 @@ fun BleSosSection(
                                         Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
                                     )
                                 } else {
-                                    manager?.startReceiving()
+                                    manager.startReceiving()
                                 }
                             } else {
                                 pausedByUser = true
                                 isSending = false
-                                manager?.close()
+                                manager.close()
                                 status = "Receiver paused."
                             }
                         },
@@ -309,12 +321,21 @@ fun BleSosSection(
                     }
                 }
 
-                // Single live status line (no duplicate status card)
                 Text(
                     text = status,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                if (isScanning || isBroadcasting || receivedBeacons.isNotEmpty()) {
+                    Text(
+                        text = "Beacons seen: ${receivedBeacons.size}" +
+                                (if (isBroadcasting) " • Broadcasting" else "") +
+                                (if (isScanning) " • Scanning" else ""),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
                 if (tooLong) {
                     Text(
@@ -325,8 +346,6 @@ fun BleSosSection(
                 }
 
                 val sendingLabel = when {
-                    status.startsWith("SOS sent") -> "Sent ✓"
-                    !userSending -> "Relaying SOS…"
                     status.startsWith("Searching") -> "Searching…"
                     status.startsWith("Nearby receiver") -> "Connecting…"
                     else -> "Sending SOS…"
@@ -349,14 +368,11 @@ fun BleSosSection(
                                 Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
                             )
                         } else {
-                            if (pausedByUser) {
-                                pausedByUser = false
-                                manager?.startReceiving()
-                            }
-                            manager?.send(relay.queueOwn(toSend), done)
+                            pausedByUser = false
+                            manager.send(relay.queueOwn(toSend), done)
                         }
                     },
-                    enabled = !isSending && priority != null && message.isNotBlank() && !tooLong,
+                    enabled = priority != null && message.isNotBlank() && !tooLong,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {

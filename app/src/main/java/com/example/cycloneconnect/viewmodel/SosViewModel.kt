@@ -5,21 +5,22 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.cycloneconnect.data.location.GpsFix
 import com.example.cycloneconnect.data.location.getCurrentFix
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.flow.first
 import com.example.cycloneconnect.data.preferences.SettingsDataStore
 import com.example.cycloneconnect.data.sos.DistilBertPriorityClassifier
 import com.example.cycloneconnect.data.sos.SosBackendClient
 import com.example.cycloneconnect.data.sos.SosDatabase
 import com.example.cycloneconnect.data.sos.SosRequest
+import com.example.cycloneconnect.data.sos.SosSyncScheduler
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class SosUiState(
     val busy: Boolean = false,
@@ -39,8 +40,6 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
     private var classifyJob: Job? = null
     private var classifiedMessage: String? = null
 
-    private var bleJob: Job? = null
-
     private val requestsState = MutableStateFlow<List<SosRequest>>(emptyList())
     val requests: StateFlow<List<SosRequest>> = requestsState.asStateFlow()
 
@@ -58,15 +57,12 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
             val previousState = state.value
             state.value = previousState.copy(busy = true, error = null)
             try {
-                val result = withContext(Dispatchers.IO) {
+                withContext(Dispatchers.IO) {
                     val dao = database.sosRequestDao()
                     val pending = dao.getPendingRequests()
-                    if (pending.isEmpty()) {
-                        return@withContext "No pending SOS requests were found."
-                    }
+                    if (pending.isEmpty()) return@withContext
 
                     val client = SosBackendClient()
-                    var uploaded = 0
                     for (request in pending) {
                         val receipt = client.submit(request)
                         val updated = dao.markReceivedByBackend(
@@ -79,11 +75,8 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                                 "Backend received the SOS, but the local status could not be updated."
                             )
                         }
-                        uploaded++
                     }
-                    "Uploaded $uploaded SOS request(s)."
                 }
-                // Successful delivery is reflected in the saved-request list by Room.
                 state.value = state.value.copy(busy = false, error = null)
             } catch (e: CancellationException) {
                 throw e
@@ -116,7 +109,7 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                     withContext(Dispatchers.IO) { getCurrentFix(getApplication()) }
                 } else null
 
-                if (!kotlin.coroutines.coroutineContext.isActive) return@launch
+                if (!coroutineContext.isActive) return@launch
                 classifiedMessage = requestedMessage
                 state.value = SosUiState(
                     priority = priority,
@@ -193,7 +186,7 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                         )
                     )
                 }
-                com.example.cycloneconnect.data.sos.SosSyncScheduler.enqueue(getApplication())
+                SosSyncScheduler.enqueue(getApplication())
                 state.value = SosUiState(saved = true)
             } catch (e: Exception) {
                 state.value = SosUiState(
@@ -203,29 +196,21 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-
     /** Continue through the shared SOS workflow when priority inference fails. */
     fun markUnclassified(message: String) {
         val cleanMessage = message.trim()
-
         if (cleanMessage.isBlank()) {
-            state.value = state.value.copy(
-                error = "Enter an emergency description."
-            )
+            state.value = state.value.copy(error = "Enter an emergency description.")
             return
         }
-
         classifyJob?.cancel()
         classifyJob = null
-
         classifiedMessage = cleanMessage
-
         state.value = SosUiState(
             priority = "Unclassified",
             error = null
         )
     }
-
 
     fun reset() {
         classifyJob?.cancel()
