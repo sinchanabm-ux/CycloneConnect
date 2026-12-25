@@ -21,6 +21,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
+
+private const val LOCATION_TIMEOUT_MS = 8_000L
 
 data class SosUiState(
     val busy: Boolean = false,
@@ -106,7 +110,10 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                 val prefs = settings.locationSafetyPreferences.first()
                 val mayAttachLocation = prefs.shareLocationWithSOS
                 val fix = if (hasPermission && mayAttachLocation) {
-                    withContext(Dispatchers.IO) { getCurrentFix(getApplication()) }
+                    // Offline or indoors a fix can take very long. An SOS must not wait for it.
+                    withTimeoutOrNull(LOCATION_TIMEOUT_MS.milliseconds) {
+                        withContext(Dispatchers.IO) { getCurrentFix(getApplication()) }
+                    }
                 } else null
 
                 if (!coroutineContext.isActive) return@launch

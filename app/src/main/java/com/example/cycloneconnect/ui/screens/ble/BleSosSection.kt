@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.util.Log
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -23,8 +23,6 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,89 +31,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.cycloneconnect.data.ble.BleProblem
+import com.example.cycloneconnect.data.ble.BleRelayService
+import com.example.cycloneconnect.data.ble.BleSosManager
 import com.example.cycloneconnect.data.ble.BleSosManagerProvider
+import com.example.cycloneconnect.data.ble.InboxMessage
 import com.example.cycloneconnect.data.ble.RelayStore
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
-
-private const val TAG = "BleSosSection"
 
 private val RECEIVED_TAG_REGEX =
     Regex("^\\[(R|Y|G|U|LOW|HIGH|CRITICAL|UNCLASSIFIED)]\\s*(.*)$", RegexOption.DOT_MATCHES_ALL)
 
-data class ReceivedSosItem(
-    val id: String = UUID.randomUUID().toString(),
+private class ReceivedSosItem(
+    val id: String,
     val priorityLabel: String?,
     val body: String,
     val gps: String?,
-    val receivedAtMs: Long = System.currentTimeMillis()
-)
-
-data class SentSosItem(
-    val id: String = UUID.randomUUID().toString(),
-    val body: String,
-    val gps: String?,
-    val sentAtMs: Long = System.currentTimeMillis()
-)
-
-private val ReceivedHistorySaver = Saver<MutableList<ReceivedSosItem>, ArrayList<ArrayList<String?>>>(
-    save = { list ->
-        ArrayList(
-            list.map { item ->
-                arrayListOf(
-                    item.id,
-                    item.priorityLabel,
-                    item.body,
-                    item.gps,
-                    item.receivedAtMs.toString()
-                )
-            }
-        )
-    },
-    restore = { rows ->
-        rows.mapNotNull { row ->
-            if (row.size < 5) return@mapNotNull null
-            ReceivedSosItem(
-                id = row[0] ?: UUID.randomUUID().toString(),
-                priorityLabel = row[1],
-                body = row[2] ?: "",
-                gps = row[3],
-                receivedAtMs = row[4]?.toLongOrNull() ?: System.currentTimeMillis()
-            )
-        }.toMutableStateList()
-    }
-)
-
-private val SentHistorySaver = Saver<MutableList<SentSosItem>, ArrayList<ArrayList<String?>>>(
-    save = { list ->
-        ArrayList(
-            list.map { item ->
-                arrayListOf(
-                    item.id,
-                    item.body,
-                    item.gps,
-                    item.sentAtMs.toString()
-                )
-            }
-        )
-    },
-    restore = { rows ->
-        rows.mapNotNull { row ->
-            if (row.size < 4) return@mapNotNull null
-            SentSosItem(
-                id = row[0] ?: UUID.randomUUID().toString(),
-                body = row[1] ?: "",
-                gps = row[2],
-                sentAtMs = row[3]?.toLongOrNull() ?: System.currentTimeMillis()
-            )
-        }.toMutableStateList()
-    }
+    val receivedAtMs: Long
 )
 
 private fun wireCodeToLabel(code: String?): String? = when (code?.uppercase(Locale.ROOT)) {
@@ -134,6 +71,19 @@ private fun splitBodyAndGps(text: String): Pair<String, String?> {
     return body to gps
 }
 
+private fun InboxMessage.toItem(): ReceivedSosItem {
+    val trimmed = text.trim()
+    val match = RECEIVED_TAG_REGEX.matchEntire(trimmed)
+    val stripped = match?.groupValues?.get(2)?.ifBlank { trimmed } ?: trimmed
+    val (body, gps) = splitBodyAndGps(stripped)
+    return ReceivedSosItem(id, wireCodeToLabel(match?.groupValues?.get(1)), body, gps, receivedAtMs)
+}
+
+private fun buildPayload(text: String, fix: String?): String =
+    text.trim() + (fix?.takeIf { it.isNotBlank() }?.let { g -> "\nGPS $g" } ?: "")
+
+private fun byteSize(text: String) = text.toByteArray(Charsets.UTF_8).size
+
 @Composable
 fun BleSosSection(
     message: String,
@@ -147,91 +97,26 @@ fun BleSosSection(
     canSaveLocally: Boolean = false
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    var status by rememberSaveable { mutableStateOf("Preparing nearby SOS receiver…") }
-    var isSending by remember { mutableStateOf(false) }
-    val receivedHistory = rememberSaveable(saver = ReceivedHistorySaver) {
-        mutableStateListOf()
-    }
-    val sentHistory = rememberSaveable(saver = SentHistorySaver) {
-        mutableStateListOf()
-    }
-    var permissionsReady by remember { mutableStateOf(false) }
-    var pausedByUser by rememberSaveable { mutableStateOf(false) }
-    var startReceiverAfterBluetooth by remember { mutableStateOf(false) }
-    var sendPayloadAfterEnable by remember { mutableStateOf<String?>(null) }
-    var sendAfterAnalyze by remember { mutableStateOf(false) }
-    var userSending by remember { mutableStateOf(false) }
-    var activeSendPayload by remember { mutableStateOf<String?>(null) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val currentOnSent by rememberUpdatedState(onSent)
-    val relay = remember { RelayStore(context.applicationContext) }
-    val done = remember { mutableSetOf<String>() }
+    val currentMessage by rememberUpdatedState(message)
+    val currentGps by rememberUpdatedState(gps)
 
-    // Single shared singleton instance — avoids dual GATT server / advertiser collisions
+    // One shared instance. It keeps running in BleRelayService after this screen closes, and
+    // it stores received and unsent messages itself, so nothing is lost with the screen.
     val manager = remember { BleSosManagerProvider.getInstance(context.applicationContext) }
-    val isScanning by manager.isScanning.collectAsState()
-    val isBroadcasting by manager.isBroadcasting.collectAsState()
-    val receivedBeacons by manager.receivedBeacons.collectAsState()
+    val status by manager.status.collectAsState()
+    val paused by manager.paused.collectAsState()
+    val inbox by manager.store.inbox.collectAsState()
+    val ownMessages by manager.store.own.collectAsState()
+    val receivedHistory = remember(inbox) { inbox.map { it.toItem() } }
 
-    fun appendReceivedSos(raw: String) {
-        val trimmed = raw.trim()
-        if (trimmed.isEmpty()) return
-        val match = RECEIVED_TAG_REGEX.matchEntire(trimmed)
-        val label = wireCodeToLabel(match?.groupValues?.get(1))
-        val stripped = match?.groupValues?.get(2)?.ifBlank { trimmed } ?: trimmed
-        val (body, parsedGps) = splitBodyAndGps(stripped)
+    var notice by remember { mutableStateOf<String?>(null) }
+    // Text the user asked to send while it still has to be analysed.
+    var sendAfterAnalyze by remember { mutableStateOf<String?>(null) }
+    var analysisSeen by remember { mutableStateOf(false) }
 
-        val duplicate = receivedHistory.firstOrNull()?.let {
-            it.priorityLabel == label && it.body == body && it.gps == parsedGps
-        } == true
-        if (!duplicate) {
-            receivedHistory.add(
-                0,
-                ReceivedSosItem(priorityLabel = label, body = body, gps = parsedGps)
-            )
-            if (receivedHistory.size > 25) {
-                receivedHistory.removeAt(receivedHistory.lastIndex)
-            }
-        }
-    }
-
-    fun recordSentSos(payloadText: String) {
-        val stripped = RECEIVED_TAG_REGEX.matchEntire(payloadText.trim())?.groupValues?.get(2)
-            ?.ifBlank { payloadText } ?: payloadText
-        val (body, parsedGps) = splitBodyAndGps(stripped)
-        sentHistory.add(0, SentSosItem(body = body, gps = parsedGps))
-        if (sentHistory.size > 15) {
-            sentHistory.removeAt(sentHistory.lastIndex)
-        }
-    }
-
-    DisposableEffect(manager) {
-        manager.setCallbacks(
-            onStatus = {
-                status = it
-                if (userSending && it == "SOS sent to nearby phone.") {
-                    userSending = false
-                    activeSendPayload?.let(::recordSentSos)
-                    activeSendPayload = null
-                    currentOnSent()
-                }
-            },
-            onMessage = { raw ->
-                Log.d(TAG, "onMessage raw=$raw")
-                relay.receive(raw)?.let { relayed ->
-                    Log.d(TAG, "relay.receive=$relayed")
-                    appendReceivedSos(relayed)
-                }
-            },
-            onSendingChanged = { isSending = it }
-        )
-        onDispose {
-            manager.close()
-        }
-    }
-
-    val permissions = remember {
+    val required = remember {
         if (Build.VERSION.SDK_INT >= 31) arrayOf(
             Manifest.permission.BLUETOOTH_SCAN,
             Manifest.permission.BLUETOOTH_CONNECT,
@@ -239,152 +124,113 @@ fun BleSosSection(
         ) else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
     }
 
+    fun permissionsGranted() = required.all {
+        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+    }
+
+    var permissionsReady by remember { mutableStateOf(permissionsGranted()) }
+
     fun bluetoothEnabled(): Boolean {
         val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
         return adapter?.isEnabled == true
     }
 
-    fun buildPayload(text: String, fix: String?): String =
-        text.trim() + (fix?.takeIf { it.isNotBlank() }?.let { g -> "\nGPS $g" } ?: "")
-
-    val payload = if (message.isNotBlank() && priority != null) {
-        buildPayload(message, gps)
-    } else {
-        null
-    }
-    val payloadBytes = payload?.toByteArray(Charsets.UTF_8)?.size ?: 0
-    val tooLong = payload != null && payloadBytes > 165
-
-    val enableBluetoothLauncher = rememberLauncherForActivityResult(
+    // The manager notices by itself when Bluetooth or Location is switched on.
+    val settingsLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
-    ) {
-        if (bluetoothEnabled()) {
-            val pending = sendPayloadAfterEnable
-            sendPayloadAfterEnable = null
-            if (pending != null) {
-                manager.send(relay.queueOwn(pending), done)
-            } else if (startReceiverAfterBluetooth && !pausedByUser) {
-                manager.startReceiving()
-            }
-            startReceiverAfterBluetooth = false
-        } else {
-            sendPayloadAfterEnable = null
-            activeSendPayload = null
-            status = "Bluetooth is off. Turn it on to use nearby SOS."
+    ) { }
+
+    fun startNearby() {
+        BleRelayService.start(context)
+        if (!bluetoothEnabled()) {
+            runCatching { settingsLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
         }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        val granted = grants.values.all { it }
-        permissionsReady = granted
-        if (granted) {
-            if (bluetoothEnabled()) {
-                val pending = sendPayloadAfterEnable
-                sendPayloadAfterEnable = null
-                if (pending != null) {
-                    manager.send(relay.queueOwn(pending), done)
-                } else if (!pausedByUser) {
-                    manager.startReceiving()
-                }
-            } else {
-                startReceiverAfterBluetooth = sendPayloadAfterEnable == null
-                status = "Turn on Bluetooth to start nearby SOS."
-                enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
-            }
+    ) {
+        permissionsReady = permissionsGranted()
+        if (permissionsReady) {
+            notice = null
+            startNearby()
         } else {
-            sendPayloadAfterEnable = null
-            activeSendPayload = null
-            status = "Bluetooth permission is required for nearby SOS."
+            notice = "Allow the Bluetooth permission in system settings to use nearby SOS."
         }
     }
+
+    fun requestPermissionsAndStart() {
+        permissionsReady = permissionsGranted()
+        if (permissionsReady) {
+            startNearby()
+            return
+        }
+        // Notifications are optional: they announce an SOS received in the background.
+        val wanted = if (Build.VERSION.SDK_INT >= 33) {
+            required + Manifest.permission.POST_NOTIFICATIONS
+        } else {
+            required
+        }
+        permissionLauncher.launch(wanted)
+    }
+
+    val payload = if (message.isNotBlank() && priority != null) buildPayload(message, gps) else null
+    val payloadBytes = payload?.let(::byteSize) ?: 0
+    val tooLong = payload != null && payloadBytes > BleSosManager.MAX_TEXT_BYTES
 
     fun triggerBleSend(toSend: String) {
-        Log.d(TAG, "triggerBleSend payload=$toSend")
-        userSending = true
-        activeSendPayload = toSend
-        if (!permissionsReady) {
-            sendPayloadAfterEnable = toSend
-            val missing = permissions.filter {
-                ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
-            }
-            permissionLauncher.launch(missing.toTypedArray())
-        } else if (!bluetoothEnabled()) {
-            sendPayloadAfterEnable = toSend
-            enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+        // The message is stored first, so it goes out even if permission or Bluetooth comes later.
+        if (manager.send(toSend)) {
+            notice = null
+            requestPermissionsAndStart()
+            currentOnSent()
         } else {
-            pausedByUser = false
-            manager.send(relay.queueOwn(toSend), done)
+            notice = "Message is too long for Bluetooth. Shorten it and send again."
         }
     }
 
-    LaunchedEffect(priority, isAnalyzing, sendAfterAnalyze) {
-        if (sendAfterAnalyze && !isAnalyzing && priority != null && message.isNotBlank()) {
-            sendAfterAnalyze = false
-            val builtPayload = buildPayload(message, gps)
-            if (builtPayload.toByteArray(Charsets.UTF_8).size <= 165) {
-                triggerBleSend(builtPayload)
-            }
+    LaunchedEffect(isAnalyzing, priority, sendAfterAnalyze) {
+        val requested = sendAfterAnalyze ?: return@LaunchedEffect
+        if (isAnalyzing) {
+            analysisSeen = true
+            return@LaunchedEffect
+        }
+        if (!analysisSeen && priority == null) {
+            // Not started yet (a location prompt may be open), or it failed too fast to notice.
+            do {
+                delay(1_500L.milliseconds)
+            } while (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        }
+        sendAfterAnalyze = null
+        analysisSeen = false
+        // Editing the text cancels the send. A failed analysis does not: an SOS must go out
+        // even when the priority model can't run.
+        if (currentMessage == requested) {
+            val full = buildPayload(requested, currentGps)
+            triggerBleSend(
+                if (byteSize(full) <= BleSosManager.MAX_TEXT_BYTES) full else requested.trim()
+            )
         }
     }
 
     LaunchedEffect(Unit) {
-        val missing = permissions.filter {
-            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
-        }
-        if (missing.isEmpty()) {
-            permissionsReady = true
-            if (bluetoothEnabled()) {
-                manager.startReceiving()
-            } else {
-                startReceiverAfterBluetooth = true
-                status = "Turn on Bluetooth to start receiving nearby SOS."
-                enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
-            }
+        if (manager.paused.value) return@LaunchedEffect
+        val askNotifications = Build.VERSION.SDK_INT >= 33 && permissionsGranted() &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+        if (askNotifications) {
+            BleRelayService.start(context)
+            permissionLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
         } else {
-            status = "Allow Bluetooth permission to enable nearby SOS."
-            permissionLauncher.launch(missing.toTypedArray())
+            requestPermissionsAndStart()
         }
-    }
-
-    LaunchedEffect(permissionsReady, pausedByUser) {
-        var turn = 0
-        while (permissionsReady && !pausedByUser) {
-            delay(30_000.milliseconds)
-            val queue = relay.outgoing()
-            if (!isSending && bluetoothEnabled() && queue.isNotEmpty()) {
-                userSending = false
-                manager.send(queue[turn++ % queue.size], done)
-            }
-        }
-    }
-
-    DisposableEffect(lifecycleOwner, permissionsReady, pausedByUser) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME &&
-                !pausedByUser &&
-                permissionsReady &&
-                bluetoothEnabled()
-            ) {
-                manager.startReceiving()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val colorScheme = MaterialTheme.colorScheme
     val dotColor: Color = when {
-        pausedByUser -> colorScheme.outline
-        status.contains("fail", true) ||
-                status.contains("not support", true) ||
-                status.contains("off", true) ||
-                status.contains("required", true) ||
-                status.contains("unavailable", true) -> colorScheme.error
-        status.contains("active", true) ||
-                status.contains("sent", true) ||
-                status.contains("received", true) -> colorScheme.onTertiaryContainer
+        paused -> colorScheme.outline
+        !permissionsReady || status.problem != null -> colorScheme.error
+        status.nearbyDevices > 0 -> colorScheme.onTertiaryContainer
         else -> colorScheme.primary
     }
 
@@ -424,64 +270,38 @@ fun BleSosSection(
                     )
                     TextButton(
                         onClick = {
-                            if (pausedByUser) {
-                                pausedByUser = false
-                                if (!permissionsReady) {
-                                    val missing = permissions.filter {
-                                        ContextCompat.checkSelfPermission(context, it) !=
-                                                PackageManager.PERMISSION_GRANTED
-                                    }
-                                    permissionLauncher.launch(missing.toTypedArray())
-                                } else if (!bluetoothEnabled()) {
-                                    startReceiverAfterBluetooth = true
-                                    enableBluetoothLauncher.launch(
-                                        Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
-                                    )
-                                } else {
-                                    manager.startReceiving()
-                                }
-                            } else {
-                                pausedByUser = true
-                                isSending = false
-                                manager.close()
-                                status = "Receiver paused."
-                            }
+                            if (paused) requestPermissionsAndStart() else BleRelayService.stop(context)
                         },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                     ) {
-                        Text(if (pausedByUser) "Resume" else "Pause")
+                        Text(if (paused) "Resume" else "Pause")
                     }
                 }
 
                 Text(
-                    text = status,
+                    text = notice ?: status.text,
                     style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant
                 )
 
-                if (isScanning || isBroadcasting || receivedBeacons.isNotEmpty()) {
-                    Text(
-                        text = "Beacons seen: ${receivedBeacons.size}" +
-                                (if (isBroadcasting) " • Broadcasting" else "") +
-                                (if (isScanning) " • Scanning" else ""),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colorScheme.onSurfaceVariant
-                    )
+                if (status.problem == BleProblem.BLUETOOTH_OFF) {
+                    TextButton(onClick = { startNearby() }) { Text("Turn on Bluetooth") }
+                } else if (status.problem == BleProblem.LOCATION_OFF) {
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                settingsLauncher.launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                            }
+                        }
+                    ) { Text("Turn on Location") }
                 }
 
                 if (tooLong) {
                     Text(
-                        text = "Payload is $payloadBytes/165 bytes — shorten your message to send via Bluetooth.",
+                        text = "Payload is $payloadBytes/${BleSosManager.MAX_TEXT_BYTES} bytes — shorten your message to send via Bluetooth.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.error
                     )
-                }
-
-                val sendingLabel = when {
-                    isAnalyzing -> "Analysing…"
-                    status.startsWith("Searching") -> "Searching…"
-                    status.startsWith("Nearby receiver") -> "Connecting…"
-                    else -> "Sending SOS…"
                 }
 
                 Button(
@@ -490,7 +310,8 @@ fun BleSosSection(
                         if (payload != null) {
                             triggerBleSend(payload)
                         } else if (onAnalyze != null) {
-                            sendAfterAnalyze = true
+                            analysisSeen = false
+                            sendAfterAnalyze = message
                             onAnalyze()
                         }
                     },
@@ -498,14 +319,14 @@ fun BleSosSection(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    if (isSending || isAnalyzing) {
+                    if (isAnalyzing) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
                             color = LocalContentColor.current
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text(sendingLabel)
+                        Text("Analysing…")
                     } else {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Send,
@@ -517,7 +338,7 @@ fun BleSosSection(
                             text = when {
                                 payload == null -> "Analyse & Send SOS"
                                 !permissionsReady -> "Allow Bluetooth & Send SOS"
-                                else -> "Send SOS to nearby phone"
+                                else -> "Send SOS to nearby devices"
                             }
                         )
                     }
@@ -526,7 +347,7 @@ fun BleSosSection(
                 if (onSaveLocally != null) {
                     OutlinedButton(
                         onClick = onSaveLocally,
-                        enabled = canSaveLocally && message.isNotBlank() && !isAnalyzing && !isSending,
+                        enabled = canSaveLocally && message.isNotBlank() && !isAnalyzing,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     ) {
@@ -542,7 +363,7 @@ fun BleSosSection(
             }
         }
 
-        // 2. Received SOS history stack (persists across rotation via rememberSaveable)
+        // 2. Received SOS history stack (kept on disk by the relay store)
         if (receivedHistory.isNotEmpty()) {
             val cardAccent = colorScheme.primary
 
@@ -558,7 +379,7 @@ fun BleSosSection(
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(
-                    onClick = { receivedHistory.clear() },
+                    onClick = { manager.store.clearInbox() },
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text("Clear all")
@@ -600,7 +421,7 @@ fun BleSosSection(
                                 modifier = Modifier.weight(1f)
                             )
                             IconButton(
-                                onClick = { receivedHistory.removeAll { it.id == item.id } },
+                                onClick = { manager.store.dismiss(item.id) },
                                 modifier = Modifier.size(28.dp)
                             ) {
                                 Icon(
@@ -635,8 +456,8 @@ fun BleSosSection(
             }
         }
 
-        // 3. Sent SOS history (persists across rotation via rememberSaveable)
-        if (sentHistory.isNotEmpty()) {
+        // 3. Own SOS messages and whether another device has confirmed them
+        if (ownMessages.isNotEmpty()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -648,35 +469,68 @@ fun BleSosSection(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "Sent via BLE (${sentHistory.size})",
+                        text = "Your nearby SOS messages (${ownMessages.size})",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface
                     )
-                    sentHistory.take(5).forEach { sent ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Text(
-                                text = "Sent ${timeFormatter.format(Date(sent.sentAtMs))}",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colorScheme.primary
-                            )
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = sent.body,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colorScheme.onSurfaceVariant,
-                                    maxLines = 2
-                                )
-                                sent.gps?.let { g ->
+                    ownMessages.take(5).forEach { own ->
+                        key(own.id) {
+                            val (body, ownGps) = splitBodyAndGps(own.text)
+                            // status is read here so that "expired" appears without a new message.
+                            val expired = own.deliveredAtMs == null && status.text.isNotEmpty() &&
+                                    System.currentTimeMillis() - own.queuedAtMs > RelayStore.FORWARD_MS
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
                                     Text(
-                                        text = "GPS $g",
+                                        text = when {
+                                            own.deliveredAtMs != null ->
+                                                "Delivered ${timeFormatter.format(Date(own.deliveredAtMs))}"
+                                            expired -> "Not delivered. No device came in range."
+                                            else -> "Waiting for a nearby device…"
+                                        },
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = colorScheme.onSurfaceVariant
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (expired) colorScheme.error else colorScheme.primary
+                                    )
+                                    Text(
+                                        text = body,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colorScheme.onSurfaceVariant,
+                                        maxLines = 2
+                                    )
+                                    ownGps?.let { g ->
+                                        Text(
+                                            text = "GPS $g",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    if (expired) {
+                                        TextButton(
+                                            onClick = {
+                                                manager.store.cancelOwn(own.id)
+                                                if (manager.send(own.text)) requestPermissionsAndStart()
+                                            }
+                                        ) { Text("Send again") }
+                                    }
+                                }
+                                IconButton(
+                                    onClick = { manager.store.cancelOwn(own.id) },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = "Remove this SOS and stop sending it",
+                                        tint = colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }

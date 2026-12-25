@@ -1,5 +1,6 @@
 package com.example.cycloneconnect.data.ble
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -8,52 +9,44 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.os.Binder
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.example.cycloneconnect.MainActivity
 import com.example.cycloneconnect.R
 
+/** Keeps nearby SOS running while the app is in the background or the screen is off. */
 class BleRelayService : Service() {
 
-    inner class LocalBinder : Binder() {
-        fun getManager(): BleSosManager = bleSosManager
-    }
-
-    private val binder = LocalBinder()
-    lateinit var bleSosManager: BleSosManager
-        private set
+    private lateinit var manager: BleSosManager
 
     override fun onCreate() {
         super.onCreate()
-        bleSosManager = BleSosManagerProvider.getInstance(applicationContext)
-        createNotificationChannel()
+        manager = BleSosManagerProvider.getInstance(applicationContext)
+        createNotificationChannels()
+        manager.onSosReceived = ::notifyReceived
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_STOP -> {
-                bleSosManager.stopScanning()
-                bleSosManager.stopBroadcasting()
-                bleSosManager.stopReceiving()
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
-                return START_NOT_STICKY
-            }
-            ACTION_START_SCAN -> {
-                promoteToForeground()
-                bleSosManager.startScanning()
-            }
-            ACTION_BROADCAST -> {
-                promoteToForeground()
-                val lat = intent.getDoubleExtra(EXTRA_LAT, 0.0)
-                val lon = intent.getDoubleExtra(EXTRA_LON, 0.0)
-                val type = intent.getIntExtra(EXTRA_TYPE, 0).toByte()
-                val battery = intent.getIntExtra(EXTRA_BATTERY, 100).toByte()
-                bleSosManager.broadcast(lat, lon, type, battery)
-            }
+        if (intent?.action == ACTION_STOP) {
+            manager.stop(byUser = true)
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
         }
+        // A null intent means Android restarted the service after killing the process.
+        try {
+            promoteToForeground()
+        } catch (e: Exception) {
+            // Not allowed right now, for example Bluetooth permission was revoked.
+            Log.w(TAG, "cannot run in the foreground", e)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        manager.start()
         return START_STICKY
     }
 
@@ -70,95 +63,88 @@ class BleRelayService : Service() {
         }
     }
 
+    private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
+        this,
+        0,
+        Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_IMMUTABLE
+    )
+
     private fun buildNotification(): Notification {
-        val openAppIntent = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE
-        )
         val stopIntent = PendingIntent.getService(
             this,
             1,
             Intent(this, BleRelayService::class.java).apply { action = ACTION_STOP },
             PendingIntent.FLAG_IMMUTABLE
         )
-
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("CycloneConnect Offline SOS Active")
-            .setContentText("Scanning and relaying nearby emergency beacons via Bluetooth.")
+            .setContentText("Sending and receiving nearby SOS messages via Bluetooth.")
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentIntent(openAppIntent)
-            .addAction(0, "Stop Relay", stopIntent)
+            .setContentIntent(openAppIntent())
+            .addAction(0, "Stop", stopIntent)
             .setOngoing(true)
             .build()
     }
 
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "Offline BLE SOS Relay",
-                NotificationManager.IMPORTANCE_LOW
-            )
-            val manager = getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(channel)
-        }
+    @SuppressLint("MissingPermission")
+    private fun notifyReceived(text: String) {
+        val notification = NotificationCompat.Builder(this, RECEIVED_CHANNEL_ID)
+            .setContentTitle("SOS received nearby")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(openAppIntent())
+            .setAutoCancel(true)
+            .build()
+        // Without notification permission this does nothing; the SOS is still in the app's list.
+        runCatching { NotificationManagerCompat.from(this).notify(text.hashCode(), notification) }
     }
 
-    override fun onBind(intent: Intent?): IBinder = binder
+    private fun createNotificationChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val notifications = getSystemService(NotificationManager::class.java)
+        notifications.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, "Offline BLE SOS Relay", NotificationManager.IMPORTANCE_LOW)
+        )
+        notifications.createNotificationChannel(
+            NotificationChannel(RECEIVED_CHANNEL_ID, "Received SOS messages", NotificationManager.IMPORTANCE_HIGH)
+        )
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        bleSosManager.stopScanning()
-        bleSosManager.stopBroadcasting()
-        bleSosManager.stopReceiving()
+        manager.onSosReceived = null
+        manager.stop(byUser = false)
         super.onDestroy()
     }
 
     companion object {
+        private const val TAG = "CycloneBle"
         const val CHANNEL_ID = "ble_sos_relay_channel"
+        const val RECEIVED_CHANNEL_ID = "ble_sos_received_channel"
         const val NOTIFICATION_ID = 4101
-
-        const val ACTION_START_SCAN = "com.example.cycloneconnect.ble.START_SCAN"
-        const val ACTION_BROADCAST = "com.example.cycloneconnect.ble.BROADCAST"
+        const val ACTION_START = "com.example.cycloneconnect.ble.START"
         const val ACTION_STOP = "com.example.cycloneconnect.ble.STOP"
 
-        const val EXTRA_LAT = "extra_lat"
-        const val EXTRA_LON = "extra_lon"
-        const val EXTRA_TYPE = "extra_type"
-        const val EXTRA_BATTERY = "extra_battery"
-
-        fun startScan(context: Context) {
-            val intent = Intent(context, BleRelayService::class.java).apply {
-                action = ACTION_START_SCAN
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
-        }
-
-        fun broadcastSos(context: Context, lat: Double, lon: Double, type: Byte, battery: Byte) {
-            val intent = Intent(context, BleRelayService::class.java).apply {
-                action = ACTION_BROADCAST
-                putExtra(EXTRA_LAT, lat)
-                putExtra(EXTRA_LON, lon)
-                putExtra(EXTRA_TYPE, type.toInt())
-                putExtra(EXTRA_BATTERY, battery.toInt())
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+        /** Call from a visible screen, once Bluetooth permission has been granted. */
+        fun start(context: Context) {
+            val intent = Intent(context, BleRelayService::class.java).apply { action = ACTION_START }
+            try {
+                ContextCompat.startForegroundService(context, intent)
+            } catch (e: Exception) {
+                // Still works while the app is open, just not in the background.
+                Log.w(TAG, "service not started", e)
+                BleSosManagerProvider.getInstance(context).start()
             }
         }
 
         fun stop(context: Context) {
-            val intent = Intent(context, BleRelayService::class.java).apply {
-                action = ACTION_STOP
-            }
-            context.startService(intent)
+            BleSosManagerProvider.getInstance(context).stop(byUser = true)
+            context.stopService(Intent(context, BleRelayService::class.java))
         }
     }
 }
