@@ -2,13 +2,13 @@
 
 **Cyclone data engineering, deep-learning forecasting and an offline-first disaster-preparedness Android app**
 
-CycloneConnect is an academic project from the Department of Computer Science and Engineering (Data Science), BMS College of Engineering. It brings together three courses, **Big Data Analytics**, **Deep Learning** and **Mobile Application Development**, as three connected workstreams:
+CycloneConnect is an academic project from the Department of Computer Science and Engineering (Data Science), BMS College of Engineering. It brings together three courses, **Big Data Analytics**, **Deep Learning** and **Mobile Application Development**, as three connected workstreams. Each part below is self-contained, with its own goal, method, results, setup and limitations:
 
 | Workstream | What it does | Where it lives |
 |---|---|---|
 | **Big Data Analytics** | Ingests NOAA GridSat-B1 satellite imagery and IBTrACS best-track records into HDFS, cleans and time-matches them with Apache Spark, extracts storm-centred image patches, and publishes curated records and model predictions to MongoDB Atlas. | [`big_data/`](big_data/) |
 | **Deep Learning** | Trains and compares seven satellite-image models for 3-, 6- and 9-hour cyclone wind-speed forecasting, exports them to TensorFlow Lite, and fine-tunes a DistilBERT classifier that assigns SOS messages a Critical, High or Low priority. | [`deep_learning/`](deep_learning/) |
-| **Mobile Application Development** | A Kotlin and Jetpack Compose Android app with a location-aware wind dashboard and 3/6/9-hour wind forecast, on-device SOS priority classification, phone-to-phone SOS relay over Bluetooth Low Energy, SOS upload to a FastAPI demo server, offline-first emergency contacts, a cyclone map, news, volunteer and assistance forms, and accessibility settings. | [`app/`](app/), [`backend/`](backend/) |
+| **Mobile Application Development** | A Kotlin and Jetpack Compose Android app with a location-aware wind dashboard and 3/6/9-hour wind forecast, on-device SOS priority classification, two-way encrypted SOS relay between phones over Bluetooth Low Energy, SOS upload to a FastAPI demo server, offline-first emergency contacts, a cyclone map, news, volunteer and assistance forms, and accessibility settings. | [`app/`](app/), [`backend/`](backend/) |
 
 > **Important:** CycloneConnect is a research and software prototype. It is not an operational forecast, warning or emergency-response system. Follow advisories from the India Meteorological Department (IMD), the National Disaster Management Authority (NDMA) and local authorities, and call **112** in an emergency.
 
@@ -21,9 +21,7 @@ CycloneConnect is an academic project from the Department of Computer Science an
 - [Part 1 — Big Data Analytics](#part-1--big-data-analytics)
 - [Part 2 — Deep Learning](#part-2--deep-learning)
 - [Part 3 — Mobile Application Development](#part-3--mobile-application-development)
-- [Integration status](#integration-status)
-- [Getting started](#getting-started)
-- [Limitations and future work](#limitations-and-future-work)
+- [How the parts connect today](#how-the-parts-connect-today)
 - [Team](#team)
 - [Data sources, credits and references](#data-sources-credits-and-references)
 
@@ -51,7 +49,7 @@ flowchart LR
     end
     subgraph MAD["Android app + demo server"]
         D3 -->|model.onnx| SOS[On-device SOS<br/>priority]
-        SOS <-->|Bluetooth LE| PEER[Nearby phone]
+        SOS <-->|Bluetooth LE<br/>SOS and replies| PEER[Nearby phones]
         SOS -->|Retry sync| API[FastAPI SOS server<br/>SQLite receipts]
         T1 -->|saved CNN-TCN<br/>test predictions| API
         T2 -.->|planned| MAP[Storm track on map]
@@ -60,7 +58,7 @@ flowchart LR
     end
 ```
 
-The satellite pipeline (Big Data) produces the training data for the forecasting models (Deep Learning), whose evaluated predictions are stored back in MongoDB. The SOS classifier (Deep Learning) is deployed inside the Android app and runs entirely on the phone; a classified SOS can then travel to a nearby phone over Bluetooth or be uploaded to the demo server. The demo server also has an endpoint for the CNN-TCN model's saved 3-, 6- and 9-hour test-set predictions. The app's dashboard forecast currently comes from Open-Meteo, and showing the team's own forecasts on the storm-track map is the next integration step.
+The satellite pipeline (Big Data) produces the training data for the forecasting models (Deep Learning), whose evaluated predictions are stored back in MongoDB. The SOS classifier (Deep Learning) is deployed inside the Android app and runs entirely on the phone; a classified SOS can then travel between nearby phones over Bluetooth or be uploaded to the demo server. The demo server also has an endpoint for the CNN-TCN model's saved 3-, 6- and 9-hour test-set predictions. The app's dashboard forecast currently comes from Open-Meteo, and showing the team's own forecasts on the storm-track map is the next integration step.
 
 ---
 
@@ -82,7 +80,7 @@ CycloneConnect/
 │   ├── main.py  requirements.txt  run_windows.bat
 │   ├── data/sos_requests.db               SQLite store for received SOS requests
 │   └── forecast data/                     CNN-TCN 3 h / 6 h / 9 h test-set predictions (CSV)
-├── docs/                                  system architecture (SVG, PNG) and screenshots/ used in this README
+├── docs/                                  architecture diagrams (SVG, PNG) and screenshots/ used in this README
 ├── big_data/                              HDFS / Spark pipeline and MongoDB notebooks
 │   ├── download_gridsat.py  step5_ibtracs.py  step6_match.py  step7_patches.py
 │   ├── check_patches.py  check_runs.py  plot_patches.py  demo_queries.py
@@ -155,7 +153,7 @@ The scripts run on a Hadoop HDFS + Apache Spark setup (configured separately) an
 |---|---|
 | `samples_6h` | 4,295 matched samples from 311 cyclones (17 May 2016 – 2 Dec 2025); 2,806 train, 476 validation, 1,013 test |
 | Samples per basin | North India 2,049 · Western North Pacific 650 · North Atlantic 533 · Eastern North Pacific 523 · South Indian 407 · South Pacific 133 |
-| `patches_full` | 10,814 storm-centred patches in 1,156 Parquet part files (the archive shared with the DL notebooks is 88.3 MB compressed) |
+| `patches_full` | 10,814 storm-centred patches in 1,155 Parquet part files (the archive shared with the DL notebooks is 88.3 MB compressed) |
 | Missing labels | 244 rows have no `WIND_KT` at the base time (the 6 h target is always present) |
 
 ### MongoDB Atlas serving layer
@@ -172,10 +170,18 @@ Two notebooks load the curated data into a MongoDB Atlas database named `Cyclone
 
 Example queries in the notebooks include observations above 50 kt and 64 kt, counts by basin with an aggregation pipeline, and a single cyclone's timeline.
 
-### Notes
+### Running the pipeline
+
+1. Configure HDFS and Spark, place the IBTrACS file at `/project/raw/ibtracs/ibtracs.csv`, and prepare a list of GridSat relative paths (`<year>/GRIDSAT-B1.YYYY.MM.DD.HH.v02r01.nc`).
+2. Run in order: `download_gridsat.py`, `step5_ibtracs.py`, then write `gridsat_times.txt` (one `YYYY.MM.DD.HH` per line) and `gridsat_paths.txt` (one HDFS path per line) to `/project/curated/`, then `step6_match.py` and `step7_patches.py`. The numbered steps and `demo_queries.py` run with `spark-submit`; the check and plot scripts are plain Python and read a local copy of the patches.
+3. For MongoDB, open the two notebooks in Google Colab, enter the Atlas credentials when prompted, and upload the curated archive or the prediction CSV when asked.
+
+### Limitations and next steps
 
 - Several scripts contain machine-specific paths (`/home/sinchu/...`, `/mnt/c`, `~/gridsat_tmp`); adjust them before running elsewhere.
-- `step6_match.py` checks the 21-hour history span and the 6-hour target offset; it does not separately assert that every intermediate image is exactly 3 hours apart. The DL notebooks build their own 4-frame sequences with an exact 3-hour check.
+- `step6_match.py` checks the 21-hour history span and the 6-hour target offset; it does not separately assert that every intermediate image is exactly 3 hours apart. The Deep Learning notebooks build their own 4-frame sequences with an exact 3-hour check.
+- The cluster setup and the creation of the two image lists are not scripted.
+- The pipeline is batch-only. Next: streaming ingestion of near-real-time imagery, and an API on top of MongoDB Atlas.
 
 ---
 
@@ -201,7 +207,7 @@ Two model families were developed: satellite-image models that forecast cyclone 
 
 All models use MSE loss with Adam, early stopping on validation loss, learning-rate halving on plateau and seed 42.
 
-**Stage 1 — first 6-hour experiments (infrared only, all basins).** The notebooks in `All seven models trained using only IRWIN(one-channel)/` train each model separately on the storm-year split from `samples_6h`.
+**Stage 1 — first 6-hour experiments (all basins).** The notebooks in `All seven models trained using only IRWIN(one-channel)/` train each model separately on the storm-year split from `samples_6h`. Five of them use the infrared channel only; despite the folder name, the CBAM and TCN notebooks read both channels.
 
 | Model | Test samples | MAE (kt) | RMSE (kt) | Parameters |
 |---|---:|---:|---:|---:|
@@ -216,6 +222,8 @@ All models use MSE loss with Adam, early stopping on validation loss, learning-r
 Because CBAM and TCN were evaluated on smaller subsets with different inputs, `All_Models_Comparison (1).ipynb` re-scores all seven on the **97 test observations they share**: CNN + TCN 3.58 kt MAE (R² 0.68), CNN + Transformer 6.71, Inception 7.32, CBAM 8.42, CNN 8.80, ResNet 9.28, ConvLSTM 9.35.
 
 **Stage 2 — CNN-TCN correction.** The original TCN cropped the *first* time step (`Cropping1D((0, 3))`), so its output did not see the latest frame. `Corrected CNN-TCN Model(Cropping Part)/` changes this to `Cropping1D((3, 0))` (keep the last step), verifies oldest-to-newest frame order, and retrains TCN for 3, 6 and 9 h while keeping the other six models' results.
+
+`All seven models trained using both IRWIN + IRWVP (two-channel)/` holds the first 3, 6 and 9 h two-channel training runs that came before this correction.
 
 **Stage 3 — final controlled experiments (`deep_learning/tflite/one_channel`, `both_channels`).** Each notebook runs one setting end to end with stricter controls:
 
@@ -245,7 +253,7 @@ R² for CNN + TCN is 0.96, 0.90 and 0.80 at 3, 6 and 9 h (persistence 0.95, 0.86
 - Image-only models (all except CNN + TCN) are far worse than simply carrying the current wind forward. Short-term wind change is small (6 h change: mean −0.3 kt, standard deviation 6.4 kt), so knowing the current intensity matters more than cloud structure alone.
 - CNN + TCN, which sees the past wind history and predicts the change, roughly matches persistence at 3 h and beats it at 6 h and 9 h, with the margin growing with horizon.
 - `Comparison_of_one_vs_two_channels.ipynb` finds no clear benefit from adding the water-vapour channel: for most model/horizon pairs the 95 % interval of the MAE difference crosses zero, and where it does not, the infrared-only model is better.
-- `5_ablation_and_noise_analysis.ipynb` (North India, 99 storms, 11 test storms) isolates the image contribution: at 6 h, persistence 5.27 kt, wind-history-only TCN 4.59 kt, CNN + TCN 4.29 kt; the paired RMSE difference interval (−1.73, −0.22) shows the imagery helps. Adding Gaussian noise to the input winds degrades CNN + TCN from 4.29 kt (σ = 0) to 11.85 kt (σ = 10 kt), so accurate current-intensity input is essential.
+- `5_ablation_and_noise_analysis.ipynb` (North India, 99 storms, 11 test storms) isolates the image contribution: at 6 h, persistence 5.27 kt, wind-history-only TCN 4.59 kt, CNN + TCN 4.29 kt; the paired RMSE difference interval (−1.73, −0.22) shows the imagery helps. Adding Gaussian noise to the input winds degrades CNN + TCN from 4.29 kt (σ = 0) to 11.85 kt (σ = 10 kt), so accurate current-intensity input is essential. The same pattern holds at 9 h (persistence 7.73 kt, wind only 6.48 kt, CNN + TCN 5.91 kt).
 
 **TensorFlow Lite export.** `1_export_tflite_for_app.ipynb` converts all seven 2-channel 6 h models to `.tflite` (batch 1, float32, built-in ops only) plus dynamic-range-quantised copies, checks every TFLite model against Keras on the full test set (maximum difference < 0.01 kt), and writes `model_metadata.json` with input order, normalisation constants and output meaning, plus a reference `forecast()` function that starts from raw kelvin and knots. CNN + TCN is 0.14 MB (0.08 MB quantised, MAE unchanged at 4.14 kt). The notebook packages an `android_assets` bundle for the app.
 
@@ -282,6 +290,20 @@ DistilBERT confusion matrix (rows = true Low/High/Critical): `[[1040, 139, 17], 
 
 The parity run did not find the labelled CSVs in its Drive search path and fell back to a 120-item placeholder set, so the accuracy and calibration figures printed in that notebook are not meaningful; the agreement, size and latency figures are. The FP32 ONNX model is the one bundled in the app.
 
+### Running the notebooks
+
+The notebooks are designed for Google Colab with a T4 GPU (TensorFlow 2.21 and Keras 3.15 for the forecasting models, PyTorch and Transformers for DistilBERT). `requirements.txt` lists the common packages. Place `cyclone_data.tar.gz` in `MyDrive/CycloneConnect/` or upload it when prompted; the archive is not in this repository.
+
+1. **Forecasting:** the six horizon runs in `tflite/one_channel` and `tflite/both_channels`, then `Comparison_of_one_vs_two_channels.ipynb`, `5_ablation_and_noise_analysis.ipynb` and `1_export_tflite_for_app.ipynb`.
+2. **SOS priority:** `CycloneConnect_BiLSTM_Baseline (1).ipynb` and `CycloneConnect_DistilBERT (1).ipynb`, then the ONNX export notebook.
+
+### Limitations and next steps
+
+- The final test set has only 8 storms (119 samples at 3 h and 6 h, 111 at 9 h), so the confidence intervals are wide.
+- Image-only models do not beat persistence, and CNN + TCN depends on an accurate current wind.
+- SOS labels are heuristic and English-only. Next: review and partly hand-label them with domain experts, and add regional languages.
+- Next for the app: show the CNN + TCN forecasts on the map and bundle the verified INT8 SOS model.
+
 > These priorities come from heuristic labels. They can help order requests but must not replace human judgement or emergency services.
 
 ---
@@ -290,7 +312,7 @@ The parity run did not find the labelled CSVs in its Drive search path and fell 
 
 ### Overview
 
-A native Android app (minimum Android 7.0, API 24; target API 37) written in Kotlin with Jetpack Compose and Material 3, following MVVM with `ViewModel`, `StateFlow` and coroutines. It has 19 navigation routes, all implemented, across 81 Kotlin source files (about 15,600 lines), plus a small FastAPI server in [`backend/`](backend/) that receives uploaded SOS requests.
+A native Android app (minimum Android 7.0, API 24; target API 37) written in Kotlin with Jetpack Compose and Material 3, following MVVM with `ViewModel`, `StateFlow` and coroutines. It has 19 navigation routes, all implemented, across 81 Kotlin source files (about 16,200 lines), plus a small FastAPI server in [`backend/`](backend/) that receives uploaded SOS requests.
 
 ### Features
 
@@ -303,18 +325,48 @@ A native Android app (minimum Android 7.0, API 24; target API 37) written in Kot
 
 **Emergency features**
 - **Emergency Services hub** with a circular SOS button, a one-tap **Call 112** button (opens the dialer) and links to Emergency Information, Family & Friends and Volunteer Assistance.
-- **On-device SOS priority:** the message is tokenised by a Kotlin WordPiece tokenizer and classified **on the phone** by the DistilBERT ONNX model through ONNX Runtime, with no network. A result card shows the priority and optional GPS coordinates; **Save locally** stores it in Room as `QUEUED_OFFLINE`. Mostly-unknown text is marked "Unclassified — High", and if the model cannot run the user can continue as Unclassified.
-- **Bluetooth SOS relay (no network needed):** while the SOS screen is open, each phone advertises a CycloneConnect BLE service and runs a GATT server, so it can receive. After analysis, **Send SOS to nearby phone** scans for that service (25 s timeout), connects, requests a 185-byte MTU and writes the message with its GPS position (165 bytes at most). Receivers **store and forward** it: each message carries an ID and a hop count (3), duplicates are ignored, stored messages expire after 1 hour, and a phone with the SOS screen open passes them on every 30 s. The receiver shows a **Received SOS** banner. Pause/Resume, permission prompts and Bluetooth-enable prompts are built in.
+- **On-device SOS priority:** the message is tokenised by a Kotlin WordPiece tokenizer and classified **on the phone** by the DistilBERT ONNX model through ONNX Runtime, with no network. A result card shows the priority and optional GPS coordinates (the app waits at most 8 seconds for a GPS fix); **Save locally** stores it in Room as `QUEUED_OFFLINE`. Mostly-unknown text is marked "Unclassified — High". If the model cannot run, a Bluetooth SOS is still sent, marked Unclassified.
+- **Bluetooth SOS relay (no network or cell tower needed):** an SOS travels directly between phones running CycloneConnect, and people can answer it. See [How the Bluetooth SOS relay works](#how-the-bluetooth-sos-relay-works).
 - **SOS upload with receipts:** **Retry sync** posts every queued request to the demo server, which returns a receipt; the request then shows **Synced (demo)**. Each request has its own UUID and the server is idempotent, so a retry never creates a duplicate.
 - **Emergency contacts:** per-account contacts in Room with add/edit/soft-delete, search, call (`ACTION_DIAL`) and SMS (`ACTION_SENDTO`), synchronised with Cloud Firestore at `users/{uid}/contacts/{contactId}`. Local `PENDING` changes are never overwritten, and a row is marked synced only if it was not edited during upload.
-- **Emergency Information** (searchable before/during/after-cyclone guidance and India helplines), **Volunteer Assistance** (request help) and **Volunteer** (register to help) forms with date/time pickers and validation, saved in Room with schema migrations.
+- **Emergency Information** (searchable before/during/after-cyclone guidance and India helplines), **Volunteer Assistance** (request help) and **Volunteer** (register to help) forms with validation, saved in Room on the device. Volunteers can add several availability periods with a date-range picker.
 
 **Other screens**
 - **Cyclone Map** (MapLibre + OpenFreeMap): user location, nearest coast and a clearly labelled demonstration storm track.
 - **Regional News:** Google News RSS for 8 regions, de-duplicated, last 30 days, newest first.
 - **Accounts:** Firebase email/password and Google sign-in via Credential Manager; Profile; password change with re-authentication.
 - **Charities** (4 verified organisations, links to their own donation pages), **Help & Support** (searchable FAQs, e-mail support), **Privacy**, **About** (Version 0.1).
-- **Settings:** Location & Safety (use device location; share location with SOS), Offline & Connectivity (connection status; force offline mode), Accessibility (text size Normal / Large ×1.15 / Extra Large ×1.30, high contrast, reduce animations), Account Security.
+- **Settings:** Location & Safety (use device location; share location with SOS), Offline & Connectivity (connection status; force offline mode; saved contacts), Accessibility (text size Normal / Large ×1.15 / Extra Large ×1.30, high contrast, reduce animations), Account Security.
+
+### How the Bluetooth SOS relay works
+
+Many pairs of Android devices can find each other only one way round: some tablets cannot advertise at all, and some phones scan poorly. The relay is therefore symmetrical. Every phone advertises, scans, runs a GATT server and acts as a GATT client, and **one connection carries messages in both directions, whichever phone opened it**.
+
+```mermaid
+sequenceDiagram
+    participant A as Phone A
+    participant B as Phone B
+    Note over A,B: Both advertise a message digest<br/>and scan for each other
+    A->>B: Connect and introduce itself
+    A->>B: Messages B does not have yet
+    B-->>A: Confirmed once stored on disk
+    B-->>A: Messages A does not have yet
+    A->>B: Confirmed once stored on disk
+    Note over A,B: Both are up to date, disconnect
+```
+
+| Aspect | Behaviour |
+|---|---|
+| Sending | An SOS is stored first, then offered to every CycloneConnect phone in range for up to 1 hour. It shows **Waiting for a nearby device**, then **Delivered** only after another phone has confirmed saving it. |
+| Priority | Critical, High, Low or Unclassified travels with the message. Replies go first, then Critical, High and Unclassified, then Low. |
+| Replies | A receiver can answer **Help is coming**; the sender sees how many people replied. The sender can report **I'm safe now**, which stops the SOS spreading and tells the people who received it. Both ask for confirmation. |
+| Store and forward | Each message has an ID and 3 hops, so it and its replies can cross phones that are not in direct range. Duplicates are ignored, and IDs are remembered for 24 hours. |
+| Background | `BleRelayService`, a foreground service with a permanent notification, keeps the relay running after the SOS screen is closed. A received SOS or reply raises its own notification. |
+| Recovery | Failed connections are retried with a growing delay, every step has a timeout, and the radio is rebuilt after Bluetooth is switched off and on. Scan restarts stay under Android's limit. |
+| Message size | Up to 175 bytes including the priority tag and GPS position, in one packet at a 247-byte MTU, or in several pieces if a device supports less. |
+| Encryption | AES-256-GCM on everything exchanged. All copies of the app share one key, because any CycloneConnect phone must be able to read an SOS. This stops ordinary Bluetooth tools from reading, changing or inventing messages, but not someone who extracts the key from the app or this source code. It is not end-to-end encryption and does not prove who the sender is. |
+
+The code is in [`data/ble/`](app/src/main/java/com/example/cycloneconnect/data/ble/): `BleSosManager` (radio and protocol), `RelayStore` (messages on disk), `RelayCrypto` (encryption), `BleRelayService` (background operation).
 
 ### Demo SOS server
 
@@ -333,15 +385,28 @@ The server validates that the message is not blank and that coordinates are both
 ### Design decisions
 
 - **Offline first.** Every write (SOS, contacts, forms) goes to Room before anything else, and every read shows local data immediately. Network work (weather, sync, upload) is an enhancement on top, and the interface always states whether data is live, saved, queued or synced.
+- **Works if either phone can find the other.** The relay does not depend on the sender finding the receiver, which is what makes Bluetooth messaging fail one way on many device pairs.
 - **Several ways out for an SOS.** The 112 call needs a cellular signal, the Bluetooth relay needs nothing but nearby phones running the app, and the upload needs a network. The app offers all three and labels what each one does.
 - **On-device inference.** Classifying SOS text on the phone keeps working without a network and keeps the message private. The tokenizer is written in Kotlin and was verified token for token against the reference.
 - **Honest emergency UX.** The 112 button is always visible next to SOS, statuses say "Queued offline" or "Synced (demo)", a note states that saves and receipts do not alert responders, and the demonstration storm track is labelled as such.
 - **One theme, every screen.** All components read colours and type from `MaterialTheme`, so dark mode, high contrast and text scaling apply everywhere without per-screen code.
-- **Defensive state.** Guarded navigation ignores double taps; ViewModels cancel stale jobs; every Bluetooth call handles a revoked permission without crashing; the BLE advertisement carries only the service UUID, not the device name.
+- **Defensive state.** Guarded navigation ignores double taps; ViewModels cancel stale jobs; every Bluetooth call handles a revoked permission without crashing; the BLE advertisement carries the service UUID, a random ID that changes each time the relay starts and a message digest, never the device name.
 
 ### Screenshots
 
-Captured on Android devices on 18 December 2026; images are in [`docs/screenshots/`](docs/screenshots/). Screens are shown in the light theme, plus one dark-theme and one high-contrast example; the splash animation runs on its dark background. The Bluetooth screenshot predates the relay format, so its priority label no longer appears for newly sent messages.
+Captured on Android devices on 18 and 25 December 2026; images are in [`docs/screenshots/`](docs/screenshots/). The SOS and volunteer availability screens use the dark theme; most others use the light theme. Exact GPS coordinates are covered for privacy.
+
+**Bluetooth SOS between a phone and a tablet**
+
+| 1. Phone: ready, 1 device nearby | 2. Phone: SOS being sent | 5. Phone: delivered, help is coming | 5. Phone: notification |
+|---|---|---|---|
+| <img src="docs/screenshots/sos.jpg" width="180" alt="1. Phone: ready, 1 device nearby"> | <img src="docs/screenshots/sos_sending.jpg" width="180" alt="2. Phone: SOS being sent"> | <img src="docs/screenshots/sos_help_reply.jpg" width="180" alt="5. Phone: delivered, help is coming"> | <img src="docs/screenshots/sos_notification.jpg" width="180" alt="5. Phone: notification"> |
+
+| 3. Tablet: SOS received with its priority | 4. Tablet: confirm the reply | 6. Tablet: the sender is safe |
+|---|---|---|
+| <img src="docs/screenshots/sos_received.jpg" width="260" alt="3. Tablet: SOS received with its priority"> | <img src="docs/screenshots/sos_help_confirm.jpg" width="260" alt="4. Tablet: confirm the reply"> | <img src="docs/screenshots/sos_sender_safe.jpg" width="260" alt="6. Tablet: the sender is safe"> |
+
+**All other screens**
 
 | Splash | Home dashboard | Forecast, map, search | Navigation drawer |
 |---|---|---|---|
@@ -351,29 +416,25 @@ Captured on Android devices on 18 December 2026; images are in [`docs/screenshot
 |---|---|---|---|
 | <img src="docs/screenshots/search.jpg" width="180" alt="Location search"> | <img src="docs/screenshots/search_result.jpg" width="180" alt="Viewing another city"> | <img src="docs/screenshots/cyclone_map.jpg" width="180" alt="Cyclone map"> | <img src="docs/screenshots/regional_news.jpg" width="180" alt="Regional news"> |
 
-| Emergency Services | Emergency SOS | SOS received over Bluetooth | Emergency information |
+| Emergency Services | Emergency information | Family &amp; Friends | My Contacts (synced) |
 |---|---|---|---|
-| <img src="docs/screenshots/emergency_services.jpg" width="180" alt="Emergency Services"> | <img src="docs/screenshots/sos.jpg" width="180" alt="Emergency SOS with Bluetooth receiver active"> | <img src="docs/screenshots/sos_bluetooth_received.jpg" width="180" alt="SOS received over Bluetooth and a saved Critical request"> | <img src="docs/screenshots/emergency_info.jpg" width="180" alt="Emergency information"> |
+| <img src="docs/screenshots/emergency_services.jpg" width="180" alt="Emergency Services"> | <img src="docs/screenshots/emergency_info.jpg" width="180" alt="Emergency information"> | <img src="docs/screenshots/family_friends.jpg" width="180" alt="Family &amp; Friends"> | <img src="docs/screenshots/contacts.jpg" width="180" alt="My Contacts (synced)"> |
 
-| My Contacts (synced) | Add contact | Family & Friends | Volunteer assistance |
+| Add contact | Volunteer assistance | Assistance (continued) | Volunteer registration |
 |---|---|---|---|
-| <img src="docs/screenshots/contacts.jpg" width="180" alt="My Contacts (synced)"> | <img src="docs/screenshots/add_contact.jpg" width="180" alt="Add contact"> | <img src="docs/screenshots/family_friends.jpg" width="180" alt="Family & Friends"> | <img src="docs/screenshots/volunteer_assistance.jpg" width="180" alt="Volunteer assistance"> |
+| <img src="docs/screenshots/add_contact.jpg" width="180" alt="Add contact"> | <img src="docs/screenshots/volunteer_assistance.jpg" width="180" alt="Volunteer assistance"> | <img src="docs/screenshots/volunteer_assistance_lower.jpg" width="180" alt="Assistance (continued)"> | <img src="docs/screenshots/volunteer_registration.jpg" width="180" alt="Volunteer registration"> |
 
-| Assistance (continued) | Volunteer registration | Volunteer availability | Charities |
-|---|---|---|---|
-| <img src="docs/screenshots/volunteer_assistance_lower.jpg" width="180" alt="Volunteer assistance, continued"> | <img src="docs/screenshots/volunteer_registration.jpg" width="180" alt="Volunteer registration"> | <img src="docs/screenshots/volunteer_availability.jpg" width="180" alt="Volunteer availability"> | <img src="docs/screenshots/charities.jpg" width="180" alt="Charities"> |
-
-| Login | Create account | Profile (guest) | Profile (continued) |
-|---|---|---|---|
-| <img src="docs/screenshots/login.jpg" width="180" alt="Login"> | <img src="docs/screenshots/register.jpg" width="180" alt="Create account"> | <img src="docs/screenshots/profile_guest.jpg" width="180" alt="Profile in guest mode"> | <img src="docs/screenshots/profile_guest_lower.jpg" width="180" alt="Profile, continued"> |
+| Volunteer availability | Login | Create account | Profile (guest) | Profile (continued) |
+|---|---|---|---|---|
+| <img src="docs/screenshots/volunteer_availability.jpg" width="180" alt="Volunteer availability"> | <img src="docs/screenshots/login.jpg" width="180" alt="Login"> | <img src="docs/screenshots/register.jpg" width="180" alt="Create account"> | <img src="docs/screenshots/profile_guest.jpg" width="180" alt="Profile in guest mode"> | <img src="docs/screenshots/profile_guest_lower.jpg" width="180" alt="Profile, continued"> |
 
 | Settings | Location & Safety | Offline & Connectivity | Accessibility (Extra Large) |
 |---|---|---|---|
 | <img src="docs/screenshots/settings.jpg" width="180" alt="Settings"> | <img src="docs/screenshots/location_safety.jpg" width="180" alt="Location & Safety"> | <img src="docs/screenshots/offline_connectivity.jpg" width="180" alt="Offline & Connectivity"> | <img src="docs/screenshots/accessibility_extra_large.jpg" width="180" alt="Accessibility with Extra Large text"> |
 
-| Password & Security | Help & Support | Privacy | About |
-|---|---|---|---|
-| <img src="docs/screenshots/password_security.jpg" width="180" alt="Password & Security"> | <img src="docs/screenshots/help_support.jpg" width="180" alt="Help & Support"> | <img src="docs/screenshots/privacy.jpg" width="180" alt="Privacy"> | <img src="docs/screenshots/about.jpg" width="180" alt="About"> |
+| Password & Security | Help & Support | Privacy | About | Charities |
+|---|---|---|---|---|
+| <img src="docs/screenshots/password_security.jpg" width="180" alt="Password & Security"> | <img src="docs/screenshots/help_support.jpg" width="180" alt="Help & Support"> | <img src="docs/screenshots/privacy.jpg" width="180" alt="Privacy"> | <img src="docs/screenshots/about.jpg" width="180" alt="About"> | <img src="docs/screenshots/charities.jpg" width="180" alt="Charities"> |
 
 | Offline dialog | Saved data offline | Dark theme | High contrast |
 |---|---|---|---|
@@ -383,45 +444,16 @@ Captured on Android devices on 18 December 2026; images are in [`docs/screenshot
 
 ![CycloneConnect architecture diagram](docs/cycloneconnect-diagram.png)
 
-The full screen-and-data architecture is in [`docs/CycloneConnect_System_Architecture.svg`](docs/CycloneConnect_System_Architecture.svg) (PNG: [`docs/CycloneConnect_System_Architecture.png`](docs/CycloneConnect_System_Architecture.png)). The app flow in short:
+The screen map below shows how a user moves through the app. Diamonds are hubs: screens or menus that offer several options. An editable [SVG version](docs/CycloneConnect_System_Architecture.svg) is included.
 
-```mermaid
-flowchart LR
-    A[Install and open app] --> B[Splash] --> H{Home}
-    H --> N[Regional news feed]
-    H --> M[Cyclone map]
-    H --> C[My contacts]
-    H --> E{Emergency Services}
-    H --> S{Side menu}
-    E --> E1[SOS] --> D[Phone dialer 112]
-    E1 <-.->|Bluetooth LE relay| PH[Nearby phones]
-    E1 -.->|Retry sync| SV[(Demo SOS server)]
-    E --> E2[Emergency info]
-    E --> E3[Family & friends]
-    E --> E4[Volunteer assistance]
-    S --> P{My profile}
-    P --> P1[Create account]
-    P --> P2[Log in]
-    S --> S1[Home]
-    S --> S2[Volunteer]
-    S --> S3[Charities]
-    S --> S4[Privacy]
-    S --> S5[Help & support]
-    S --> ST{Settings}
-    S --> S6[Dark mode switch]
-    S --> S7[About]
-    ST --> T1[Location & safety]
-    ST --> T2[Offline & connectivity]
-    ST --> T3[Accessibility]
-    ST --> T4[Account security]
-```
+![CycloneConnect screen map](docs/CycloneConnect_System_Architecture.png)
 
 | Layer | Components |
 |---|---|
 | Presentation | Compose screens, `BleSosSection`, `AppTopBar`, `CycloneConnectTheme` (light, dark, high contrast, scaled type) |
 | State | `HomeViewModel`, `WindViewModel`, `SosViewModel`, `ContactsViewModel`, `AuthViewModel`, `NewsViewModel`, `ConnectivityViewModel` |
-| Data | `WeatherRepository` + `WeatherCacheDataStore`, `LocationHelper`, `DistilBertPriorityClassifier`, `BleSosManager`, `RelayStore`, `SosBackendClient`, `ContactRepository` + DAOs, `AuthManager`, `NewsRepository`, `SettingsDataStore`, `ConnectivityObserver` |
-| Storage | Room: `cycloneconnect_sos.db` (v4, with request UUID and server receipt), `cycloneconnect_contacts.db`, `cycloneconnect_assistance.db`, `cycloneconnect_volunteers.db`; DataStore: settings, weather cache; SharedPreferences: relay messages; Firestore: contacts; server: SQLite `sos_requests` |
+| Data | `WeatherRepository` + `WeatherCacheDataStore`, `LocationHelper`, `DistilBertPriorityClassifier`, `BleSosManager`, `BleRelayService`, `RelayStore`, `RelayCrypto`, `SosBackendClient`, `ContactRepository` + DAOs, `AuthManager`, `NewsRepository`, `SettingsDataStore`, `ConnectivityObserver` |
+| Storage | Room: `cycloneconnect_sos.db` (v4, with request UUID and server receipt), `cycloneconnect_contacts.db`, `cycloneconnect_assistance.db`, `cycloneconnect_volunteers.db`; DataStore: settings, weather cache; SharedPreferences: relay messages, received SOS, own SOS and reply marks; Firestore: contacts; server: SQLite `sos_requests` |
 
 ### Technology stack
 
@@ -433,41 +465,91 @@ flowchart LR
 | Storage | Room 2.8.4, DataStore Preferences 1.1.7 |
 | Firebase | Firebase BoM 34.15.0 (Auth, Firestore), Credential Manager 1.3.0, Google ID 1.1.1 |
 | On-device ML | ONNX Runtime Android 1.20.0 |
-| Short-range radio | Android Bluetooth LE APIs (advertiser, scanner, GATT server and client) |
+| Short-range radio | Android Bluetooth LE APIs (advertiser, scanner, GATT server and client), `javax.crypto` AES-256-GCM |
 | Maps, location | MapLibre Android 13.8.0, Play Services Location 21.3.0 |
 | Networking | Retrofit 2.11.0, OkHttp 4.12.0, kotlinx-serialization 1.7.3 |
 | Server | Python 3, FastAPI, Uvicorn, SQLite |
 
 ### Privacy and permissions
 
-Declared permissions: `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` (dashboard, map, optional SOS coordinates), `INTERNET` and `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, and for Bluetooth SOS `BLUETOOTH_SCAN` (`neverForLocation`), `BLUETOOTH_CONNECT` and `BLUETOOTH_ADVERTISE` on Android 12+ (`BLUETOOTH` and `BLUETOOTH_ADMIN` up to Android 11). Bluetooth LE is an optional feature, so the app installs on devices without it. Calls and SMS use intents, so no `CALL_PHONE` or `SEND_SMS` permission is needed. SOS text is classified on the device and leaves it only when the user sends it over Bluetooth or taps Retry sync; Bluetooth SOS messages (including GPS) are unencrypted, are forwarded to other CycloneConnect phones, and are readable by any of them. Backup rules exclude the app's databases, preferences and files. Clear-text HTTP is enabled only for the local demo server.
+Declared permissions: `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` (dashboard, map, optional SOS coordinates), `INTERNET` and `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, and for Bluetooth SOS `BLUETOOTH_SCAN` (`neverForLocation`), `BLUETOOTH_CONNECT` and `BLUETOOTH_ADVERTISE` on Android 12+ (`BLUETOOTH` and `BLUETOOTH_ADMIN` up to Android 11), plus `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_CONNECTED_DEVICE` for the background relay. Up to Android 11, Android also requires the location permission and Location switched on to find nearby devices. Bluetooth LE is an optional feature, so the app installs on devices without it. Calls and SMS use intents, so no `CALL_PHONE` or `SEND_SMS` permission is needed. SOS text is classified on the device and leaves it only when the user sends it over Bluetooth or taps Retry sync; Bluetooth SOS messages, including the GPS position, are encrypted with a key shared by all copies of the app, are forwarded to other CycloneConnect phones, and are readable by any of them. Backup rules exclude the app's databases, preferences and files. Clear-text HTTP is enabled only for the local demo server.
 
 ### Testing
 
-**Automated, on the app's own Kotlin source (JVM, Kotlin 2.2.10) — 54 of 54 passed**
+**App logic, on the app's own Kotlin source (JVM, Kotlin 2.2.10; run outside this repository) — 54 of 54 passed**
 - IMD category at every boundary (16.9/17, 27.9/28, 33.9/34, 47.9/48, 63.9/64, 89.9/90, 119.9/120 kt), non-finite input and km/h conversion.
 - Both place datasets (7,205 and 212 entries), blank query, result limit, prefix ranking, case-insensitivity, exact "City, State" match, unknown places and nearest-coast selection.
 - The Kotlin WordPiece tokenizer produced **identical token IDs** to the Hugging Face `tokenizers` reference on 12 emergency messages, truncated long input to 128 tokens and marked emoji-only input as Unclassified.
 - The forecast selector (`forecastAt`): +3/+6/+9 h, rounding at 30 minutes, crossing midnight, 12 PM label, end of series, missing hourly block, gaps, and the knots shown.
 
-**Automated, on the demo server (FastAPI `TestClient`, empty database) — 13 of 14 passed**
-- Health check; valid SOS gets a receipt; the same `request_id` returns the same receipt with `duplicate: true`; blank message, half-present coordinates, out-of-range latitude/longitude and missing `created_at` are rejected with 422; listing, lookup and 404 for an unknown ID.
-- The forecast endpoint returns 503 because `main.py` reads `backend/forecast_data/`, but the CSV files are in `backend/forecast data/` (with a space). Rename the folder to fix it.
+**Bluetooth relay, on simulated devices**
+
+The app's own `BleSosManager`, `RelayStore` and `RelayCrypto` ran against a simulated Android Bluetooth stack with virtual time, connection failures and platform limits. Message delivery was checked in both directions.
+
+| Scenario | Result |
+|---|---|
+| Healthy pair; tablet that cannot advertise; phone whose scan finds nothing; both faults together; broken hardware filter; 23-byte MTU; unanswered MTU request | 40 of 40 runs each |
+| Bluetooth switched off and on; message sent with nobody near; three phones in a chain | 40 of 40 runs each |
+| Half of all connection attempts failing and 5 % of requests dropping the link | 40,000 of 40,000 runs delivered |
+| **Help is coming** and **I'm safe now**, directly and across three phones; replies from two helpers; SOS already called off | 300 of 300 runs each |
+| Plain-text or altered messages sent to a phone | Refused |
+
+**Demo server (FastAPI `TestClient`, empty database)**
+- All 11 SOS checks pass: health; a valid SOS gets a receipt; the same `request_id` returns the same receipt with `duplicate: true`; blank message, half-present coordinates, out-of-range latitude or longitude and missing `created_at` are rejected with 422; listing, lookup and 404 for an unknown ID.
+- The forecast endpoint returns 503 with the repository as it is, because `main.py` reads `backend/forecast_data/` while the folder is named `backend/forecast data/`. With the folder renamed it returns the saved 3, 6 and 9 h predictions.
 
 **Instrumented (`CycloneTests.kt`)**
-- Four tests: duplicate relay messages are ignored, the last hop is not forwarded, a phone ignores its own echo, and the SACHET alerts card renders.
+- Three relay tests: duplicate messages are ignored, the last hop is not forwarded, and a phone ignores its own echo. The file also refers to a `SachetAlertsCard` that is not in the source, so the instrumented tests do not compile until that test is removed or the card is added.
 
-**On Android devices** 
-- Bluetooth, two real phones: two-way communication works, with each phone able to send and receive. The detailed Bluetooth result below is from an earlier build, before the MTU and relay changes.
-- Every screen above was checked against its intended behaviour, including hand-checked numbers (for example 10.0 km/h shown as 5.4 kt, and +3 h 9.4 km/h shown as 5.1 kt, down 0.3).
-- Bluetooth: the receiver started automatically, the send button waited for analysis, and an SOS sent from one phone arrived on another as **Received SOS • CRITICAL**. Only the first 18 bytes of the message text arrived (`[CRITICAL] death i` for "death in nearby building"), because the receiver keeps only the first piece of a long GATT write (a fix has since been added).
+**On Android devices**
+- Screens were checked against their intended behaviour, including hand-checked numbers (for example 10.0 km/h shown as 5.4 kt, and +3 h 9.4 km/h shown as 5.1 kt, down 0.3).
+- Bluetooth, 25 December 2026, one phone and one tablet: an SOS sent from the phone arrived complete on the tablet with its High priority and GPS position, **Help is coming** came back to the phone, and **I'm safe now** then reached the tablet. Earlier builds cut long messages short and could fail in the phone-to-tablet direction, which led to the current design.
 - Sync: the server database records five requests uploaded by one Retry sync within 0.29 s, including three requests migrated from the previous database version.
 
 Search over 7,205 places takes a median of 0.49 ms per query on the JVM.
 
+### Running the app
+
+1. Install [Git LFS](https://git-lfs.com/) **before cloning**, because the SOS model is stored with it:
+
+   ```bash
+   git lfs install
+   git clone https://github.com/sinchanabm-ux/cycloneconnect.git
+   cd cycloneconnect
+   git lfs pull
+   ```
+
+   GitHub's "Download ZIP" contains only a 134-byte pointer instead of the 268 MB `app/src/main/assets/model.onnx`. The app detects this and shows an error on the SOS screen.
+2. Open the project in Android Studio and let Gradle sync.
+3. The repository includes `app/google-services.json` for the team's Firebase project. To use your own, create a Firebase project, enable Email/Password and Google sign-in and Cloud Firestore, add the Android app with your SHA-1, and replace the file.
+4. Run on a device or emulator with Android 7.0 or later and location enabled.
+5. For Bluetooth SOS, install **the same version** on two or more physical devices, open the SOS screen on each and allow the permissions. At least one device of each pair must support BLE advertising. Logcat messages use the tag `CycloneBle`.
+
+### Running the demo server
+
+1. On Windows, double-click `backend/run_windows.bat` (it creates a virtual environment, installs FastAPI and Uvicorn, and serves on port 8000). Elsewhere:
+
+   ```bash
+   cd backend
+   pip install -r requirements.txt
+   python -m uvicorn main:app --host 0.0.0.0 --port 8000
+   ```
+
+2. The app posts to `http://127.0.0.1:8000`. Run `adb reverse tcp:8000 tcp:8000` so that this address on the phone or emulator reaches the computer.
+3. Interactive API docs are at `http://127.0.0.1:8000/docs`; `GET /api/v1/sos` lists what the server has received.
+
+### Limitations and next steps
+
+- **Bluetooth relay:** tested between one phone and one tablet; delivery across three real devices has only been simulated. All copies share one encryption key. Some manufacturers stop background apps to save battery, which can also stop the relay.
+- **SOS upload:** runs when the user taps Retry sync, to a local demo server that does not alert anyone. An SOS received over Bluetooth is not uploaded. Next: upload automatically, including received SOS messages, to a server hosted on HTTPS.
+- **Volunteer and assistance records** stay on the device.
+- **Cyclone map:** the storm track is demonstration data. Next: show the team's CNN + TCN forecasts.
+- **App size:** the bundled FP32 model is 268 MB; the verified INT8 model would cut it to 64 MB.
+- Next: official alerts, regional-language support and more UI tests.
+
 ---
 
-## Integration status
+## How the parts connect today
 
 | Link | Status |
 |---|---|
@@ -475,50 +557,10 @@ Search over 7,205 places takes a median of 0.49 ms per query on the JVM.
 | Deep Learning → Big Data (ConvLSTM test predictions → MongoDB `predictions`) | ✅ 1,013 documents loaded and verified |
 | Deep Learning → App (DistilBERT ONNX → on-device SOS) | ✅ Bundled and running through ONNX Runtime |
 | App → demo server (SOS upload with receipts) | ✅ FastAPI + SQLite, idempotent, tested |
-| App ↔ App (SOS over Bluetooth LE) | ✅ Two-way communication tested between two real phones; ⏳ multi-hop relay (three or more phones) not yet tested |
-| Deep Learning → demo server (CNN-TCN 3/6/9 h test-set predictions) | ⏳ Endpoint implemented; rename `backend/forecast data/` to `forecast_data/`. The app does not call it yet |
+| App ↔ App (SOS over Bluetooth LE) | ✅ Two-way, encrypted, with priority and replies; tested between a real phone and tablet. ⏳ Three or more devices only simulated so far |
+| Deep Learning → demo server (CNN-TCN 3/6/9 h test-set predictions) | ⏳ Endpoint implemented; rename `backend/forecast data/` to `forecast_data/`. `ForecastBackendClient` is written, but no screen uses it yet |
 | Deep Learning → App (forecasting models → storm track on the map) | ⏳ TFLite models exported and verified; the app's forecast rows use Open-Meteo and the map uses a demonstration track |
-| NDMA SACHET → App (official alerts) | ⏳ Alerts card written, not yet placed on a screen |
 | MongoDB → App (alerts, SOS delivery) | ⏳ Collections, indexes and schemas prepared; the app uploads to the SQLite demo server instead |
-
----
-
-## Getting started
-
-### Android app
-
-1. Install Git LFS **before cloning** and pull the model: `git lfs install && git clone <repo> && git lfs pull`. A GitHub "Download ZIP" contains only a 134-byte LFS pointer instead of the 268 MB `app/src/main/assets/model.onnx`; the app detects this and shows an error on the SOS screen.
-2. Open the project in Android Studio and let Gradle sync.
-3. Firebase: the repository includes `app/google-services.json` for the team's project. To use your own, create a Firebase project, enable Email/Password and Google sign-in and Cloud Firestore, add the Android app with your SHA-1, and replace the file.
-4. Run on a device or emulator with Android 7.0+ and location enabled. For Bluetooth SOS, use two phones with Bluetooth on (one must support BLE advertising) and open the SOS screen on both.
-
-### Demo SOS server
-
-1. On Windows, double-click `backend/run_windows.bat` (it creates a virtual environment, installs FastAPI and Uvicorn, and serves on port 8000). Elsewhere: `cd backend && pip install -r requirements.txt && python -m uvicorn main:app --host 0.0.0.0 --port 8000`.
-2. The app posts to `http://127.0.0.1:8000`. On a USB-connected phone run `adb reverse tcp:8000 tcp:8000` so that address reaches the computer.
-3. Interactive API docs are at `http://127.0.0.1:8000/docs`; `GET /api/v1/sos` lists what the server has received.
-
-### Big Data pipeline
-
-1. Configure HDFS and Spark, create `/project/raw/ibtracs/ibtracs.csv`, and prepare a list of GridSat relative paths.
-2. Run, in order: `download_gridsat.py`, `step5_ibtracs.py`, generate `gridsat_times.txt` and `gridsat_paths.txt`, `step6_match.py`, `step7_patches.py`, then the check and query scripts with `spark-submit`.
-3. For MongoDB, open the two notebooks in Colab, enter Atlas credentials when prompted, and upload the curated archive or prediction CSV when asked.
-
-### Deep Learning notebooks
-
-Designed for Google Colab with a T4 GPU (TensorFlow 2.21, Keras 3.15, PyTorch + Transformers for DistilBERT). Install the packages in `requirements.txt`. Place `cyclone_data.tar.gz` in `MyDrive/CycloneConnect/` or upload it when prompted. Recommended order: the final horizon runs in `tflite/one_channel` and `tflite/both_channels`, then `Comparison_of_one_vs_two_channels`, `5_ablation_and_noise_analysis` and `1_export_tflite_for_app`. For SOS, run `CycloneConnect_DistilBERT (1).ipynb` and then the ONNX export notebook.
-
----
-
-## Limitations and future work
-
-**Big Data:** paths are machine-specific; the cluster setup is not scripted; the pipeline is batch-only (no streaming ingestion of near-real-time imagery).
-
-**Deep Learning:** the final test set has only 8 storms (119 samples), so intervals are wide; image-only models do not beat persistence; CNN + TCN depends on accurate current wind; SOS labels are heuristic and English-only, and should be reviewed and partly hand-labelled with domain experts.
-
-**Mobile:** the Bluetooth relay works only while the SOS screen is open, is unencrypted, and has not been tested across several hops; relayed messages carry no priority label; uploads run when the user taps Retry sync, to a local demo server that does not alert anyone; volunteer and assistance records stay on the device; the map's storm track is demonstration data; the bundled FP32 model makes the app large (the verified INT8 model would cut it to 64 MB); the SACHET alerts card is not yet shown in the app; no push notifications yet.
-
-**Next steps:** test the relay on three or more phones and add the priority to the relayed message; run the relay in the background (`BleRelayService` exists but is not started yet); queue `SosSyncWorker` after each save and host the server on HTTPS; show the CNN-TCN forecasts on the map; add the SACHET alerts card to the home screen; bundle the INT8 SOS model; regional-language support; more UI tests.
 
 ---
 
@@ -541,5 +583,5 @@ Designed for Google Colab with a T4 GPU (TensorFlow 2.21, Keras 3.15, PyTorch + 
 - India Meteorological Department, classification of cyclonic disturbances over the North Indian Ocean.
 - Place names © [GeoNames](https://www.geonames.org/) (CC BY 4.0); see `app/src/main/assets/GEONAMES_ATTRIBUTION.txt`.
 - Weather data: [Open-Meteo](https://open-meteo.com/). Map data © OpenStreetMap contributors, tiles © [OpenFreeMap](https://openfreemap.org/).
-- Android Developers, [Bluetooth Low Energy](https://developer.android.com/develop/connectivity/bluetooth/ble/ble-overview); [FastAPI](https://fastapi.tiangolo.com/).
+- Android Developers, [Bluetooth Low Energy](https://developer.android.com/develop/connectivity/bluetooth/ble/ble-overview) and [Bluetooth permissions](https://developer.android.com/develop/connectivity/bluetooth/bt-permissions); [FastAPI](https://fastapi.tiangolo.com/).
 - Typeface: Atkinson Hyperlegible, Braille Institute of America.

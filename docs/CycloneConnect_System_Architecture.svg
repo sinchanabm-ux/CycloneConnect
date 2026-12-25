@@ -1,170 +1,123 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="910" viewBox="0 8 1200 910" role="img"><title>CycloneConnect system architecture</title><desc>From downloading the app to Home, its screens, the side menu and profile, with the data and services each screen uses.</desc><rect x="0" y="8" width="1200" height="910" fill="white"/><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
-<rect x="20" y="40" width="150" height="52" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="95.0" y="57.6" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Download</text>
-<text x="95.0" y="74.4" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">CycloneConnect</text>
-<rect x="205" y="46" width="110" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="260.0" y="66.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Splash</text>
-<polyline points="170,66 203,66" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<polygon points="420,28 492,66 420,104 348,66" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="420" y="66.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:15px;font-weight:600;fill:rgb(11, 11, 11);">Home</text>
-<polyline points="315,66 346,66" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="620" y="20" width="190" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="715.0" y="40.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Regional news feed</text>
-<polyline points="492,66 618,40" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="620" y="72" width="190" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="715.0" y="92.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Cyclone map</text>
-<polyline points="492,66 618,92" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="620" y="124" width="190" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="715.0" y="144.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">My contacts</text>
-<polyline points="492,66 618,144" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="860" y="20" width="200" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="960.0" y="40.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:13px;font-weight:400;fill:rgb(82, 81, 78);">Google News RSS</text>
-<polyline points="810,40 858,40" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<rect x="860" y="72" width="200" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="960.0" y="92.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:13px;font-weight:400;fill:rgb(82, 81, 78);">MapLibre + OpenFreeMap</text>
-<polyline points="810,92 858,92" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<rect x="860" y="124" width="200" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="960.0" y="144.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:13px;font-weight:400;fill:rgb(82, 81, 78);">Room + Firestore sync</text>
-<polyline points="810,144 858,144" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<rect x="20" y="130" width="150" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="95.0" y="150.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:13px;font-weight:400;fill:rgb(82, 81, 78);">GPS (fused location)</text>
-<rect x="182" y="130" width="150" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="257.0" y="142.8" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">Open-Meteo current</text>
-<text x="257.0" y="157.2" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">+ hourly forecast</text>
-<rect x="20" y="182" width="150" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="95.0" y="194.8" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">Weather cache</text>
-<text x="95.0" y="209.2" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">(DataStore)</text>
-<rect x="182" y="182" width="150" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="257.0" y="202.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:13px;font-weight:400;fill:rgb(82, 81, 78);">Places + IMD scale</text>
-<polyline points="392,88 348,128 348,202 334,202" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<polyline points="348,150 334,150" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<polyline points="420,104 420,248" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<polyline points="80,248 1000,248" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="205" y="236.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);font-style:italic;">via Emergency Services screen</text>
-<rect x="20" y="272" width="130" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="85.0" y="292.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">SOS</text>
-<polyline points="85.0,248 85.0,270" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="160" y="272" width="150" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="235.0" y="292.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Emergency info</text>
-<polyline points="235.0,248 235.0,270" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="330" y="272" width="150" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="405.0" y="292.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Friends &amp; family</text>
-<polyline points="405.0,248 405.0,270" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="500" y="272" width="170" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="585.0" y="292.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Volunteer assistance</text>
-<polyline points="585.0,248 585.0,270" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<polygon points="1000,260 1082,300 1000,340 918,300" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="1000" y="300.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:15px;font-weight:600;fill:rgb(11, 11, 11);">Side menu</text>
-<polyline points="1000,248 1000,258" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="20" y="340" width="130" height="44" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="85.0" y="354.8" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">DistilBERT</text>
-<text x="85.0" y="369.2" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">(ONNX, on device)</text>
-<rect x="20" y="396" width="130" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="85.0" y="416.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">SOS queue (Room)</text>
-<rect x="20" y="448" width="130" height="44" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="85.0" y="462.8" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">Nearby phone</text>
-<text x="85.0" y="477.2" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">(Bluetooth LE)</text>
-<rect x="20" y="504" width="130" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="85.0" y="524.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:13px;font-weight:400;fill:rgb(11, 11, 11);">Phone dialer (112)</text>
-<polyline points="20,292 8,292 8,524" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<polyline points="8,362 18,362" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<polyline points="8,416 18,416" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<polyline points="8,470 18,470" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<polyline points="8,524 18,524" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="175" y="396" width="165" height="44" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="257.5" y="410.8" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">Demo backend</text>
-<text x="257.5" y="425.2" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">(FastAPI + SQLite)</text>
-<polyline points="150,416 173,416" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<text x="350" y="411.4" text-anchor="start" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:11px;font-weight:400;fill:rgb(82, 81, 78);font-style:italic;">Retry sync sends queued</text>
-<text x="350" y="424.6" text-anchor="start" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:11px;font-weight:400;fill:rgb(82, 81, 78);font-style:italic;">SOS, server returns receipt</text>
-<text x="165" y="463.4" text-anchor="start" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:11px;font-weight:400;fill:rgb(82, 81, 78);font-style:italic;">Sends and receives SOS while</text>
-<text x="165" y="476.6" text-anchor="start" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:11px;font-weight:400;fill:rgb(82, 81, 78);font-style:italic;">the SOS screen is open</text>
-<rect x="160" y="340" width="150" height="44" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="235.0" y="354.8" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">Guidance + helplines</text>
-<text x="235.0" y="369.2" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">(bundled)</text>
-<polyline points="235.0,312 235.0,338" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<rect x="330" y="340" width="150" height="44" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="405.0" y="354.8" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">Contacts</text>
-<text x="405.0" y="369.2" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">(Room + Firestore)</text>
-<polyline points="405.0,312 405.0,338" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<rect x="500" y="340" width="170" height="44" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="585.0" y="354.8" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">Assistance requests</text>
-<text x="585.0" y="369.2" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">(Room)</text>
-<polyline points="585.0,312 585.0,338" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<polyline points="1000,340 1000,560" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<g transform="translate(0,30)">
-<polyline points="136,530 1180,530" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<rect x="41.0" y="550" width="190" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="136.0" y="570.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Home</text>
-<polyline points="136,530 136,548" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="273.0" y="550" width="190" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="368.0" y="570.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Volunteer</text>
-<polyline points="368,530 368,548" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="505.0" y="550" width="190" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="600.0" y="570.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Charities</text>
-<polyline points="600,530 600,548" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="737.0" y="550" width="190" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="832.0" y="570.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Privacy</text>
-<polyline points="832,530 832,548" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<polyline points="1180,530 1180,630" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<polyline points="136,630 1180,630" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<polygon points="136,636 212,676 136,716 60,676" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="136" y="676.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:15px;font-weight:600;fill:rgb(11, 11, 11);">My profile</text>
-<polyline points="136,630 136,634" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="273.0" y="650" width="190" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="368.0" y="670.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Help</text>
-<polyline points="368,630 368,648" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="505.0" y="650" width="190" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="600.0" y="670.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Settings</text>
-<polyline points="600,630 600,648" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="737.0" y="650" width="190" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="832.0" y="670.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Dark mode</text>
-<polyline points="832,630 832,648" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="969.0" y="650" width="190" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="1064.0" y="670.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">About</text>
-<polyline points="1064,630 1064,648" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<polyline points="136,716 136,730" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<polyline points="80,730 205,730" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<rect x="25" y="750" width="110" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="80.0" y="770.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Create</text>
-<polyline points="80,730 80,748" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="150" y="750" width="110" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="205.0" y="770.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:14px;font-weight:400;fill:rgb(11, 11, 11);">Log in</text>
-<polyline points="205,730 205,748" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="25" y="830" width="235" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="142.5" y="850.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:13px;font-weight:400;fill:rgb(82, 81, 78);">Firebase Auth + Google sign-in</text>
-<polyline points="80,790 80,828" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<polyline points="205,790 205,828" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<polyline points="600,690 600,730" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<polyline points="397,730 838,730" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<rect x="330" y="750" width="135" height="44" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="397.5" y="772.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:13px;font-weight:400;fill:rgb(11, 11, 11);">Location &amp; safety</text>
-<polyline points="397.5,730 397.5,748" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="477" y="750" width="135" height="44" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="544.5" y="764.2" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:13px;font-weight:400;fill:rgb(11, 11, 11);">Offline &amp;</text>
-<text x="544.5" y="779.8" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:13px;font-weight:400;fill:rgb(11, 11, 11);">connectivity</text>
-<polyline points="544.5,730 544.5,748" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="624" y="750" width="135" height="44" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="691.5" y="772.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:13px;font-weight:400;fill:rgb(11, 11, 11);">Accessibility</text>
-<polyline points="691.5,730 691.5,748" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="771" y="750" width="135" height="44" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1"/>
-<text x="838.5" y="772.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:13px;font-weight:400;fill:rgb(11, 11, 11);">Account security</text>
-<polyline points="838.5,730 838.5,748" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<rect x="330" y="830" width="600" height="40" rx="6" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="630.0" y="850.0" text-anchor="middle" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:13px;font-weight:400;fill:rgb(82, 81, 78);">Preferences (DataStore)</text>
-<polyline points="397.5,794 397.5,828" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<polyline points="544.5,794 544.5,828" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<polyline points="691.5,794 691.5,828" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<polyline points="918,690 918,828" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<rect x="950" y="761" width="30" height="18" rx="3" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)"/>
-<text x="988" y="770.0" text-anchor="start" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">Screen</text>
-<polygon points="965,791 980,800 965,809 950,800" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)"/>
-<text x="988" y="800.0" text-anchor="start" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">Hub</text>
-<rect x="1050" y="761" width="30" height="18" rx="3" fill="rgb(252, 252, 251)" stroke="rgb(82, 81, 78)" stroke-dasharray="5 4"/>
-<text x="1088" y="770.0" text-anchor="start" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">Data / service</text>
-<polyline points="1050,800 1078,800" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" marker-end="url(#arrow)"/>
-<text x="1088" y="800.0" text-anchor="start" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">Navigation</text>
-<polyline points="1050,826 1078,826" fill="none" stroke="rgb(82, 81, 78)" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
-<text x="1088" y="826.0" text-anchor="start" dominant-baseline="central" style="font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;font-size:12px;font-weight:400;fill:rgb(82, 81, 78);">Uses</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" role="img"><title>CycloneConnect screen map</title><desc>Home leads to news, the map, contacts, the Emergency Services hub and the side menu. The side menu leads to the profile and settings hubs and other screens.</desc><rect width="1200" height="820" fill="#fff"/><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#333"/></marker></defs>
+<rect x="20.0" y="58.0" width="140" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="90" y="76.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Install and</text>
+<text x="90" y="93.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">open app</text>
+<rect x="205.0" y="58.0" width="110" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="260" y="84.9" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Splash</text>
+<polygon points="440,38.0 520.0,80 440,122.0 360.0,80" fill="#dbe7f5" stroke="#333" stroke-width="1.4"/>
+<text x="440" y="85.2" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#111">Home</text>
+<polyline points="160,80 203,80" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="315,80 358,80" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<rect x="665.0" y="6.0" width="190" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="760" y="32.9" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Regional news</text>
+<polyline points="520,80 600,80 600,28 663,28" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<rect x="665.0" y="58.0" width="190" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="760" y="84.9" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Cyclone map</text>
+<polyline points="520,80 600,80 600,80 663,80" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<rect x="665.0" y="110.0" width="190" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="760" y="136.9" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">My contacts</text>
+<polyline points="520,80 600,80 600,132 663,132" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polygon points="440,194.0 550.0,240 440,286.0 330.0,240" fill="#dbe7f5" stroke="#333" stroke-width="1.4"/>
+<text x="440" y="236.8" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#111">Emergency</text>
+<text x="440" y="253.8" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#111">Services</text>
+<polygon points="1040,194.0 1130.0,240 1040,286.0 950.0,240" fill="#dbe7f5" stroke="#333" stroke-width="1.4"/>
+<text x="1040" y="245.2" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#111">Side menu</text>
+<polyline points="440,122 440,172" fill="none" stroke="#333" stroke-width="1.2"/>
+<polyline points="440,172 1040,172" fill="none" stroke="#333" stroke-width="1.2"/>
+<polyline points="440,172 440,192" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="1040,172 1040,192" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="440,286 440,316" fill="none" stroke="#333" stroke-width="1.2"/>
+<polyline points="100,316 780,316" fill="none" stroke="#333" stroke-width="1.2"/>
+<polyline points="100,316 100,336" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="270,316 270,336" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="440,316 440,336" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="610,316 610,336" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="780,316 780,336" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<rect x="25.0" y="338.0" width="150" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="100" y="356.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Call 112</text>
+<text x="100" y="373.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">(phone dialer)</text>
+<rect x="195.0" y="338.0" width="150" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="270" y="364.9" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">SOS</text>
+<rect x="365.0" y="338.0" width="150" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="440" y="356.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Emergency</text>
+<text x="440" y="373.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">information</text>
+<rect x="535.0" y="338.0" width="150" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="610" y="364.9" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Family &amp; Friends</text>
+<rect x="705.0" y="338.0" width="150" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="780" y="356.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Volunteer</text>
+<text x="780" y="373.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">assistance</text>
+<polyline points="195,360 177,360" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<rect x="130.0" y="428.0" width="130" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="195" y="446.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Nearby phones</text>
+<text x="195" y="463.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">(Bluetooth)</text>
+<rect x="280.0" y="428.0" width="130" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="345" y="454.9" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Demo server</text>
+<polyline points="270,382 270,405" fill="none" stroke="#333" stroke-width="1.2"/>
+<polyline points="195,405 345,405" fill="none" stroke="#333" stroke-width="1.2"/>
+<polyline points="195,405 195,426" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="345,405 345,426" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="1040,286 1040,530" fill="none" stroke="#333" stroke-width="1.2"/>
+<polyline points="74.0,530 1126.0,530" fill="none" stroke="#333" stroke-width="1.2"/>
+<polyline points="74.0,530 74.0,572" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="216.0,530 216.0,554" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="358.0,530 358.0,572" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="479.0,530 479.0,572" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="600.0,530 600.0,572" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="721.0,530 721.0,572" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="863.0,530 863.0,554" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="1005.0,530 1005.0,572" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="1126.0,530 1126.0,572" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<rect x="20.0" y="574.0" width="108" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="74.0" y="600.9" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Home</text>
+<polygon points="216.0,556.0 291.0,596 216.0,636.0 141.0,596" fill="#dbe7f5" stroke="#333" stroke-width="1.4"/>
+<text x="216.0" y="601.2" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#111">My profile</text>
+<rect x="304.0" y="574.0" width="108" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="358.0" y="600.9" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Volunteer</text>
+<rect x="425.0" y="574.0" width="108" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="479.0" y="600.9" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Charities</text>
+<rect x="546.0" y="574.0" width="108" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="600.0" y="600.9" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Privacy</text>
+<rect x="667.0" y="574.0" width="108" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="721.0" y="592.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Help &amp;</text>
+<text x="721.0" y="609.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">support</text>
+<polygon points="863.0,556.0 938.0,596 863.0,636.0 788.0,596" fill="#dbe7f5" stroke="#333" stroke-width="1.4"/>
+<text x="863.0" y="601.2" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#111">Settings</text>
+<rect x="951.0" y="574.0" width="108" height="44" rx="22.0" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="1005.0" y="592.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Dark mode</text>
+<text x="1005.0" y="609.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">switch</text>
+<rect x="1072.0" y="574.0" width="108" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="1126.0" y="600.9" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">About</text>
+<polyline points="216.0,636 216.0,668" fill="none" stroke="#333" stroke-width="1.2"/>
+<polyline points="151.0,668 281.0,668" fill="none" stroke="#333" stroke-width="1.2"/>
+<polyline points="151.0,668 151.0,688" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="281.0,668 281.0,688" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<rect x="92.0" y="690.0" width="118" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="151.0" y="708.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Create</text>
+<text x="151.0" y="725.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">account</text>
+<rect x="222.0" y="690.0" width="118" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="281.0" y="716.9" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Log in</text>
+<polyline points="863.0,636 863.0,668" fill="none" stroke="#333" stroke-width="1.2"/>
+<polyline points="647.0,668 1079.0,668" fill="none" stroke="#333" stroke-width="1.2"/>
+<polyline points="647.0,668 647.0,688" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="791.0,668 791.0,688" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="935.0,668 935.0,688" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="1079.0,668 1079.0,688" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/>
+<rect x="582.0" y="690.0" width="130" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="647.0" y="708.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Location</text>
+<text x="647.0" y="725.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">&amp; Safety</text>
+<rect x="726.0" y="690.0" width="130" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="791.0" y="708.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Offline &amp;</text>
+<text x="791.0" y="725.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Connectivity</text>
+<rect x="870.0" y="690.0" width="130" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="935.0" y="716.9" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Accessibility</text>
+<rect x="1014.0" y="690.0" width="130" height="44" rx="6" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="1079.0" y="708.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Account</text>
+<text x="1079.0" y="725.4" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#111">Security</text>
+<polygon points="60,776.0 85.0,790 60,804.0 35.0,790" fill="#dbe7f5" stroke="#333" stroke-width="1.4"/>
+<text x="60" y="795.2" text-anchor="middle" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#111"> </text>
+<text x="95" y="795" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="13" fill="#111">Hub: a screen or menu with options</text>
+<rect x="350" y="778" width="42" height="24" rx="5" fill="#fff" stroke="#333" stroke-width="1.2"/>
+<text x="402" y="795" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="13" fill="#111">Screen</text>
+<rect x="480" y="778" width="42" height="24" rx="5" fill="#fff" stroke="#333" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="532" y="795" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="13" fill="#111">Outside the app</text>
 </svg>
