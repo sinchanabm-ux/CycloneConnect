@@ -381,7 +381,7 @@ Captured on Android devices on 18 December 2026; images are in [`docs/screenshot
 
 ### System architecture
 
-[![Architecture diagram of sinchanabm-ux/cycloneconnect](https://gitdiagram.com/sinchanabm-ux/cycloneconnect/diagram.png)](https://gitdiagram.com/sinchanabm-ux/cycloneconnect?utm_source=readme&utm_medium=picture)
+![CycloneConnect architecture diagram](docs/cycloneconnect-diagram.png)
 
 The full screen-and-data architecture is in [`docs/CycloneConnect_System_Architecture.svg`](docs/CycloneConnect_System_Architecture.svg) (PNG: [`docs/CycloneConnect_System_Architecture.png`](docs/CycloneConnect_System_Architecture.png)). The app flow in short:
 
