@@ -72,6 +72,8 @@ data class BleStatus(
  * The advertisement carries a digest of the stored messages, so a neighbour can tell from the
  * advertisement alone that there is something new to collect.
  *
+ * Everything written or read is encrypted, see [RelayCrypto].
+ *
  * All mutable state is confined to one handler thread.
  */
 @Suppress("DEPRECATION")
@@ -81,15 +83,17 @@ class BleSosManager(context: Context) {
     companion object {
         private const val TAG = "CycloneBle"
 
-        val SERVICE_UUID: UUID = UUID.fromString("7a1e0001-6f4b-4a9d-9d4b-6c6f6e656374")
+        // 0011: encrypted protocol. Differs from 0001 so that older app versions, which would
+        // show encrypted bytes as an SOS, don't connect.
+        val SERVICE_UUID: UUID = UUID.fromString("7a1e0011-6f4b-4a9d-9d4b-6c6f6e656374")
         val SERVICE_PARCEL_UUID: ParcelUuid = ParcelUuid(SERVICE_UUID)
-        val MESSAGE_UUID: UUID = UUID.fromString("7a1e0002-6f4b-4a9d-9d4b-6c6f6e656374")
-        val SYNC_UUID: UUID = UUID.fromString("7a1e0003-6f4b-4a9d-9d4b-6c6f6e656374")
+        val MESSAGE_UUID: UUID = UUID.fromString("7a1e0012-6f4b-4a9d-9d4b-6c6f6e656374")
+        val SYNC_UUID: UUID = UUID.fromString("7a1e0013-6f4b-4a9d-9d4b-6c6f6e656374")
 
         /** Longest SOS text (UTF-8 bytes) that fits one message together with its header. */
-        const val MAX_TEXT_BYTES = 165
+        const val MAX_TEXT_BYTES = 175
 
-        private const val MTU = 185
+        private const val MTU = 247 // largest message: 12 header + 175 text + 29 encryption = 216
         private const val MAX_FRAMES_PER_EXCHANGE = 40
 
         private const val TICK_MS = 1_000L
@@ -150,9 +154,9 @@ class BleSosManager(context: Context) {
 
     val store = RelayStore(context.applicationContext)
 
-    /** Called on a background thread for each new SOS, even when no screen is open. */
+    /** Called on a background thread for each new SOS or reply, even when no screen is open. */
     @Volatile
-    var onSosReceived: ((String) -> Unit)? = null
+    var onEvent: ((RelayEvent) -> Unit)? = null
 
     private val _status = MutableStateFlow(BleStatus())
     val status: StateFlow<BleStatus> = _status.asStateFlow()
@@ -236,16 +240,26 @@ class BleSosManager(context: Context) {
      * Delivery shows up in [RelayStore.own].
      */
     fun send(text: String): Boolean {
-        val clean = text.trim()
+        val clean = text.trim { it.isWhitespace() || it.isISOControl() }
         if (clean.isEmpty() || clean.toByteArray(Charsets.UTF_8).size > MAX_TEXT_BYTES) return false
+        queue { store.queueOwn(clean) }
+        return true
+    }
+
+    /** Answers a received SOS. The reply finds its way back to the sender, also via other phones. */
+    fun sendHelpComing(sosId: String) = queue { store.queueHelpComing(sosId) }
+
+    /** Tells everyone who received our SOS [sosId] that it is over. */
+    fun sendSafe(sosId: String) = queue { store.queueSafe(sosId) }
+
+    private fun queue(addToStore: () -> Unit) {
         handler.post {
-            store.queueOwn(clean)
+            addToStore()
             activeUntil = now() + ACTIVE_PERIOD_MS
             // The user is waiting: don't sit out an earlier back-off.
             peers.values.forEach { it.retryAt = 0L }
             tick()
         }
-        return true
     }
 
     // ------------------------------------------------------------------ main loop
@@ -418,10 +432,15 @@ class BleSosManager(context: Context) {
         // Whoever offers a message has it. If it is one of ours, that also proves delivery,
         // for example when the link dropped before the first confirmation came through.
         store.idOf(raw)?.let { confirmDelivered(it, from) }
-        val text = store.receive(raw) ?: return
+        val event = store.take(raw) ?: return
         Log.d(TAG, "received ${store.idOf(raw)} from ${from.key}")
-        onSosReceived?.invoke(text)
-        showNote("SOS received from a nearby device.")
+        onEvent?.invoke(event)
+        when (event) {
+            is RelayEvent.Sos -> showNote("SOS received from a nearby device.")
+            is RelayEvent.HelpComing -> showNote("Someone replied: help is coming.")
+            is RelayEvent.SenderSafe -> showNote("The sender of an SOS is safe now.")
+            RelayEvent.PassedOn -> Unit
+        }
         advertiseStale = true
     }
 
@@ -592,9 +611,9 @@ class BleSosManager(context: Context) {
     }
 
     private fun handleWrite(link: Link, target: UUID, bytes: ByteArray): Int {
-        val text = bytes.toString(Charsets.UTF_8)
+        val text = RelayCrypto.open(bytes) ?: return BluetoothGatt.GATT_FAILURE
         if (target == MESSAGE_UUID) {
-            if (text.isBlank()) return BluetoothGatt.GATT_FAILURE
+            if (store.idOf(text) == null) return BluetoothGatt.GATT_FAILURE
             accept(text, peer(link.key))
             return BluetoothGatt.GATT_SUCCESS
         }
@@ -622,7 +641,7 @@ class BleSosManager(context: Context) {
     private fun nextFrameFor(link: Link): ByteArray {
         val holds = peer(link.key).holds
         val next = store.pending().firstOrNull { it.id !in holds }
-        return (next?.wire ?: "E|${"%08x".format(digest())}|$myId").toByteArray(Charsets.UTF_8)
+        return RelayCrypto.seal(next?.wire ?: "E|${"%08x".format(digest())}|$myId")
     }
 
     // ------------------------------------------------------------------ advertising
@@ -909,10 +928,8 @@ class BleSosManager(context: Context) {
                 runCatching { gatt.javaClass.getMethod("refresh").invoke(gatt) }
                 enter(Step.DISCOVERING)
                 later(600L) { discover() }
-            } else if (message == null) {
+            } else if (message == null || sync == null) {
                 fail("not a CycloneConnect device")
-            } else if (sync == null) {
-                pushNext() // older app version: it can only receive
             } else {
                 enter(Step.HELLO)
                 write(sync, "H|$myId")
@@ -926,10 +943,8 @@ class BleSosManager(context: Context) {
                 current = next.id
                 enter(Step.PUSH)
                 write(message, next.wire)
-            } else if (sync != null) {
-                pullNext()
             } else {
-                finish()
+                pullNext()
             }
         }
 
@@ -984,7 +999,11 @@ class BleSosManager(context: Context) {
                 fail("read status $status")
                 return@run
             }
-            val text = bytes.toString(Charsets.UTF_8)
+            val text = RelayCrypto.open(bytes)
+            if (text == null) {
+                fail("unreadable reply")
+                return@run
+            }
             if (text.startsWith("E|")) {
                 val parts = text.split("|")
                 parts.getOrNull(2)?.takeIf { it.length == 8 }?.let { adopt(it) }
@@ -1020,7 +1039,7 @@ class BleSosManager(context: Context) {
         }
 
         private fun write(target: BluetoothGattCharacteristic?, text: String) {
-            val bytes = text.toByteArray(Charsets.UTF_8)
+            val bytes = RelayCrypto.seal(text)
             attempt("write") {
                 val g = gatt
                 when {

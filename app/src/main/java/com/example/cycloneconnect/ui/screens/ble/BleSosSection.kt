@@ -36,51 +36,13 @@ import com.example.cycloneconnect.data.ble.BleProblem
 import com.example.cycloneconnect.data.ble.BleRelayService
 import com.example.cycloneconnect.data.ble.BleSosManager
 import com.example.cycloneconnect.data.ble.BleSosManagerProvider
-import com.example.cycloneconnect.data.ble.InboxMessage
 import com.example.cycloneconnect.data.ble.RelayStore
+import com.example.cycloneconnect.data.ble.SosText
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
-
-private val RECEIVED_TAG_REGEX =
-    Regex("^\\[(R|Y|G|U|LOW|HIGH|CRITICAL|UNCLASSIFIED)]\\s*(.*)$", RegexOption.DOT_MATCHES_ALL)
-
-private class ReceivedSosItem(
-    val id: String,
-    val priorityLabel: String?,
-    val body: String,
-    val gps: String?,
-    val receivedAtMs: Long
-)
-
-private fun wireCodeToLabel(code: String?): String? = when (code?.uppercase(Locale.ROOT)) {
-    "R", "CRITICAL" -> "Critical"
-    "Y", "HIGH" -> "High"
-    "G", "LOW" -> "Low"
-    "U", "UNCLASSIFIED" -> "Unclassified"
-    else -> null
-}
-
-private fun splitBodyAndGps(text: String): Pair<String, String?> {
-    val idx = text.lastIndexOf("\nGPS ")
-    if (idx == -1) return text.trim() to null
-    val body = text.substring(0, idx).trim()
-    val gps = text.substring(idx + 5).trim().ifBlank { null }
-    return body to gps
-}
-
-private fun InboxMessage.toItem(): ReceivedSosItem {
-    val trimmed = text.trim()
-    val match = RECEIVED_TAG_REGEX.matchEntire(trimmed)
-    val stripped = match?.groupValues?.get(2)?.ifBlank { trimmed } ?: trimmed
-    val (body, gps) = splitBodyAndGps(stripped)
-    return ReceivedSosItem(id, wireCodeToLabel(match?.groupValues?.get(1)), body, gps, receivedAtMs)
-}
-
-private fun buildPayload(text: String, fix: String?): String =
-    text.trim() + (fix?.takeIf { it.isNotBlank() }?.let { g -> "\nGPS $g" } ?: "")
 
 private fun byteSize(text: String) = text.toByteArray(Charsets.UTF_8).size
 
@@ -101,6 +63,7 @@ fun BleSosSection(
     val currentOnSent by rememberUpdatedState(onSent)
     val currentMessage by rememberUpdatedState(message)
     val currentGps by rememberUpdatedState(gps)
+    val currentPriority by rememberUpdatedState(priority)
 
     // One shared instance. It keeps running in BleRelayService after this screen closes, and
     // it stores received and unsent messages itself, so nothing is lost with the screen.
@@ -109,7 +72,10 @@ fun BleSosSection(
     val paused by manager.paused.collectAsState()
     val inbox by manager.store.inbox.collectAsState()
     val ownMessages by manager.store.own.collectAsState()
-    val receivedHistory = remember(inbox) { inbox.map { it.toItem() } }
+
+    // SOS id waiting for the user to confirm "help is coming" or "I'm safe".
+    var confirmHelpFor by remember { mutableStateOf<String?>(null) }
+    var confirmSafeFor by remember { mutableStateOf<String?>(null) }
 
     var notice by remember { mutableStateOf<String?>(null) }
     // Text the user asked to send while it still has to be analysed.
@@ -174,7 +140,11 @@ fun BleSosSection(
         permissionLauncher.launch(wanted)
     }
 
-    val payload = if (message.isNotBlank() && priority != null) buildPayload(message, gps) else null
+    val payload = if (message.isNotBlank() && priority != null) {
+        SosText(priority, message, gps).compose()
+    } else {
+        null
+    }
     val payloadBytes = payload?.let(::byteSize) ?: 0
     val tooLong = payload != null && payloadBytes > BleSosManager.MAX_TEXT_BYTES
 
@@ -206,9 +176,10 @@ fun BleSosSection(
         // Editing the text cancels the send. A failed analysis does not: an SOS must go out
         // even when the priority model can't run.
         if (currentMessage == requested) {
-            val full = buildPayload(requested, currentGps)
+            val sos = SosText(currentPriority ?: "Unclassified", requested, currentGps)
+            val full = sos.compose()
             triggerBleSend(
-                if (byteSize(full) <= BleSosManager.MAX_TEXT_BYTES) full else requested.trim()
+                if (byteSize(full) <= BleSosManager.MAX_TEXT_BYTES) full else sos.copy(gps = null).compose()
             )
         }
     }
@@ -232,6 +203,31 @@ fun BleSosSection(
         !permissionsReady || status.problem != null -> colorScheme.error
         status.nearbyDevices > 0 -> colorScheme.onTertiaryContainer
         else -> colorScheme.primary
+    }
+
+    confirmHelpFor?.let { id ->
+        ConfirmReply(
+            title = "Tell them help is coming?",
+            text = "Only send this if you or someone with you is really on the way.",
+            confirm = "Help is coming",
+            onConfirm = {
+                manager.sendHelpComing(id)
+                requestPermissionsAndStart()
+            },
+            onClose = { confirmHelpFor = null }
+        )
+    }
+    confirmSafeFor?.let { id ->
+        ConfirmReply(
+            title = "Are you safe now?",
+            text = "Nearby phones will stop passing on this SOS, and people will be told you no longer need help.",
+            confirm = "I'm safe",
+            onConfirm = {
+                manager.sendSafe(id)
+                requestPermissionsAndStart()
+            },
+            onClose = { confirmSafeFor = null }
+        )
     }
 
     val timeFormatter = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
@@ -364,15 +360,13 @@ fun BleSosSection(
         }
 
         // 2. Received SOS history stack (kept on disk by the relay store)
-        if (receivedHistory.isNotEmpty()) {
-            val cardAccent = colorScheme.primary
-
+        if (inbox.isNotEmpty()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Received SOS History (${receivedHistory.size})",
+                    text = "Received SOS History (${inbox.size})",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = colorScheme.onSurfaceVariant,
@@ -386,7 +380,13 @@ fun BleSosSection(
                 }
             }
 
-            receivedHistory.forEach { item ->
+            inbox.forEach { item ->
+                val sos = SosText.parse(item.text)
+                val cardAccent = when {
+                    item.senderSafe -> colorScheme.outline
+                    sos.priority == "Critical" -> colorScheme.error
+                    else -> colorScheme.primary
+                }
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
@@ -410,7 +410,7 @@ fun BleSosSection(
                             Spacer(Modifier.width(6.dp))
                             val header = buildString {
                                 append("Received")
-                                if (item.priorityLabel != null) append(" • ${item.priorityLabel}")
+                                if (sos.priority != null) append(" • ${sos.priority}")
                                 append(" • ${timeFormatter.format(Date(item.receivedAtMs))}")
                             }
                             Text(
@@ -433,7 +433,7 @@ fun BleSosSection(
                             }
                         }
                         Text(
-                            text = item.body,
+                            text = sos.body,
                             style = MaterialTheme.typography.bodyLarge,
                             color = colorScheme.onSurface
                         )
@@ -446,10 +446,30 @@ fun BleSosSection(
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                text = item.gps?.let { "GPS $it" } ?: "GPS not attached",
+                                text = sos.gps?.let { "GPS $it" } ?: "GPS not attached",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colorScheme.onSurfaceVariant
                             )
+                        }
+                        if (item.senderSafe) {
+                            Text(
+                                text = "The sender is safe now. No help needed.",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.onSurface
+                            )
+                        } else if (item.replied) {
+                            Text(
+                                text = "You replied: help is coming",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.primary
+                            )
+                        } else {
+                            OutlinedButton(
+                                onClick = { confirmHelpFor = item.id },
+                                shape = RoundedCornerShape(12.dp)
+                            ) { Text("Help is coming") }
                         }
                     }
                 }
@@ -476,9 +496,10 @@ fun BleSosSection(
                     )
                     ownMessages.take(5).forEach { own ->
                         key(own.id) {
-                            val (body, ownGps) = splitBodyAndGps(own.text)
+                            val sos = SosText.parse(own.text)
                             // status is read here so that "expired" appears without a new message.
-                            val expired = own.deliveredAtMs == null && status.text.isNotEmpty() &&
+                            val expired = own.deliveredAtMs == null && !own.markedSafe &&
+                                    status.text.isNotEmpty() &&
                                     System.currentTimeMillis() - own.queuedAtMs > RelayStore.FORWARD_MS
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -491,6 +512,7 @@ fun BleSosSection(
                                 ) {
                                     Text(
                                         text = when {
+                                            own.markedSafe -> "You said you are safe"
                                             own.deliveredAtMs != null ->
                                                 "Delivered ${timeFormatter.format(Date(own.deliveredAtMs))}"
                                             expired -> "Not delivered. No device came in range."
@@ -501,17 +523,32 @@ fun BleSosSection(
                                         color = if (expired) colorScheme.error else colorScheme.primary
                                     )
                                     Text(
-                                        text = body,
+                                        text = sos.priority?.let { "$it: ${sos.body}" } ?: sos.body,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colorScheme.onSurfaceVariant,
                                         maxLines = 2
                                     )
-                                    ownGps?.let { g ->
+                                    if (own.helpReplies > 0 && !own.markedSafe) {
+                                        Text(
+                                            text = if (own.helpReplies == 1) {
+                                                "Someone replied: help is coming"
+                                            } else {
+                                                "${own.helpReplies} people replied: help is coming"
+                                            },
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = colorScheme.onSurface
+                                        )
+                                    }
+                                    sos.gps?.let { g ->
                                         Text(
                                             text = "GPS $g",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = colorScheme.onSurfaceVariant
                                         )
+                                    }
+                                    if (own.deliveredAtMs != null && !own.markedSafe) {
+                                        TextButton(onClick = { confirmSafeFor = own.id }) { Text("I'm safe now") }
                                     }
                                     if (expired) {
                                         TextButton(
@@ -540,4 +577,28 @@ fun BleSosSection(
             }
         }
     }
+}
+
+@Composable
+private fun ConfirmReply(
+    title: String,
+    text: String,
+    confirm: String,
+    onConfirm: () -> Unit,
+    onClose: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirm()
+                    onClose()
+                }
+            ) { Text(confirm) }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } }
+    )
 }

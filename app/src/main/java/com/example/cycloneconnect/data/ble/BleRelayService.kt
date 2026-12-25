@@ -27,7 +27,7 @@ class BleRelayService : Service() {
         super.onCreate()
         manager = BleSosManagerProvider.getInstance(applicationContext)
         createNotificationChannels()
-        manager.onSosReceived = ::notifyReceived
+        manager.onEvent = ::notifyEvent
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -89,9 +89,22 @@ class BleRelayService : Service() {
     }
 
     @SuppressLint("MissingPermission")
-    private fun notifyReceived(text: String) {
+    private fun notifyEvent(event: RelayEvent) {
+        val (title, sos) = when (event) {
+            is RelayEvent.Sos -> {
+                val parsed = SosText.parse(event.text)
+                (parsed.priority?.let { "$it SOS received nearby" } ?: "SOS received nearby") to parsed
+            }
+            is RelayEvent.HelpComing -> "Help is coming" to SosText.parse(event.sosText)
+            is RelayEvent.SenderSafe -> "The sender is safe now" to SosText.parse(event.sosText)
+            RelayEvent.PassedOn -> return
+        }
+        val text = when (event) {
+            is RelayEvent.HelpComing -> "Someone replied to your SOS: ${sos.body}"
+            else -> sos.body + (sos.gps?.let { "\nGPS $it" } ?: "")
+        }
         val notification = NotificationCompat.Builder(this, RECEIVED_CHANNEL_ID)
-            .setContentTitle("SOS received nearby")
+            .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
@@ -100,7 +113,7 @@ class BleRelayService : Service() {
             .setAutoCancel(true)
             .build()
         // Without notification permission this does nothing; the SOS is still in the app's list.
-        runCatching { NotificationManagerCompat.from(this).notify(text.hashCode(), notification) }
+        runCatching { NotificationManagerCompat.from(this).notify((title + text).hashCode(), notification) }
     }
 
     private fun createNotificationChannels() {
@@ -117,7 +130,7 @@ class BleRelayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        manager.onSosReceived = null
+        manager.onEvent = null
         manager.stop(byUser = false)
         super.onDestroy()
     }
