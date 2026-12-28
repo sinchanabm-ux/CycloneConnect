@@ -181,6 +181,19 @@ def get_received_sos(request_id: str) -> dict[str, object]:
         raise HTTPException(status_code=404, detail="SOS request not found")
     return dict(row)
 
+@app.delete("/api/v1/sos/{request_id}")
+def delete_received_sos(request_id: str) -> dict[str, object]:
+    initialise_db()
+    with closing(connect_db()) as connection:
+        cursor = connection.execute(
+            "DELETE FROM sos_requests WHERE request_id = ?",
+            (request_id,),
+        )
+        connection.commit()
+    if cursor.rowcount == 0:
+        raise HTTPException(status_code=404, detail="SOS request not found")
+    return {"deleted": True, "request_id": request_id}
+
 
 # CNN-TCN forecast demonstration endpoint.
 # These are saved held-out test-set predictions, not live inference.
