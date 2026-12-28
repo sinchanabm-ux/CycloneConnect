@@ -28,6 +28,17 @@ DASHBOARD_FILE = Path(__file__).parent / "dashboard.html"
 async def serve_dashboard():
     return FileResponse(DASHBOARD_FILE)
 
+DASHBOARD_CSS = Path(__file__).parent / "dashboard.css"
+DASHBOARD_JS = Path(__file__).parent / "dashboard.js"
+
+@app.get("/dashboard.css", include_in_schema=False)
+async def serve_dashboard_css():
+    return FileResponse(DASHBOARD_CSS)
+
+@app.get("/dashboard.js", include_in_schema=False)
+async def serve_dashboard_js():
+    return FileResponse(DASHBOARD_JS)
+
 class SosSubmission(BaseModel):
     request_id: str = Field(min_length=1, max_length=100)
     message: str = Field(min_length=1, max_length=5000)
