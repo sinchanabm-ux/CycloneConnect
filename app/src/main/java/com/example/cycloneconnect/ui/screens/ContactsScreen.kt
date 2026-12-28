@@ -567,9 +567,9 @@ private fun ContactFormDialog(
 
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = { name = it.take(50) },
                     label = { Text("Full name") },
-                    placeholder = { Text("e.g. John Doe") },
+                    placeholder = { Text("Ex: John Doe") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
@@ -586,9 +586,9 @@ private fun ContactFormDialog(
 
                 OutlinedTextField(
                     value = phone,
-                    onValueChange = { input -> phone = input.filterIndexed { index, ch -> ch.isDigit() || (ch == '+' && index == 0) } },
+                    onValueChange = { input -> phone = input.filterIndexed { index, ch -> ch.isDigit() || (ch == '+' && index == 0) }.take(20) },
                     label = { Text("Phone number") },
-                    placeholder = { Text("Enter phone number") },
+                    placeholder = { Text("Ex: 9876543210, do not include country codes") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
@@ -605,9 +605,9 @@ private fun ContactFormDialog(
 
                 OutlinedTextField(
                     value = relationship,
-                    onValueChange = { relationship = it },
+                    onValueChange = { relationship = it.take(50) },
                     label = { Text("Relationship (optional)") },
-                    placeholder = { Text("e.g. Family, Friend") },
+                    placeholder = { Text("Ex: Family, Friend") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
