@@ -1,5 +1,22 @@
 package com.example.cycloneconnect
 
+import androidx.compose.runtime.LaunchedEffect
+import com.example.cycloneconnect.data.location.hasLocationPermission
+import com.example.cycloneconnect.viewmodel.HomeViewModel
+import com.example.cycloneconnect.viewmodel.WindViewModel
+import kotlinx.coroutines.flow.first
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.snap
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.graphicsLayer
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,16 +46,14 @@ import com.example.cycloneconnect.viewmodel.ConnectivityViewModel
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Color
 import com.example.cycloneconnect.ui.theme.LocalReduceAnimations
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 
 @Suppress("DEPRECATION")
+@OptIn(ExperimentalSharedTransitionApi::class)
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,11 +105,15 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(savedInstanceState == null)
                 }
 
-                // Read Compose theme values in the composable scope, before
-                // entering SideEffect (SideEffect itself is not composable).
-                val systemBarColor =
-                    if (showSplash) Color.Transparent.toArgb()
-                    else MaterialTheme.colorScheme.surface.toArgb()
+                val reduceAnimations = LocalReduceAnimations.current
+
+                // Fade the system bars along with the splash background.
+                val systemBarColor = animateColorAsState(
+                    targetValue = if (showSplash) Color.Transparent
+                    else MaterialTheme.colorScheme.surface,
+                    animationSpec = if (reduceAnimations) snap() else tween(350),
+                    label = "system_bar_color"
+                ).value.toArgb()
 
                 SideEffect {
                     val window = this@MainActivity.window
@@ -111,11 +130,12 @@ class MainActivity : ComponentActivity() {
                         window.decorView
                     )
 
-                    // Status bar icons follow the selected app theme.
-                    controller.isAppearanceLightStatusBars = !isDarkTheme
-
-                    // Navigation bar icons follow the selected app theme.
-                    controller.isAppearanceLightNavigationBars = !isDarkTheme
+                    // White icons on the navy splash and in dark theme, dark
+                    // icons on light screens. The value changes when the splash
+                    // ends, so it is applied again once Home is showing.
+                    val darkIcons = !showSplash && !isDarkTheme
+                    controller.isAppearanceLightStatusBars = darkIcons
+                    controller.isAppearanceLightNavigationBars = darkIcons
 
                     if (android.os.Build.VERSION.SDK_INT >=
                         android.os.Build.VERSION_CODES.Q
@@ -125,34 +145,103 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                val reduceAnimations = LocalReduceAnimations.current
+                // Load Home's location and weather while the splash plays.
+                val homeViewModel: HomeViewModel = viewModel()
+                val windViewModel: WindViewModel = viewModel()
 
-                Box(modifier = Modifier.fillMaxSize()) {
-                    if (!showSplash) {
-                        AppNavigation(
-                            isDarkTheme = isDarkTheme,
-                            onThemeChange = { enabled ->
-                                coroutineScope.launch {
-                                    settingsDataStore.updateDarkTheme(enabled)
-                                }
-                            },
-                            connectivityState = connectivityState
-                        )
-                    }
+                LaunchedEffect(Unit) {
+                    val preferences =
+                        settingsDataStore.locationSafetyPreferences.first()
 
-                    AnimatedVisibility(
-                        visible = showSplash,
-                        enter = EnterTransition.None,
-                        exit = if (reduceAnimations) ExitTransition.None
-                        else slideOutVertically(
-                            animationSpec = tween(650, easing = FastOutSlowInEasing)
-                        ) { height -> -height }
+                    // Without permission, Home asks for it as before.
+                    if (showSplash && preferences.useDeviceLocation &&
+                        hasLocationPermission(context)
                     ) {
-                        CycloneConnectTheme(
-                            darkTheme = true,
-                            accessibilityPreferences = accessibilityPreferences
-                        ) {
-                            SplashScreen(onSplashFinished = { showSplash = false })
+                        homeViewModel.preloadLocation()
+                    }
+                }
+
+                val coordinates by homeViewModel.selectedCoordinates.collectAsState()
+
+                LaunchedEffect(coordinates, connectivityState.isOnline) {
+                    val fix = coordinates ?: return@LaunchedEffect
+                    val isOnline = connectivityState.isOnline ?: return@LaunchedEffect
+
+                    if (showSplash) {
+                        windViewModel.fetchWindIfNeeded(fix.lat, fix.lon, isOnline)
+                    }
+                }
+
+                // Where the splash logo was when it handed over to Home.
+                var logoRotation by remember { mutableFloatStateOf(0f) }
+                var logoScale by remember { mutableFloatStateOf(1f) }
+
+                SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+                    AnimatedContent(
+                        targetState = showSplash,
+                        transitionSpec = {
+                            if (reduceAnimations) {
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else {
+                                // Home sits underneath while the navy fades away.
+                                (EnterTransition.None togetherWith
+                                        fadeOut(tween(350))).apply {
+                                    targetContentZIndex = -1f
+                                } using null
+                            }
+                        },
+                        label = "splash_to_app"
+                    ) { splash ->
+                        val sharedLogo = if (reduceAnimations) Modifier
+                        else Modifier.sharedElement(
+                            rememberSharedContentState(key = "app_logo"),
+                            this@AnimatedContent,
+                            boundsTransform = { _, _ ->
+                                tween(700, easing = FastOutSlowInEasing)
+                            }
+                        )
+
+                        if (splash) {
+                            CycloneConnectTheme(
+                                darkTheme = true,
+                                accessibilityPreferences = accessibilityPreferences
+                            ) {
+                                SplashScreen(
+                                    onSplashFinished = { rotation, scale ->
+                                        logoRotation = rotation
+                                        logoScale = scale
+                                        showSplash = false
+                                    },
+                                    logoModifier = sharedLogo
+                                )
+                            }
+                        } else {
+                            // 0 at take-off, 1 on landing. Eases out so the spin
+                            // and pulse die down in flight.
+                            val landing by transition.animateFloat(
+                                transitionSpec = {
+                                    tween(700, easing = CubicBezierEasing(0.33f, 0.66f, 0.66f, 1f))
+                                },
+                                label = "logo_landing"
+                            ) { state -> if (state == EnterExitState.PreEnter) 0f else 1f }
+
+                            AppNavigation(
+                                isDarkTheme = isDarkTheme,
+                                onThemeChange = { enabled ->
+                                    coroutineScope.launch {
+                                        settingsDataStore.updateDarkTheme(enabled)
+                                    }
+                                },
+                                connectivityState = connectivityState,
+                                homeLogoModifier = sharedLogo.graphicsLayer {
+                                    // Coasts about 25 degrees further, then rests. The
+                                    // blades repeat, so it need not return to upright.
+                                    rotationZ = logoRotation + 25f * landing
+                                    val scale = logoScale + (1f - logoScale) * landing
+                                    scaleX = scale
+                                    scaleY = scale
+                                }
+                            )
                         }
                     }
                 }

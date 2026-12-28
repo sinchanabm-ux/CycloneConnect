@@ -1,5 +1,6 @@
 package com.example.cycloneconnect.ui.screens
 
+import androidx.activity.ComponentActivity
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,7 +86,8 @@ fun HomeScreen(
     onNavigate: (String) -> Unit,
     isDarkTheme: Boolean,
     onThemeChange: (Boolean) -> Unit,
-    connectivityState: ConnectivityState
+    connectivityState: ConnectivityState,
+    logoModifier: Modifier = Modifier
 ) {
 
     val reduceAnimations = LocalReduceAnimations.current
@@ -109,8 +111,10 @@ fun HomeScreen(
         initial = LocationSafetyPreferences()
     )
 
-    val windViewModel: WindViewModel = viewModel()
-    val homeViewModel: HomeViewModel = viewModel()
+    // Activity-scoped: MainActivity starts loading these during the splash.
+    val activity = context as ComponentActivity
+    val windViewModel: WindViewModel = viewModel(activity)
+    val homeViewModel: HomeViewModel = viewModel(activity)
 
     val listState = rememberLazyListState()
 
@@ -187,6 +191,8 @@ fun HomeScreen(
 
     // Initial location check — run only once per HomeViewModel lifetime
     LaunchedEffect(locationSafetyPreferences.useDeviceLocation) {
+        if (homeViewModel.consumePreload()) return@LaunchedEffect
+
         if (!homeViewModel.shouldRunInitialLocationCheck()) {
             if (!locationSafetyPreferences.useDeviceLocation) {
                 homeViewModel.disableDeviceLocation()
@@ -533,9 +539,12 @@ fun HomeScreen(
                                         R.drawable.cyclone_connect_logo
                                     ),
                                     contentDescription = "CycloneConnect logo",
+                                    // The splash logo lands here. Padding stays
+                                    // outside so the flight ends on the artwork.
                                     modifier = Modifier
-                                        .size(55.dp)
-                                        .padding(start = 8.dp, end = 8.dp)
+                                        .padding(horizontal = 8.dp)
+                                        .then(logoModifier)
+                                        .size(39.dp)
                                 )
                             }
                         }
@@ -1357,8 +1366,8 @@ fun IntensitySection(intensity: String) {
         ) {
             IntensityGuideTable()
         }
-        }
     }
+}
 
 @Composable
 fun IntensityGuideTable() {

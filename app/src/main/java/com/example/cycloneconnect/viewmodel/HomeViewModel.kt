@@ -1,4 +1,3 @@
-
 package com.example.cycloneconnect.viewmodel
 
 import android.app.Application
@@ -66,6 +65,18 @@ class HomeViewModel(
         hasStartedInitialLocationCheck = true
         return true
     }
+
+    private var isPreloaded = false
+
+    /** Starts the first location lookup while the splash is still showing. */
+    fun preloadLocation() {
+        if (!shouldRunInitialLocationCheck()) return
+        isPreloaded = true
+        refreshLocation()
+    }
+
+    /** True once after a preload, so Home does not restart that lookup. */
+    fun consumePreload(): Boolean = isPreloaded.also { isPreloaded = false }
 
     /**
      * Disables automatic device-location usage.

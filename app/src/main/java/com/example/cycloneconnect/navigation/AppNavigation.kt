@@ -1,5 +1,6 @@
 package com.example.cycloneconnect.navigation
 
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -119,7 +120,8 @@ private fun NavController.popBackSafely() {
 fun AppNavigation(
     isDarkTheme: Boolean,
     onThemeChange: (Boolean) -> Unit,
-    connectivityState: ConnectivityState
+    connectivityState: ConnectivityState,
+    homeLogoModifier: Modifier = Modifier
 ) {
 
     val navController = rememberNavController()
@@ -209,7 +211,8 @@ fun AppNavigation(
 
                 isDarkTheme = isDarkTheme,
                 onThemeChange = onThemeChange,
-                connectivityState = connectivityState
+                connectivityState = connectivityState,
+                logoModifier = homeLogoModifier
             )
         }
 
