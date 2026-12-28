@@ -137,22 +137,28 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+
     fun save(message: String) {
         val current = state.value
         val priority = current.priority ?: return
+
         if (classifiedMessage != message.trim()) {
             state.value = current.copy(
                 error = "The message changed after analysis. Analyse it again before saving."
             )
             return
         }
+
         if (message.isBlank()) {
             state.value = current.copy(error = "Emergency message is empty.")
             return
         }
+
         viewModelScope.launch {
             state.value = current.copy(busy = true, error = null)
+
             try {
+                // STEP 1: Save SOS locally first.
                 withContext(Dispatchers.IO) {
                     database.sosRequestDao().insert(
                         SosRequest(
@@ -163,44 +169,28 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                             status = "QUEUED_OFFLINE"
                         )
                     )
-                    SosSyncScheduler.enqueue(getApplication())   // add this line
                 }
+
+                // Local save succeeded. Report success independently.
                 state.value = SosUiState(saved = true)
+
+                // STEP 2: Schedule background synchronisation separately.
+                try {
+                    SosSyncScheduler.enqueue(getApplication())
+                } catch (_: Exception) {
+                    state.value = state.value.copy(
+                        error = "SOS saved on this device, but background sync could not be scheduled. It remains queued locally."
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 state.value = current.copy(
                     busy = false,
                     error = "Could not save SOS locally: ${e.localizedMessage ?: e.javaClass.simpleName}"
                 )
             }
-        }
-    }
 
-    /** Allows an explicitly unclassified SOS to be queued if the model asset is unavailable. */
-    fun saveUnclassified(message: String) {
-        val cleanMessage = message.trim()
-        if (cleanMessage.isBlank()) {
-            state.value = state.value.copy(error = "Enter an emergency description.")
-            return
-        }
-        viewModelScope.launch {
-            state.value = SosUiState(busy = true, error = null)
-            try {
-                withContext(Dispatchers.IO) {
-                    database.sosRequestDao().insert(
-                        SosRequest(
-                            message = cleanMessage,
-                            predictedPriority = "Unclassified",
-                            status = "QUEUED_OFFLINE"
-                        )
-                    )
-                }
-                SosSyncScheduler.enqueue(getApplication())
-                state.value = SosUiState(saved = true)
-            } catch (e: Exception) {
-                state.value = SosUiState(
-                    error = "Could not save SOS locally: ${e.localizedMessage ?: e.javaClass.simpleName}"
-                )
-            }
         }
     }
 

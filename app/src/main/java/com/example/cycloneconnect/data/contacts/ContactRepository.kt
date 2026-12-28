@@ -11,11 +11,6 @@ class ContactRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
 
-    private val contactsCollection
-        get() = firestore.collection("users")
-            .document(requireUserId())
-            .collection("contacts")
-
     // Current authenticated user
     fun currentUserId(): String? {
         return auth.currentUser?.uid
@@ -29,10 +24,6 @@ class ContactRepository(
     // Observe contacts locally
     fun observeContacts(): Flow<List<ContactEntity>> {
         return contactDao.observeContacts(requireUserId())
-    }
-
-    fun observeContactCount(): Flow<Int> {
-        return contactDao.observeContactCount(requireUserId())
     }
 
     // Add a contact
@@ -83,55 +74,65 @@ class ContactRepository(
     }
 
     // Synchronize local and cloud contacts
+
+    // Synchronize local and cloud contacts
     suspend fun syncContacts() {
+        // Capture the authenticated user's UID once.
         val uid = requireUserId()
 
-        // 1. Download cloud contacts
-        val snapshot = contactsCollection.get().await()
+        // All Firestore operations in this sync use the same UID.
+        val userContactsCollection = firestore.collection("users")
+            .document(uid)
+            .collection("contacts")
 
-        // 2. Retrieve local records, including pending deletions
+        // 1. Download cloud contacts for this user.
+        val snapshot = userContactsCollection.get().await()
+
+        // 2. Retrieve local records, including pending deletions.
         val localContacts = contactDao.getContactsForSync(uid)
         val localMap = localContacts.associateBy { it.contactId }
 
-        // 3. Merge cloud records without overwriting pending local changes
+        // 3. Merge cloud records without overwriting pending local changes.
         for (document in snapshot.documents) {
-
             val remoteContact = document.toContactEntity(uid)
                 ?: continue
 
             val localContact = localMap[remoteContact.contactId]
 
             if (localContact == null) {
-                if (!remoteContact.isDeleted) contactDao.upsert(remoteContact)
+                if (!remoteContact.isDeleted) {
+                    contactDao.upsert(remoteContact)
+                }
             } else if (
                 localContact.syncStatus == "SYNCED" &&
                 remoteContact.updatedAtMillis > localContact.updatedAtMillis
             ) {
-                // Cloud version is newer
+                // Cloud version is newer.
                 contactDao.upsert(remoteContact)
             }
             // Pending local changes are preserved.
         }
 
-        // 4. Upload pending local changes
+        // 4. Upload pending local changes.
         val pendingContacts = contactDao.getPendingContacts(uid)
 
         for (contact in pendingContacts) {
-
-            contactsCollection
+            userContactsCollection
                 .document(contact.contactId)
                 .set(contact.toFirestoreMap())
                 .await()
 
-            // Mark as synced only after successful upload
+            // Mark as synced only after successful upload.
             contactDao.markAsSyncedIfUnchanged(
                 contactId = contact.contactId,
                 ownerUid = uid,
                 uploadedUpdatedAtMillis = contact.updatedAtMillis
             )
         }
+
         contactDao.purgeSyncedDeletedContacts(uid)
     }
+
 
     // Convert local contact into Firestore-compatible data
     private fun ContactEntity.toFirestoreMap(): Map<String, Any> {
