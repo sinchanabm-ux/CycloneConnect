@@ -1,5 +1,6 @@
 package com.example.cycloneconnect.data.sos
 
+import com.example.cycloneconnect.BuildConfig
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -13,7 +14,7 @@ import java.net.URL
 class SosBackendClient {
 
     companion object {
-        private const val BASE_URL = "http://127.0.0.1:8000"
+        private val BASE_URL = BuildConfig.SOS_BACKEND_BASE_URL.trimEnd('/')
     }
 
     data class Receipt(
@@ -22,7 +23,7 @@ class SosBackendClient {
     )
 
     fun submit(request: SosRequest): Receipt {
-        val endpoint = BASE_URL.trimEnd('/') + "/api/v1/sos"
+        val endpoint = BASE_URL + "/api/v1/sos"
 
         val connection =
             (URL(endpoint).openConnection() as HttpURLConnection).apply {

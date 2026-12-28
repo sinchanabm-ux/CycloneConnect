@@ -1,5 +1,6 @@
 package com.example.cycloneconnect.data.forecast
 
+import com.example.cycloneconnect.BuildConfig
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -15,7 +16,7 @@ data class ForecastWindResponse(
 )
 
 object ForecastBackendClient {
-    private const val BASE_URL = "http://127.0.0.1:8000"
+    private val BASE_URL = BuildConfig.SOS_BACKEND_BASE_URL.trimEnd('/')
 
     fun fetch(): ForecastWindResponse {
         val connection = (URL("$BASE_URL/api/v1/forecast/wind").openConnection() as HttpURLConnection).apply {

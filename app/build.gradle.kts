@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -6,6 +8,17 @@ plugins {
     id("com.google.gms.google-services")
     id("com.google.devtools.ksp") version "2.2.10-2.0.2"
 }
+
+// The demo server address. Override it in local.properties, e.g.
+// SOS_BACKEND_BASE_URL=http://192.168.1.5:8000
+// The default reaches the host computer from the Android emulator.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val sosBackendBaseUrl: String =
+    localProperties.getProperty("SOS_BACKEND_BASE_URL")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: "http://10.0.2.2:8000"
 
 android {
     namespace = "com.example.cycloneconnect"
@@ -29,7 +42,7 @@ android {
         buildConfigField(
             "String",
             "SOS_BACKEND_BASE_URL",
-            "\"http://10.0.2.2:8000\""
+            "\"$sosBackendBaseUrl\""
         )
     }
 
