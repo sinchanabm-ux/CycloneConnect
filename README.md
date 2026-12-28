@@ -499,7 +499,7 @@ The app's own `BleSosManager`, `RelayStore` and `RelayCrypto` ran against a simu
 - The forecast endpoint returns 503 with the repository as it is, because `main.py` reads `backend/forecast_data/` while the folder is named `backend/forecast data/`. With the folder renamed it returns the saved 3, 6 and 9 h predictions.
 
 **Instrumented (`CycloneTests.kt`)**
-- Three relay tests: duplicate messages are ignored, the last hop is not forwarded, and a phone ignores its own echo. The file also refers to a `SachetAlertsCard` that is not in the source, so the instrumented tests do not compile until that test is removed or the card is added.
+- Three relay tests: duplicate messages are ignored, the last hop is not forwarded, and a phone ignores its own echo.
 
 **On Android devices**
 - Screens were checked against their intended behaviour, including hand-checked numbers (for example 10.0 km/h shown as 5.4 kt, and +3 h 9.4 km/h shown as 5.1 kt, down 0.3).
@@ -507,6 +507,48 @@ The app's own `BleSosManager`, `RelayStore` and `RelayCrypto` ran against a simu
 - Sync: the server database records five requests uploaded by one Retry sync within 0.29 s, including three requests migrated from the previous database version.
 
 Search over 7,205 places takes a median of 0.49 ms per query on the JVM.
+
+**Automated tests in this repository (28 December 2026)**
+
+| Test file | Type | Tests | What it checks | Result |
+|---|---|---|---|---|
+| `SosSyncEngineTest.kt` | JVM | 2 | SOS requests stay queued while uploads fail offline and sync on reconnect; one failed upload does not block the others (fake server and queue) | Passed |
+| `CycloneTests.kt` | Instrumented | 3 | Duplicate relay frames are ignored; the last hop is not forwarded; a phone ignores its own echo | Passed |
+| `RelayStoreDedupTest.kt` | Instrumented | 1 | A repeated relay frame is accepted once (overlaps with `CycloneTests`) | Passed |
+| `ClassifierLatencyTest.kt` | Instrumented | 1 | Times on-device SOS classification | Passed |
+
+Android Studio's two starter tests (`ExampleUnitTest`, `ExampleInstrumentedTest`) also pass. The relay tests call `RelayStore` directly and do not exercise the Bluetooth radio.
+
+**SOS classification latency**
+
+vivo V2416, Android 16, debug build, 268 MB DistilBERT ONNX model, one test sentence, one measurement session:
+
+| Measure | Time |
+|---|---|
+| First classification, including model load | 2.22 s |
+| Median of the next 20 | 311 ms |
+| 95th percentile of the next 20 | 525 ms |
+| Fastest to slowest of the next 20 | 227–541 ms |
+
+This measures speed, not classification accuracy.
+
+**Running the tests** (on Windows, use `.\gradlew.bat`)
+
+```bash
+./gradlew test                    # JVM tests
+./gradlew connectedAndroidTest    # instrumented tests, needs a device or emulator
+```
+
+Use a test device: the relay tests clear saved relay data, and Gradle may uninstall the app afterwards.
+
+The latency test was run directly with `adb`:
+
+```bash
+./gradlew installDebug installDebugAndroidTest
+adb logcat -c
+adb shell am instrument -w -e class com.example.cycloneconnect.ClassifierLatencyTest com.example.cycloneconnect.test/androidx.test.runner.AndroidJUnitRunner
+adb logcat -d -s CyclonePerf
+```
 
 ### Running the app
 
