@@ -1,5 +1,6 @@
 package com.example.cycloneconnect.ui.screens.sidemenu
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,77 +71,90 @@ fun PrivacyScreen(onBackClick: () -> Unit) {
                     .navigationBarsPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                Text(
-                    text = "CycloneConnect is a student research prototype intended to provide weather context, safety information and community-support features.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.onBackground
-                )
-
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = colors.secondaryContainer
-                    ),
-                    border = highContrastCardBorder()
-                ) {
-                    Text(
-                        text = "Prototype notice: this in-app summary describes features present in the current project build. It is not a final legal privacy notice. Contact and data-retention arrangements must be confirmed before public release.",
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSecondaryContainer
-                    )
-                }
-
-                PrivacySection(
-                    title = "Information the app may process",
-                    body = "• Account information when you sign in through Firebase Authentication / Google Sign-In.\n" +
-                        "• Device location, only when location permission is granted and the app requests it for location-based features.\n" +
-                        "• Volunteer registration details, including name, phone number, city/district and selected interests. The current prototype saves these details locally on this device using Room Database.\n" +
-                        "• Assistance request details, which may include name, phone number, location, assistance type, priority, additional details and preferred date/time. These requests are also saved locally using Room Database."
-                )
-
-                PrivacySection(
-                    title = "How information is used",
-                    body = "Location coordinates support location-based features and requests for current weather conditions. Account information supports sign-in. Volunteer registration details are stored locally to retain the volunteer's submitted interests on this device. Assistance details are stored locally so the request can be viewed in the app. Saving either form locally does not mean it has been sent to volunteers, emergency services or a project server."
-                )
-
-                PrivacySection(
-                    title = "Local storage and sharing",
-                    body = "Volunteer registrations and assistance requests are stored in local Room databases on this device. In the current prototype, these records are not automatically uploaded to a project backend or transmitted to volunteers or emergency services. Protect access to your device. The project still needs to define and implement its final data-retention, export and deletion process before public release."
-                )
-
-                PrivacySection(
-                    title = "Third-party services",
-                    body = "The current project integrates Firebase Authentication, Google Sign-In, Open-Meteo weather services and external news services. When these features are used, relevant authentication, location or service requests may be sent to those providers and handled under their own privacy terms."
-                )
-
-                PrivacySection(
-                    title = "Location permissions",
-                    body = "You can deny location permission or change it later in Android Settings. Location-dependent features may be unavailable or may require you to choose a location manually. The app should request location only when a location-based feature needs it."
-                )
-
-                PrivacySection(
-                    title = "Security",
-                    body = "This is a student research prototype and is not a substitute for official emergency services. Do not enter passwords, payment details or other highly sensitive information into prototype forms. A complete production security review and confirmed backend practices are required before public deployment."
-                )
-
-                PrivacySection(
-                    title = "Your choices",
-                    body = "You can manage app permissions in Android Settings and sign out of your account from the app where that option is available. Locally saved volunteer and assistance records remain on this device unless removed through an implemented app feature or by clearing the app's data/uninstalling it. Account deletion and other privacy requests will require a verified project contact and a supported process."
-                )
-
-                PrivacySection(
-                    title = "Contact",
-                    body = "A project privacy contact has not yet been configured in this build. This section must be updated with an official project email address before public deployment."
-                )
-
                 Text(
                     text = "Last updated: December 2026 · CycloneConnect prototype",
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant
                 )
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = colors.secondaryContainer),
+                    border = highContrastCardBorder()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Key points",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onSecondaryContainer
+                        )
+                        Text(
+                            text = "• Nearby CycloneConnect users can read an SOS you send by Bluetooth, including your location.\n" +
+                                    "• Your emergency contacts sync to the cloud under your account.\n" +
+                                    "• The app reads your location only with your permission.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSecondaryContainer
+                        )
+                    }
+                }
+
+                PrivacySection(
+                    title = "Who we are",
+                    body = "CycloneConnect is a student research prototype by a team at BMS College of Engineering, Bengaluru. It is not an official warning or emergency service. In an emergency, call 112."
+                )
+
+                PrivacySection(
+                    title = "Information we process",
+                    body = "• Account: your name, email address and sign-in details, handled by Firebase Authentication or Google Sign-In.\n• Emergency contacts: names, phone numbers and relationships you add.\n• SOS messages: your text, its priority, time and, if available, your location.\n• Location: used for weather, maps and SOS when you allow it.\n• Volunteer and assistance forms: the details you enter."
+                )
+
+                PrivacySection(
+                    title = "How we use it",
+                    body = "To sign you in, sync your contacts, show local weather and maps, prioritise and send SOS messages, and keep your form entries. SOS priority is worked out on your phone."
+                )
+
+                PrivacySection(
+                    title = "Where it is stored",
+                    body = "Contacts are stored on your phone and synced to Google Cloud Firestore under your account. SOS records, volunteer registrations and assistance requests are stored on your phone. The app excludes its databases, preferences and files from Android backup."
+                )
+
+                PrivacySection(
+                    title = "When information is shared",
+                    body = "• Bluetooth SOS: your message and location are sent to nearby CycloneConnect phones, which can read them and pass them on. The encryption key is shared by all copies of the app, so do not include sensitive details.\n• SOS upload: your SOS is sent to the project's demo server. A receipt does not mean help has been sent.\n• Service providers: Google (sign-in, database, news, place names), Open-Meteo (weather) and OpenFreeMap (maps) receive what their requests need, such as location or your IP address, under their own policies."
+                )
+
+                PrivacySection(
+                    title = "Keeping and deleting data",
+                    body = "Data stays until it is removed. A deleted contact is marked as deleted, and a copy can remain in cloud storage. Clearing app data or uninstalling removes data from your phone, but not from your account, the cloud, the server or other phones."
+                )
+
+                PrivacySection(
+                    title = "Your choices",
+                    body = "You can refuse or withdraw permissions in Android Settings, avoid optional forms, and sign out. To ask about access, correction or deletion, contact the team."
+                )
+
+                PrivacySection(
+                    title = "Security",
+                    body = "We use account-based access rules for cloud contacts and encrypt Bluetooth messages. No system is completely secure, and this prototype has not had a professional security audit."
+                )
+
+                PrivacySection(
+                    title = "Children",
+                    body = "The app is not designed for children to use without a parent or guardian."
+                )
+
+                PrivacySection(
+                    title = "Changes and contact",
+                    body = "We will update the date below when this policy changes. Reach the team at github.com/sinchanabm-ux/cycloneconnect/issues. Issues are public, so do not post personal information there."
+                )
+
             }
         }
     }
@@ -149,7 +163,7 @@ fun PrivacyScreen(onBackClick: () -> Unit) {
 @Composable
 private fun PrivacySection(title: String, body: String) {
     val colors = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,

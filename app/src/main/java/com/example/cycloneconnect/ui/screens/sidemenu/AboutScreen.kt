@@ -1,5 +1,8 @@
 package com.example.cycloneconnect.ui.screens.sidemenu
 
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -114,17 +117,17 @@ fun AboutScreen(
                 AboutSection(title = "What CycloneConnect offers") {
                     AboutFeature(
                         title = "Cyclone Intelligence",
-                        description = "Experimental satellite-based wind-speed prediction."
+                        description = "Wind dashboard with 3, 6 and 9 hour forecasts."
                     )
 
                     AboutFeature(
                         title = "Location Awareness",
-                        description = "Coastal city information and cyclone-related resources."
+                        description = "Cyclone map, coastal places and regional news."
                     )
 
                     AboutFeature(
                         title = "Emergency Preparedness",
-                        description = "A platform designed to explore emergency assistance features."
+                        description = "On-device SOS priority, Bluetooth relay and offline contacts."
                     )
                 }
 
@@ -141,6 +144,30 @@ fun AboutScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                val uriHandler = LocalUriHandler.current
+                val repo = "https://github.com/sinchanabm-ux/cycloneconnect"
+                AboutSection(title = "Contribute") {
+                    Text(
+                        text = "Found a bug or have an idea? Visit our GitHub page.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = { runCatching { uriHandler.openUri(repo) } },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("View on GitHub")
+                    }
+                    OutlinedButton(
+                        onClick = { runCatching { uriHandler.openUri("$repo/issues") } },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Report an issue")
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
