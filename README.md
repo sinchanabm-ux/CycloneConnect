@@ -481,7 +481,10 @@ Declared permissions: `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` (dashb
 | Offline SOS sync | Automated, fake server and queue | 2 of 2 passed |
 | Relay duplicate and forwarding rules | Automated, on device | 4 of 4 passed |
 | Database migrations | Automated, on device | 4 of 4 passed |
+| Weather cache and place lookup | Automated, fake weather service | 6 of 6 passed |
 | SOS classification speed | Measured on a phone | 311 ms median after loading |
+| App startup time | Measured on a phone | 1.40 s median |
+| Memory increase with the model | Measured on a phone | 436 MB median |
 
 #### Automated tests in this repository
 
@@ -493,9 +496,11 @@ Last run 28 December 2026.
 | `CycloneTests.kt` | Instrumented | 3 | Duplicate frames are ignored; the last hop is not forwarded; a phone ignores its own echo |
 | `RelayStoreDedupTest.kt` | Instrumented | 1 | A repeated frame is accepted once (overlaps with `CycloneTests`) |
 | `SosMigrationTest.kt` | Instrumented | 4 | A queued SOS survives migration from versions 1, 2, 3 and 5 to version 4 |
+| `WeatherLocationTest.kt` | Instrumented | 6 | Live responses, cache fallback, offline behaviour, errors with no cache, nearest and exact place lookup |
+| `ClassifierMemoryTest.kt` | Instrumented | 1 | Records process memory while loading and running the classifier |
 | `ClassifierLatencyTest.kt` | Instrumented | 1 | Times on-device SOS classification |
 
-All of the above passed, as did Android Studio's two starter tests. The relay tests call `RelayStore` directly and do not use the Bluetooth radio. The version 1 and 2 database layouts in the migration tests are assumed.
+All of the above passed, as did Android Studio's two starter tests. The relay tests call `RelayStore` directly and do not use the Bluetooth radio. The version 1 and 2 database layouts in the migration tests are assumed. The weather tests do not call the live service or GPS, and they write test locations to the app's weather cache.
 
 #### SOS classification latency
 
@@ -510,6 +515,33 @@ vivo V2416, Android 16, debug build, 268 MB DistilBERT ONNX model, one test sent
 
 This measures speed, not classification accuracy.
 
+#### Memory use during classification
+
+vivo V2416, Android 16, debug build, three runs, each loading the model and classifying one sentence 10 times. Figures are PSS for the whole app process, including test overhead.
+
+| Run | Before | Sampled peak | Increase |
+|---|---|---|---|
+| 1 | 312 MB | 769 MB | 457 MB |
+| 2 | 330 MB | 766 MB | 436 MB |
+| 3 | 340 MB | 766 MB | 426 MB |
+
+Memory stayed near the peak after classification. This is a limitation on low-memory phones; a smaller (quantized) model is a possible improvement, subject to an accuracy check.
+
+#### App startup time
+
+vivo V2416, Android 16, debug build, five launches after force-stopping the app.
+
+| Measure | Time |
+|---|---|
+| Median | 1.40 s |
+| Range | 1.39–1.56 s |
+
+Measured with `adb shell am start -W` (`TotalTime`): time until the first screen is drawn, not until all content has loaded.
+
+#### Firestore access rules
+
+The published rules let a signed-in user read and write only their own contacts, check the fields and lengths of each contact, and deny other paths. Adding, editing, deleting and syncing contacts was checked by hand in the app. Denied access has no automated test.
+
 #### Running the tests
 
 On Windows, use `.\gradlew.bat` in place of `./gradlew`.
@@ -521,12 +553,20 @@ On Windows, use `.\gradlew.bat` in place of `./gradlew`.
 
 Use a test device: the relay tests clear saved relay data, and Gradle may uninstall the app afterwards.
 
-To run one instrumented test class directly (used for the latency and migration tests):
+To run one instrumented test class directly (used for the latency, memory, migration and weather tests):
 
 ```bash
 ./gradlew installDebug installDebugAndroidTest
 adb shell am instrument -w -e class com.example.cycloneconnect.ClassifierLatencyTest com.example.cycloneconnect.test/androidx.test.runner.AndroidJUnitRunner
 adb logcat -d -s CyclonePerf      # latency results
+```
+
+For the other classes, replace `ClassifierLatencyTest` with the class name. `ClassifierMemoryTest` prints its result in the terminal.
+
+```bash
+# startup time: force-stop, then launch
+adb shell am force-stop com.example.cycloneconnect
+adb shell am start -W -n com.example.cycloneconnect/.MainActivity
 ```
 
 #### Earlier verification
