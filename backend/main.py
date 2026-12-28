@@ -19,6 +19,14 @@ BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("CYCLONECONNECT_SOS_DB", str(BASE_DIR / "data" / "sos_requests.db")))
 app = FastAPI(title="CycloneConnect SOS Demo API", version="1.0.0")
 
+from pathlib import Path
+from fastapi.responses import FileResponse
+
+DASHBOARD_FILE = Path(__file__).parent / "dashboard.html"
+
+@app.get("/dashboard", include_in_schema=False)
+async def serve_dashboard():
+    return FileResponse(DASHBOARD_FILE)
 
 class SosSubmission(BaseModel):
     request_id: str = Field(min_length=1, max_length=100)
