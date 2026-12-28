@@ -21,21 +21,26 @@ class ContactRepository(
             ?: throw IllegalStateException("No authenticated user found.")
     }
 
-    // Observe contacts locally
-    fun observeContacts(): Flow<List<ContactEntity>> {
-        return contactDao.observeContacts(requireUserId())
+    private fun verifyAuthenticatedUser(expectedUid: String) {
+        require(auth.currentUser?.uid == expectedUid) {
+            "Your account changed during synchronisation. Please try again."
+        }
     }
+
+    fun observeContacts(ownerUid: String): Flow<List<ContactEntity>> =
+        contactDao.observeContacts(ownerUid)
 
     // Add a contact
     suspend fun addContact(
         name: String,
         phoneNumber: String,
-        relationship: String = ""
+        relationship: String = "",
+        expectedUid: String
     ) {
-        val uid = requireUserId()
+        verifyAuthenticatedUser(expectedUid)
 
         val contact = ContactEntity(
-            ownerUid = uid,
+            ownerUid = expectedUid,
             name = name.trim(),
             phoneNumber = phoneNumber.trim(),
             relationship = relationship.trim()
@@ -47,35 +52,40 @@ class ContactRepository(
     // Update an existing contact
     suspend fun updateContact(contact: ContactEntity) {
         val uid = requireUserId()
-
+        verifyAuthenticatedUser(contact.ownerUid)
         require(contact.ownerUid == uid) {
             "Cannot modify another user's contact."
         }
 
-        contactDao.upsert(
-            contact.copy(
-                name = contact.name.trim(),
-                phoneNumber = contact.phoneNumber.trim(),
-                relationship = contact.relationship.trim(),
-                updatedAtMillis = System.currentTimeMillis(),
-                syncStatus = "PENDING"
-            )
+        val updatedRows = contactDao.updateContactIfOwned(
+            contactId = contact.contactId,
+            ownerUid = uid,
+            name = contact.name.trim(),
+            phoneNumber = contact.phoneNumber.trim(),
+            relationship = contact.relationship.trim(),
+            updatedAtMillis = System.currentTimeMillis()
         )
+
+        require(updatedRows == 1) {
+            "Contact not found or you do not have permission to modify it."
+        }
     }
 
     // Soft-delete a contact
-    suspend fun deleteContact(contactId: String) {
-        val uid = requireUserId()
+    suspend fun deleteContact(
+        contactId: String,
+        expectedUid: String
+    ) {
+        verifyAuthenticatedUser(expectedUid)
 
         contactDao.softDeleteContact(
             contactId = contactId,
-            ownerUid = uid
+            ownerUid = expectedUid
         )
     }
 
     // Synchronize local and cloud contacts
 
-    // Synchronize local and cloud contacts
     suspend fun syncContacts() {
         // Capture the authenticated user's UID once.
         val uid = requireUserId()
@@ -88,39 +98,81 @@ class ContactRepository(
         // 1. Download cloud contacts for this user.
         val snapshot = userContactsCollection.get().await()
 
+        verifyAuthenticatedUser(uid)
+
         // 2. Retrieve local records, including pending deletions.
         val localContacts = contactDao.getContactsForSync(uid)
         val localMap = localContacts.associateBy { it.contactId }
 
-        // 3. Merge cloud records without overwriting pending local changes.
+        // 3. Merge cloud records safely.
         for (document in snapshot.documents) {
+            verifyAuthenticatedUser(uid)
+
             val remoteContact = document.toContactEntity(uid)
                 ?: continue
 
             val localContact = localMap[remoteContact.contactId]
 
             if (localContact == null) {
-                if (!remoteContact.isDeleted) {
-                    contactDao.upsert(remoteContact)
+
+                // Ignore remote tombstones when no local record exists.
+                if (remoteContact.isDeleted) continue
+
+                // Check for a globally conflicting contact ID.
+                val existingAnyOwner = contactDao.getContactByIdAnyOwner(
+                    remoteContact.contactId
+                )
+
+                if (existingAnyOwner != null) {
+                    require(existingAnyOwner.ownerUid == uid) {
+                        "Contact ID collision detected. Cloud sync stopped to protect another account's data."
+                    }
+
+                    continue
                 }
+
+                // Insert without replacing any existing record.
+                val insertedId = contactDao.insertIfNotExists(remoteContact)
+
+                if (insertedId == -1L) {
+                    val collision = contactDao.getContactByIdAnyOwner(
+                        remoteContact.contactId
+                    )
+
+                    require(collision?.ownerUid == uid) {
+                        "Contact ID collision detected. Cloud sync stopped to protect another account's data."
+                    }
+                }
+
             } else if (
+                localContact.ownerUid == uid &&
                 localContact.syncStatus == "SYNCED" &&
                 remoteContact.updatedAtMillis > localContact.updatedAtMillis
             ) {
-                // Cloud version is newer.
-                contactDao.upsert(remoteContact)
+
+                // Update only a synchronized record belonging to this account.
+                contactDao.updateSyncedContactIfOwned(
+                    contactId = remoteContact.contactId,
+                    ownerUid = uid,
+                    name = remoteContact.name,
+                    phoneNumber = remoteContact.phoneNumber,
+                    relationship = remoteContact.relationship,
+                    updatedAtMillis = remoteContact.updatedAtMillis,
+                    isDeleted = remoteContact.isDeleted
+                )
             }
-            // Pending local changes are preserved.
         }
 
         // 4. Upload pending local changes.
         val pendingContacts = contactDao.getPendingContacts(uid)
 
         for (contact in pendingContacts) {
+            verifyAuthenticatedUser(uid)
             userContactsCollection
                 .document(contact.contactId)
                 .set(contact.toFirestoreMap())
                 .await()
+            verifyAuthenticatedUser(uid)
 
             // Mark as synced only after successful upload.
             contactDao.markAsSyncedIfUnchanged(
@@ -133,6 +185,52 @@ class ContactRepository(
         contactDao.purgeSyncedDeletedContacts(uid)
     }
 
+    suspend fun createEncryptedBackup(password: CharArray): ByteArray {
+        val uid = requireUserId()
+
+        try {
+            val contacts = contactDao.getContactsForSync(uid)
+
+            return ContactBackupCrypto.encrypt(
+                ownerUid = uid,
+                contacts = contacts,
+                password = password
+            )
+        } finally {
+            password.fill('\u0000')
+        }
+    }
+
+    suspend fun restoreBackupContacts(
+        payload: ContactBackupPayload
+    ): Int {
+
+        require(payload.ownerUid.isNotBlank()) {
+            "Backup does not contain a valid owner ID."
+        }
+
+        // Validate every contact before starting the transaction.
+        require(payload.contacts.all {
+            it.ownerUid == payload.ownerUid
+        }) {
+            "Backup contains a contact belonging to another account."
+        }
+
+        // Firebase authentication, when active, must match the backup owner.
+        val currentUid = auth.currentUser?.uid
+
+        require(currentUid == null || currentUid == payload.ownerUid) {
+            "You are logged into a different account. Restore stopped."
+        }
+
+        // Import everything atomically.
+        return contactDao.restoreContactsSafely(
+            contacts = payload.contacts.map {
+                it.copy(syncStatus = "SYNCED")
+            },
+            ownerUid = payload.ownerUid
+        )
+    }
 
     // Convert local contact into Firestore-compatible data
     private fun ContactEntity.toFirestoreMap(): Map<String, Any> {

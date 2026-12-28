@@ -31,6 +31,14 @@ import com.example.cycloneconnect.data.contacts.ContactEntity
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import com.example.cycloneconnect.viewmodel.ContactsViewModel
 import androidx.core.net.toUri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import java.io.ByteArrayOutputStream
 
 @Composable
 fun ContactsScreen(
@@ -45,6 +53,105 @@ fun ContactsScreen(
     var showAddDialog by remember { mutableStateOf(false) }
     var selectedContact by remember { mutableStateOf<ContactEntity?>(null) }
     var contactToDelete by remember { mutableStateOf<ContactEntity?>(null) }
+
+    var showRestoreDialog by remember { mutableStateOf(false) }
+    var restorePassword by remember { mutableStateOf("") }
+    var pendingRestorePassword by remember { mutableStateOf<CharArray?>(null) }
+    var isRestoringBackup by remember { mutableStateOf(false) }
+
+    var showBackupDialog by remember { mutableStateOf(false) }
+    var backupPassword by remember { mutableStateOf("") }
+    var backupConfirmPassword by remember { mutableStateOf("") }
+    var isCreatingBackup by remember { mutableStateOf(false) }
+    var backupMessage by remember { mutableStateOf<String?>(null) }
+    var pendingBackupBytes by remember { mutableStateOf<ByteArray?>(null) }
+
+    val scope = rememberCoroutineScope()
+
+    val backupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        val bytes = pendingBackupBytes
+        pendingBackupBytes = null
+
+        if (uri != null && bytes != null) {
+            try {
+                val output = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Could not open the selected file.")
+
+                output.use { it.write(bytes) }
+                backupMessage = "Encrypted backup saved successfully."
+            } catch (e: Exception) {
+                backupMessage = "Could not save backup: ${e.localizedMessage ?: "Storage error"}"
+            } finally {
+                bytes.fill(0)
+            }
+        } else {
+            bytes?.fill(0)
+            backupMessage = "Backup export cancelled."
+        }
+    }
+
+    val restoreLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val password = pendingRestorePassword
+        pendingRestorePassword = null
+
+        if (uri == null) {
+            password?.fill('\u0000')
+            backupMessage = "Backup restoration cancelled."
+            return@rememberLauncherForActivityResult
+        }
+
+        if (password == null) {
+            backupMessage = "Restore password is unavailable. Please try again."
+            return@rememberLauncherForActivityResult
+        }
+
+        scope.launch {
+            isRestoringBackup = true
+
+            try {
+                val input = context.contentResolver.openInputStream(uri)
+                    ?: throw IllegalStateException("Could not open the selected backup.")
+
+                val backupBytes = input.use { stream ->
+                    val output = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+
+                    while (true) {
+                        val count = stream.read(buffer)
+                        if (count == -1) break
+
+                        total += count
+                        require(total <= 10 * 1024 * 1024) {
+                            "Backup file is too large."
+                        }
+
+                        output.write(buffer, 0, count)
+                    }
+
+                    output.toByteArray()
+                }
+
+                val importedCount = contactsViewModel.restoreEncryptedBackup(
+                    backupBytes = backupBytes,
+                    password = password
+                )
+
+                backupMessage =
+                    "Backup restored successfully. $importedCount new contacts imported."
+            } catch (exception: Exception) {
+                password.fill('\u0000')
+                backupMessage =
+                    "Restore failed: ${exception.localizedMessage ?: "Invalid backup or password"}"
+            } finally {
+                isRestoringBackup = false
+            }
+        }
+    }
 
     // Automatically synchronize when internet becomes available.
     LaunchedEffect(isOnline) {
@@ -179,6 +286,51 @@ fun ContactsScreen(
                 }
             }
 
+            Spacer(modifier = Modifier.height(12.dp))
+
+            OutlinedButton(
+                onClick = {
+                    backupPassword = ""
+                    backupConfirmPassword = ""
+                    backupMessage = null
+                    showBackupDialog = true
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("Create Encrypted Backup")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = {
+                    restorePassword = ""
+                    showRestoreDialog = true
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                enabled = !isRestoringBackup
+            ) {
+                Text("Restore Encrypted Backup")
+            }
+
+            if (isRestoringBackup) {
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            backupMessage?.let { message ->
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
             // Search
@@ -238,6 +390,40 @@ fun ContactsScreen(
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            if (uiState.isOfflineRecovery) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "Offline Recovery Session",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+
+                        Text(
+                            "You are viewing locally recovered contacts. " +
+                                    "Firebase authentication is not active."
+                        )
+
+                        OutlinedButton(
+                            onClick = {
+                                contactsViewModel.exitOfflineRecoverySession()
+                            }
+                        ) {
+                            Text("Exit Recovery Session")
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
             }
 
 
@@ -393,6 +579,180 @@ fun ContactsScreen(
                 TextButton(
                     onClick = {
                         contactToDelete = null
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showBackupDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isCreatingBackup) {
+                    showBackupDialog = false
+                    backupPassword = ""
+                    backupConfirmPassword = ""
+                }
+            },
+            title = {
+                Text("Protect Your Backup")
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        "Choose a password with at least 8 characters. " +
+                                "You will need this same password to restore the backup."
+                    )
+
+                    OutlinedTextField(
+                        value = backupPassword,
+                        onValueChange = { backupPassword = it },
+                        label = { Text("Backup password") },
+                        singleLine = true,
+                        visualTransformation =
+                            PasswordVisualTransformation(),
+                        enabled = !isCreatingBackup,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = backupConfirmPassword,
+                        onValueChange = { backupConfirmPassword = it },
+                        label = { Text("Confirm password") },
+                        singleLine = true,
+                        visualTransformation =
+                            PasswordVisualTransformation(),
+                        enabled = !isCreatingBackup,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Text(
+                        "Keep this password safe. It cannot be recovered if you forget it.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !isCreatingBackup &&
+                            backupPassword.length >= 8 &&
+                            backupPassword == backupConfirmPassword,
+                    onClick = {
+                        isCreatingBackup = true
+
+                        val passwordChars = backupPassword.toCharArray()
+
+                        backupPassword = ""
+                        backupConfirmPassword = ""
+                        showBackupDialog = false
+
+                        scope.launch {
+                            try {
+                                val encryptedBytes =
+                                    contactsViewModel.createEncryptedBackup(passwordChars)
+
+                                pendingBackupBytes = encryptedBytes
+
+                                val timestamp = SimpleDateFormat(
+                                    "yyyyMMdd_HHmmss",
+                                    Locale.US
+                                ).format(Date())
+
+                                backupLauncher.launch(
+                                    "CycloneConnect_Backup_$timestamp.ccbackup"
+                                )
+                            } catch (e: Exception) {
+                                passwordChars.fill('\u0000')
+                                backupMessage =
+                                    "Backup creation failed: ${e.localizedMessage ?: "Unknown error"}"
+                            } finally {
+                                isCreatingBackup = false
+                            }
+                        }
+                    }
+                ) {
+                    Text("Create Backup")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isCreatingBackup,
+                    onClick = {
+                        showBackupDialog = false
+                        backupPassword = ""
+                        backupConfirmPassword = ""
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showRestoreDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showRestoreDialog = false
+                restorePassword = ""
+            },
+            title = {
+                Text("Restore Contacts")
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        "Enter the password used when creating this encrypted backup."
+                    )
+
+                    OutlinedTextField(
+                        value = restorePassword,
+                        onValueChange = { restorePassword = it },
+                        label = { Text("Backup password") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Text(
+                        "Only restore backups belonging to your own account.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = restorePassword.length >= 8,
+                    onClick = {
+                        pendingRestorePassword =
+                            restorePassword.toCharArray()
+
+                        restorePassword = ""
+                        showRestoreDialog = false
+
+                        restoreLauncher.launch(
+                            arrayOf(
+                                "application/octet-stream",
+                                "*/*"
+                            )
+                        )
+                    }
+                ) {
+                    Text("Choose Backup File")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showRestoreDialog = false
+                        restorePassword = ""
                     }
                 ) {
                     Text("Cancel")

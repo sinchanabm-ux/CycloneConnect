@@ -1,4 +1,3 @@
-
 package com.example.cycloneconnect.viewmodel
 
 import androidx.lifecycle.ViewModel

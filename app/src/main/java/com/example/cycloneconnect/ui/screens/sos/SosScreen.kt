@@ -392,8 +392,11 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                 onSent = { message = ""; vm.reset() },
                 isAnalyzing = state.busy,
                 onAnalyze = startAnalyze,
-                onSaveLocally = { vm.save(message) },
-                canSaveLocally = state.priority != null
+                onSaveLocally = {
+                    // If analysis failed, the SOS is still saved, as Unclassified.
+                    if (vm.uiState.value.priority == null) vm.markUnclassified(message)
+                    vm.save(message)
+                }
             )
 
             // 5. Saved SOS requests

@@ -1,5 +1,6 @@
 package com.example.cycloneconnect.viewmodel
 
+import android.annotation.SuppressLint
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,13 +16,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import android.content.Context
+import com.example.cycloneconnect.data.contacts.ContactBackupCrypto
+import androidx.core.content.edit
 
 data class ContactsUiState(
     val contacts: List<ContactEntity> = emptyList(),
     val isLoading: Boolean = true,
     val isSyncing: Boolean = false,
     val errorMessage: String? = null,
-    val successMessage: String? = null
+    val successMessage: String? = null,
+    val isOfflineRecovery: Boolean = false
 )
 
 class ContactsViewModel(
@@ -35,6 +41,17 @@ class ContactsViewModel(
         ContactRepository(contactDao)
 
     private val auth = FirebaseAuth.getInstance()
+
+    private val recoveryPreferences =
+        application.getSharedPreferences(
+            "offline_contact_recovery",
+            Context.MODE_PRIVATE
+        )
+
+    private var offlineRecoveryUid: String? =
+        recoveryPreferences.getString("owner_uid", null)
+
+    private var offlineRecoverySessionActive = false
 
     private val _uiState =
         MutableStateFlow(ContactsUiState())
@@ -56,33 +73,56 @@ class ContactsViewModel(
     }
 
     private fun handleAuthenticationChange(newUid: String?) {
-        if (hasReceivedAuthState && newUid == activeOwnerUid) return
+        // Firebase authentication always takes priority.
+        if (newUid != null) {
+            offlineRecoverySessionActive = false
+        }
+
+        val effectiveUid = newUid ?: if (offlineRecoverySessionActive) {
+            offlineRecoveryUid
+        } else {
+            null
+        }
+
+        val isOfflineSession =
+            newUid == null &&
+                    offlineRecoverySessionActive &&
+                    effectiveUid != null
+
+        // Return only if both the account and session type are unchanged.
+        if (
+            hasReceivedAuthState &&
+            effectiveUid == activeOwnerUid &&
+            _uiState.value.isOfflineRecovery == isOfflineSession
+        ) {
+            return
+        }
 
         hasReceivedAuthState = true
-        activeOwnerUid = newUid
+        activeOwnerUid = effectiveUid
 
-        activeOwnerUid = newUid
         contactsObservationJob?.cancel()
         contactsObservationJob = null
 
-        // Clear the previous account's contacts immediately.
         _uiState.value = ContactsUiState(
-            isLoading = newUid != null,
-            errorMessage = if (newUid == null) {
-                "Please log in to access your contacts."
+            contacts = emptyList(),
+            isLoading = effectiveUid != null,
+            isOfflineRecovery = isOfflineSession,
+            errorMessage = if (effectiveUid == null) {
+                "Please log in or restore an encrypted contacts backup."
             } else {
                 null
             }
         )
 
-        if (newUid != null) {
-            observeContacts()
+        if (effectiveUid != null) {
+            observeContacts(effectiveUid)
         }
     }
 
-    private fun observeContacts() {
+    private fun observeContacts(ownerUid: String) {
         contactsObservationJob = viewModelScope.launch {
-            repository.observeContacts()
+            repository.observeContacts(ownerUid)
                 .catch { exception ->
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
@@ -107,35 +147,72 @@ class ContactsViewModel(
     ) {
         if (!validateContact(name, phoneNumber)) return
 
+        val expectedUid = auth.currentUser?.uid ?: return
+
         performOperation("Contact added successfully.") {
             repository.addContact(
                 name = name,
-                phoneNumber = phoneNumber.filter { it.isDigit() || it == '+' },
-                relationship = relationship
+                phoneNumber = phoneNumber.filter {
+                    it.isDigit() || it == '+'
+                },
+                relationship = relationship,
+                expectedUid = expectedUid
             )
         }
     }
 
     fun updateContact(contact: ContactEntity) {
+        val authenticatedUid = auth.currentUser?.uid
+
+        if (authenticatedUid == null || authenticatedUid != activeOwnerUid) {
+            showError("Please log in with the correct account to update contacts.")
+            return
+        }
+
+        if (contact.ownerUid != authenticatedUid) {
+            showError("You cannot update another account's contact.")
+            return
+        }
+
         if (!validateContact(contact.name, contact.phoneNumber)) return
+
         performOperation("Contact updated successfully.") {
             repository.updateContact(
                 contact.copy(
-                    phoneNumber = contact.phoneNumber.filter { it.isDigit() || it == '+' }
+                    phoneNumber = contact.phoneNumber.filter {
+                        it.isDigit() || it == '+'
+                    }
                 )
             )
         }
     }
 
     fun deleteContact(contactId: String) {
+        val expectedUid = auth.currentUser?.uid
+
+        if (expectedUid == null || expectedUid != activeOwnerUid) {
+            showError("Please log in with the correct account to delete contacts.")
+            return
+        }
+
         performOperation("Contact deleted successfully.") {
-            repository.deleteContact(contactId)
+            repository.deleteContact(
+                contactId = contactId,
+                expectedUid = expectedUid
+            )
         }
     }
 
     fun syncContacts() {
-        if (auth.currentUser == null) {
+        val authenticatedUid = auth.currentUser?.uid
+
+        if (authenticatedUid == null) {
             showError("Please log in to synchronise contacts.")
+            return
+        }
+
+        if (authenticatedUid != activeOwnerUid) {
+            showError("Account is changing. Please wait before synchronising.")
             return
         }
 
@@ -165,13 +242,33 @@ class ContactsViewModel(
         }
     }
 
+    fun exitOfflineRecoverySession() {
+        if (!offlineRecoverySessionActive) return
+
+        offlineRecoverySessionActive = false
+        offlineRecoveryUid = null
+
+        recoveryPreferences.edit {
+            remove("owner_uid")
+        }
+
+        handleAuthenticationChange(auth.currentUser?.uid)
+    }
+
     private fun validateContact(
         name: String,
         phoneNumber: String
     ): Boolean {
 
-        if (auth.currentUser == null) {
+        val authenticatedUid = auth.currentUser?.uid
+
+        if (authenticatedUid == null) {
             showError("Please log in to manage contacts.")
+            return false
+        }
+
+        if (authenticatedUid != activeOwnerUid) {
+            showError("Account is changing. Please wait and try again.")
             return false
         }
 
@@ -210,6 +307,51 @@ class ContactsViewModel(
         }
     }
 
+    suspend fun createEncryptedBackup(password: CharArray): ByteArray {
+        return withContext(kotlinx.coroutines.Dispatchers.IO) {
+            repository.createEncryptedBackup(password)
+        }
+    }
+
+    suspend fun restoreEncryptedBackup(
+        backupBytes: ByteArray,
+        password: CharArray
+    ): Int {
+        return withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val payload = ContactBackupCrypto.decrypt(
+                    backupBytes = backupBytes,
+                    password = password
+                )
+
+                val currentUid = auth.currentUser?.uid
+
+                require(currentUid == null || currentUid == payload.ownerUid) {
+                    "This backup belongs to a different account. Log out before restoring it."
+                }
+
+                val importedCount = repository.restoreBackupContacts(payload)
+
+                // Remember the recovered account for offline access.
+                recoveryPreferences.edit {
+                    putString("owner_uid", payload.ownerUid)
+                }
+
+                offlineRecoveryUid = payload.ownerUid
+                offlineRecoverySessionActive = currentUid == null
+
+                if (currentUid == null) {
+                    handleAuthenticationChange(null)
+                }
+
+                importedCount
+            } finally {
+                password.fill('\u0000')
+                backupBytes.fill(0)
+            }
+        }
+    }
+
     private fun showError(message: String) {
         _uiState.value = _uiState.value.copy(
             errorMessage = message,
@@ -217,13 +359,7 @@ class ContactsViewModel(
         )
     }
 
-    fun clearMessages() {
-        _uiState.value = _uiState.value.copy(
-            errorMessage = null,
-            successMessage = null
-        )
-    }
-
+    @SuppressLint("EmptySuperCall")
     override fun onCleared() {
         auth.removeAuthStateListener(authStateListener)
         contactsObservationJob?.cancel()

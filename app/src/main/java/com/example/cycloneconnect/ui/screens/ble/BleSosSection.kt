@@ -55,8 +55,7 @@ fun BleSosSection(
     modifier: Modifier = Modifier,
     isAnalyzing: Boolean = false,
     onAnalyze: (() -> Unit)? = null,
-    onSaveLocally: (() -> Unit)? = null,
-    canSaveLocally: Boolean = false
+    onSaveLocally: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -78,8 +77,10 @@ fun BleSosSection(
     var confirmSafeFor by remember { mutableStateOf<String?>(null) }
 
     var notice by remember { mutableStateOf<String?>(null) }
-    // Text the user asked to send while it still has to be analysed.
-    var sendAfterAnalyze by remember { mutableStateOf<String?>(null) }
+    // Text waiting to be analysed, and whether to then save it instead of sending it.
+    var textToAnalyze by remember { mutableStateOf<String?>(null) }
+    var saveAfterAnalyze by remember { mutableStateOf(false) }
+    val currentOnSaveLocally by rememberUpdatedState(onSaveLocally)
     var analysisSeen by remember { mutableStateOf(false) }
 
     val required = remember {
@@ -159,8 +160,8 @@ fun BleSosSection(
         }
     }
 
-    LaunchedEffect(isAnalyzing, priority, sendAfterAnalyze) {
-        val requested = sendAfterAnalyze ?: return@LaunchedEffect
+    LaunchedEffect(isAnalyzing, priority, textToAnalyze) {
+        val requested = textToAnalyze ?: return@LaunchedEffect
         if (isAnalyzing) {
             analysisSeen = true
             return@LaunchedEffect
@@ -171,11 +172,14 @@ fun BleSosSection(
                 delay(1_500L.milliseconds)
             } while (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
         }
-        sendAfterAnalyze = null
+        textToAnalyze = null
         analysisSeen = false
-        // Editing the text cancels the send. A failed analysis does not: an SOS must go out
-        // even when the priority model can't run.
-        if (currentMessage == requested) {
+        // Editing the text cancels the action. A failed analysis does not: an SOS must still be
+        // sent or saved even when the priority model can't run.
+        if (currentMessage != requested) return@LaunchedEffect
+        if (saveAfterAnalyze) {
+            currentOnSaveLocally?.invoke()
+        } else {
             val sos = SosText(currentPriority ?: "Unclassified", requested, currentGps)
             val full = sos.compose()
             triggerBleSend(
@@ -307,7 +311,8 @@ fun BleSosSection(
                             triggerBleSend(payload)
                         } else if (onAnalyze != null) {
                             analysisSeen = false
-                            sendAfterAnalyze = message
+                            saveAfterAnalyze = false
+                            textToAnalyze = message
                             onAnalyze()
                         }
                     },
@@ -315,7 +320,7 @@ fun BleSosSection(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    if (isAnalyzing) {
+                    if (isAnalyzing && !saveAfterAnalyze) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
@@ -342,18 +347,38 @@ fun BleSosSection(
 
                 if (onSaveLocally != null) {
                     OutlinedButton(
-                        onClick = onSaveLocally,
-                        enabled = canSaveLocally && message.isNotBlank() && !isAnalyzing,
+                        onClick = {
+                            if (priority != null) {
+                                textToAnalyze = null
+                                onSaveLocally()
+                            } else if (onAnalyze != null) {
+                                analysisSeen = false
+                                saveAfterAnalyze = true
+                                textToAnalyze = message
+                                onAnalyze()
+                            }
+                        },
+                        enabled = message.isNotBlank() && !isAnalyzing && (priority != null || onAnalyze != null),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Save,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("Save locally")
+                        if (isAnalyzing && saveAfterAnalyze) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = LocalContentColor.current
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text("Analysing…")
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Save,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (priority == null) "Analyse & Save locally" else "Save locally")
+                        }
                     }
                 }
             }
