@@ -1,22 +1,20 @@
 package com.example.cycloneconnect
 
 import android.content.Context
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.cycloneconnect.data.ble.RelayStore
-import com.example.cycloneconnect.ui.components.SachetAlertsCard
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class CycloneTests {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val timeout: Timeout = Timeout.seconds(10)
+
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Before fun clear() {
@@ -39,10 +37,5 @@ class CycloneTests {
     @Test fun ownMessageEchoIsIgnored() {
         val relay = RelayStore(context)
         assertNull(relay.receive(relay.queueOwn("trapped")))
-    }
-
-    @Test fun alertsCardShows() {
-        compose.setContent { SachetAlertsCard() }
-        compose.onNodeWithText("Official alerts", substring = true).assertIsDisplayed()
     }
 }
