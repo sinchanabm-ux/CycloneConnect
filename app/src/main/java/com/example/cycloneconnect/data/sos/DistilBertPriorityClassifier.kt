@@ -63,9 +63,7 @@ class DistilBertPriorityClassifier(context: Context) {
         require(text.isNotBlank()) { "Enter an emergency description." }
         val tokens = wordPiece(text).take(126)
         val unknownId = vocab["[UNK]"] ?: 100
-        if (tokens.isNotEmpty() &&
-            tokens.count { it == unknownId }.toFloat() / tokens.size > 0.5f
-        ) return "Unclassified"
+        if (PriorityMapping.mostlyUnknown(tokens, unknownId)) return PriorityMapping.UNCLASSIFIED
         val ids = LongArray(128)
         val mask = LongArray(128)
         ids[0] = 101L
@@ -86,9 +84,7 @@ class DistilBertPriorityClassifier(context: Context) {
                         is Array<*> -> (output[0] as FloatArray)
                         else -> error("Unexpected ONNX output format")
                     }
-                    val index = logits.indices.maxByOrNull { logits[it] } ?: 0
-                    return labels[index]
-                        ?: error("priority_labels.json has no label for class index $index")
+                    return PriorityMapping.label(logits, labels)
                 }
             }
         }

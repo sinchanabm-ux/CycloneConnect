@@ -2,7 +2,7 @@
 package com.example.cycloneconnect.data.location
 
 import android.content.Context
-import org.json.JSONArray
+import android.util.JsonReader
 import java.util.Locale
 
 object IndianCities {
@@ -17,24 +17,33 @@ object IndianCities {
             }
         }
 
-    private fun parse(context: Context): List<CoastalCity> {
-        val text = context.assets.open("indian_cities.json")
-            .bufferedReader()
-            .use { it.readText() }
-
-        val array = JSONArray(text)
-
-        return List(array.length()) { i ->
-            val item = array.getJSONObject(i)
-
-            CoastalCity(
-                name = item.getString("city"),
-                state = item.getString("state"),
-                lat = item.getDouble("lat"),
-                lon = item.getDouble("lon")
-            )
+    // Streams the 1 MB file, so the whole text and a JSON tree are never held in memory.
+    // Call load() off the main thread.
+    private fun parse(context: Context): List<CoastalCity> =
+        JsonReader(context.assets.open("indian_cities.json").bufferedReader()).use { reader ->
+            val cities = ArrayList<CoastalCity>()
+            reader.beginArray()
+            while (reader.hasNext()) {
+                var name: String? = null
+                var state: String? = null
+                var lat: Double? = null
+                var lon: Double? = null
+                reader.beginObject()
+                while (reader.hasNext()) {
+                    when (reader.nextName()) {
+                        "city" -> name = reader.nextString()
+                        "state" -> state = reader.nextString()
+                        "lat" -> lat = reader.nextDouble()
+                        "lon" -> lon = reader.nextDouble()
+                        else -> reader.skipValue()
+                    }
+                }
+                reader.endObject()
+                cities += CoastalCity(name!!, state!!, lat!!, lon!!)
+            }
+            reader.endArray()
+            cities
         }
-    }
 
     private class Entry(val city: CoastalCity, val name: String, val state: String)
 

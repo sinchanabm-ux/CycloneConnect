@@ -77,6 +77,7 @@ import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.ui.semantics.Role
 import com.example.cycloneconnect.data.volunteer.AvailabilityPeriod
 import com.example.cycloneconnect.data.volunteer.toStorageString
+import androidx.compose.ui.platform.LocalFocusManager
 
 private val volunteerInterests = listOf(
     "Rescue and relief support",
@@ -137,6 +138,7 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
     var isSaving by remember { mutableStateOf(false) }
     val database = remember(context) { VolunteerRegistrationDatabase.getInstance(context) }
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
 
     // Load the same Indian city dataset used by the app's location search.
     LaunchedEffect(Unit) {
@@ -153,11 +155,9 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
         }
 
         delay(150L.milliseconds)
-        suggestions = IndianCities.suggest(
-            all = allCities,
-            query = location,
-            limit = 5
-        )
+        suggestions = withContext(Dispatchers.Default) {
+            IndianCities.suggest(all = allCities, query = location, limit = 5)
+        }
     }
 
     Surface(
@@ -301,7 +301,7 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                                                 location = city.label
                                                 selectedLocation = city.label
                                                 suggestions = emptyList()
-                                                locationFocused = false
+                                                focusManager.clearFocus()
                                                 submitted = false
                                                 errorMessage = null
                                             }

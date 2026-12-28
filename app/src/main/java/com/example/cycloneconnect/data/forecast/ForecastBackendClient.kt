@@ -32,20 +32,21 @@ object ForecastBackendClient {
                 BufferedReader(InputStreamReader(input, Charsets.UTF_8)).readText()
             }.orEmpty()
 
-            if (code !in 200..299) {
-                throw IllegalStateException("Forecast backend HTTP $code: ${body.take(160)}")
-            }
-
-            val json = JSONObject(body)
-            return ForecastWindResponse(
-                sid = json.getString("sid"),
-                timestamp = json.getString("timestamp"),
-                h3 = json.getDouble("h3"),
-                h6 = json.getDouble("h6"),
-                h9 = json.getDouble("h9")
-            )
+            return parse(code, body)
         } finally {
             connection.disconnect()
         }
+    }
+
+    internal fun parse(code: Int, body: String): ForecastWindResponse {
+        check(code in 200..299) { "Forecast backend HTTP $code: ${body.take(160)}" }
+        val json = JSONObject(body)
+        return ForecastWindResponse(
+            sid = json.getString("sid"),
+            timestamp = json.getString("timestamp"),
+            h3 = json.getDouble("h3"),
+            h6 = json.getDouble("h6"),
+            h9 = json.getDouble("h9")
+        )
     }
 }

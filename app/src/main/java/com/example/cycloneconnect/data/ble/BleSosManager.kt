@@ -147,7 +147,7 @@ class BleSosManager(context: Context) {
         var done = false
         var readValue = ByteArray(0)
         var longWriteTarget: UUID? = null
-        var longWrite = ByteArray(0)
+        val longWrite = LongWriteBuffer()
     }
 
     private enum class Step { CONNECTING, MTU, DISCOVERING, HELLO, PUSH, PULL, ACK, DONE, CLOSING }
@@ -557,15 +557,8 @@ class BleSosManager(context: Context) {
                 var result = BluetoothGatt.GATT_SUCCESS
                 if (preparedWrite) {
                     // With a small MTU the message arrives in pieces, followed by an execute.
-                    if (offset == 0) {
-                        link.longWriteTarget = target
-                        link.longWrite = ByteArray(0)
-                    }
-                    if (offset != link.longWrite.size || offset + bytes.size > 512) {
-                        result = BluetoothGatt.GATT_INVALID_OFFSET
-                    } else {
-                        link.longWrite += bytes
-                    }
+                    if (offset == 0) link.longWriteTarget = target
+                    if (!link.longWrite.add(offset, bytes)) result = BluetoothGatt.GATT_INVALID_OFFSET
                 } else {
                     // Handle first, answer second: the answer tells the sender it is stored.
                     result = handleWrite(link, target, bytes)
@@ -577,9 +570,8 @@ class BleSosManager(context: Context) {
         override fun onExecuteWrite(device: BluetoothDevice, requestId: Int, execute: Boolean) = run { gatt ->
             val link = link(device)
             val target = link.longWriteTarget
-            val bytes = link.longWrite
+            val bytes = link.longWrite.take()
             link.longWriteTarget = null
-            link.longWrite = ByteArray(0)
             val result = if (execute && target != null) {
                 handleWrite(link, target, bytes)
             } else {

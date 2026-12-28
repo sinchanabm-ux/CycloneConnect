@@ -118,6 +118,8 @@ dependencies {
 
     // Unit testing
     testImplementation(libs.junit)
+    // Real org.json for JVM tests; android.jar only has stubs.
+    testImplementation("org.json:json:20240303")
 
     // Android testing
     androidTestImplementation(platform(libs.androidx.compose.bom))

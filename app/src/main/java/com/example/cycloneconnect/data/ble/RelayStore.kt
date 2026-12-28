@@ -1,8 +1,6 @@
 package com.example.cycloneconnect.data.ble
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -78,18 +76,23 @@ data class RelayFrame(val id: String, val wire: String)
  * Replies travel exactly like an SOS, so they also reach people several phones away. Their text
  * is a control character followed by "H|<sos id>" (help is coming) or "S|<sos id>" (I'm safe).
  */
-class RelayStore(context: Context) {
+class RelayStore internal constructor(
     // id -> "forwardUntil|hopsLeft|text". Kept after forwardUntil so duplicates stay recognised.
-    private val prefs = context.getSharedPreferences("sos_relay", Context.MODE_PRIVATE)
-
+    private val prefs: KeyValueStore,
     // id -> "receivedAt|text"
-    private val inboxPrefs = context.getSharedPreferences("sos_relay_inbox", Context.MODE_PRIVATE)
-
+    private val inboxPrefs: KeyValueStore,
     // id -> "queuedAt|deliveredAt or 0|text"
-    private val ownPrefs = context.getSharedPreferences("sos_relay_own", Context.MODE_PRIVATE)
-
+    private val ownPrefs: KeyValueStore,
     // "replied:<sos>", "safe:<sos>" or "help:<sos>:<reply>" -> time
-    private val markPrefs = context.getSharedPreferences("sos_relay_marks", Context.MODE_PRIVATE)
+    private val markPrefs: KeyValueStore,
+    private val clock: () -> Long = System::currentTimeMillis
+) {
+    constructor(context: Context) : this(
+        PrefsStore(context, "sos_relay"),
+        PrefsStore(context, "sos_relay_inbox"),
+        PrefsStore(context, "sos_relay_own"),
+        PrefsStore(context, "sos_relay_marks")
+    )
 
     private val reply = Regex("^\u0001([HS])\\|([0-9a-f]{8})$")
     private val frame = Regex("^R\\|([0-9a-f]{8})\\|(\\d)\\|(.*)$", RegexOption.DOT_MATCHES_ALL)
@@ -104,8 +107,8 @@ class RelayStore(context: Context) {
 
     private fun entries(): Map<String, Entry> {
         val result = mutableMapOf<String, Entry>()
-        for ((key, value) in prefs.all) {
-            val parts = (value as? String)?.split("|", limit = 3) ?: continue
+        for ((key, value) in prefs.all()) {
+            val parts = value.split("|", limit = 3)
             if (parts.size < 3) continue
             val until = parts[0].toLongOrNull() ?: continue
             result[key] = Entry(until, parts[1].toIntOrNull() ?: -1, parts[2])
@@ -113,14 +116,10 @@ class RelayStore(context: Context) {
         return result
     }
 
-    // commit = true: a message is acknowledged to the sender only once it is really on disk.
     private fun save(id: String, hops: Int, text: String) {
-        val now = System.currentTimeMillis()
+        val now = clock()
         val stale = entries().filterValues { it.forwardUntil + REMEMBER_MS < now }.keys
-        prefs.edit(commit = true) {
-            stale.forEach { remove(it) }
-            putString(id, "${now + FORWARD_MS}|$hops|$text")
-        }
+        prefs.update(put = mapOf(id to "${now + FORWARD_MS}|$hops|$text"), remove = stale)
     }
 
     /** Stores an SOS written on this device and returns its over-the-air form. */
@@ -128,10 +127,10 @@ class RelayStore(context: Context) {
     fun queueOwn(text: String): String {
         val id = UUID.randomUUID().toString().take(8)
         save(id, MAX_HOPS, text)
-        ownPrefs.edit(commit = true) {
-            putString(id, "${System.currentTimeMillis()}|0|$text")
-            trim(this, readOwn().map { it.id }, MAX_OWN - 1)
-        }
+        ownPrefs.update(
+            put = mapOf(id to "${clock()}|0|$text"),
+            remove = readOwn().map { it.id }.drop(MAX_OWN - 1)
+        )
         _own.value = readOwn()
         return "R|$id|$MAX_HOPS|$text"
     }
@@ -158,7 +157,8 @@ class RelayStore(context: Context) {
     fun take(raw: String): RelayEvent? {
         val (id, hops, text) = frame.matchEntire(raw)?.destructured ?: return null
         if (id in entries()) return null
-        val hopsLeft = hops.toInt() - 1 // below 0 means don't forward
+        // Below 0 means don't forward. Capped so a peer cannot ask for more hops than the app allows.
+        val hopsLeft = minOf(hops.toInt(), MAX_HOPS) - 1
 
         val answer = reply.matchEntire(text)
         if (answer != null) {
@@ -180,7 +180,7 @@ class RelayStore(context: Context) {
             return RelayEvent.SenderSafe(sos.text)
         }
 
-        if (markPrefs.all.containsKey("safe:$id")) {
+        if (markPrefs.all().containsKey("safe:$id")) {
             save(id, -1, text) // already over, don't alarm anyone
             return RelayEvent.PassedOn
         }
@@ -194,20 +194,19 @@ class RelayStore(context: Context) {
 
     /** Sets a mark. False if it was already set. */
     private fun mark(key: String): Boolean {
-        val all = markPrefs.all
+        val all = markPrefs.all()
         if (key in all) return false
-        val now = System.currentTimeMillis()
-        markPrefs.edit(commit = true) {
-            all.filterValues { ((it as? String)?.toLongOrNull() ?: 0L) + KEEP_MARKS_MS < now }
-                .keys.forEach { remove(it) }
-            putString(key, now.toString())
-        }
+        val now = clock()
+        markPrefs.update(
+            put = mapOf(key to now.toString()),
+            remove = all.filterValues { (it.toLongOrNull() ?: 0L) + KEEP_MARKS_MS < now }.keys
+        )
         return true
     }
 
     private fun stopForwarding(id: String) {
         val entry = entries()[id] ?: return
-        prefs.edit(commit = true) { putString(id, "${entry.forwardUntil}|-1|${entry.text}") }
+        prefs.update(put = mapOf(id to "${entry.forwardUntil}|-1|${entry.text}"))
     }
 
     fun idOf(raw: String): String? = frame.matchEntire(raw)?.groupValues?.get(1)
@@ -215,7 +214,12 @@ class RelayStore(context: Context) {
     /** Messages this device should still hand to others, most urgent first, then oldest first. */
     @Synchronized
     fun pending(): List<RelayFrame> {
-        val now = System.currentTimeMillis()
+        val now = clock()
+        // If this phone's clock was moved back, don't keep forwarding for longer than FORWARD_MS.
+        val skewed = entries().filterValues { it.forwardUntil > now + FORWARD_MS }
+        if (skewed.isNotEmpty()) {
+            prefs.update(put = skewed.mapValues { (_, e) -> "${now + FORWARD_MS}|${e.hops}|${e.text}" })
+        }
         return entries()
             .filterValues { it.forwardUntil > now && it.hops >= 0 }
             .entries
@@ -237,9 +241,7 @@ class RelayStore(context: Context) {
     fun markOwnDelivered(id: String): Boolean {
         val message = readOwn().firstOrNull { it.id == id } ?: return false
         if (message.deliveredAtMs != null) return false
-        ownPrefs.edit(commit = true) {
-            putString(id, "${message.queuedAtMs}|${System.currentTimeMillis()}|${message.text}")
-        }
+        ownPrefs.update(put = mapOf(id to "${message.queuedAtMs}|${clock()}|${message.text}"))
         _own.value = readOwn()
         return true
     }
@@ -248,44 +250,40 @@ class RelayStore(context: Context) {
     @Synchronized
     fun cancelOwn(id: String) {
         stopForwarding(id)
-        ownPrefs.edit(commit = true) { remove(id) }
+        ownPrefs.update(remove = listOf(id))
         _own.value = readOwn()
     }
 
     @Synchronized
     fun dismiss(id: String) {
-        inboxPrefs.edit(commit = true) { remove(id) }
+        inboxPrefs.update(remove = listOf(id))
         _inbox.value = readInbox()
     }
 
     @Synchronized
     fun clearInbox() {
-        inboxPrefs.edit(commit = true) { clear() }
+        inboxPrefs.update(remove = inboxPrefs.all().keys)
         _inbox.value = emptyList()
     }
 
     private fun addToInbox(id: String, text: String) {
-        inboxPrefs.edit(commit = true) {
-            putString(id, "${System.currentTimeMillis()}|$text")
-            trim(this, readInbox().map { it.id }, MAX_INBOX - 1)
-        }
+        inboxPrefs.update(
+            put = mapOf(id to "${clock()}|$text"),
+            remove = readInbox().map { it.id }.drop(MAX_INBOX - 1)
+        )
         _inbox.value = readInbox()
     }
 
-    private fun trim(editor: SharedPreferences.Editor, newestFirst: List<String>, keep: Int) {
-        newestFirst.drop(keep).forEach { editor.remove(it) }
-    }
-
-    private fun readInbox(): List<InboxMessage> = inboxPrefs.all.mapNotNull { (id, value) ->
-        val marks = markPrefs.all.keys
-        val parts = (value as? String)?.split("|", limit = 2) ?: return@mapNotNull null
+    private fun readInbox(): List<InboxMessage> = inboxPrefs.all().mapNotNull { (id, value) ->
+        val marks = markPrefs.all().keys
+        val parts = value.split("|", limit = 2)
         val at = parts[0].toLongOrNull() ?: return@mapNotNull null
         InboxMessage(id, parts.getOrElse(1) { "" }, at, "replied:$id" in marks, "safe:$id" in marks)
     }.sortedByDescending { it.receivedAtMs }
 
-    private fun readOwn(): List<OwnMessage> = ownPrefs.all.mapNotNull { (id, value) ->
-        val marks = markPrefs.all.keys
-        val parts = (value as? String)?.split("|", limit = 3) ?: return@mapNotNull null
+    private fun readOwn(): List<OwnMessage> = ownPrefs.all().mapNotNull { (id, value) ->
+        val marks = markPrefs.all().keys
+        val parts = value.split("|", limit = 3)
         if (parts.size < 3) return@mapNotNull null
         val queued = parts[0].toLongOrNull() ?: return@mapNotNull null
         OwnMessage(
@@ -305,7 +303,7 @@ class RelayStore(context: Context) {
         const val FORWARD_MS = 60 * 60 * 1000L
 
         // Every hop restarts FORWARD_MS, so an id must be remembered for much longer than that.
-        // Otherwise an old SOS comes back from a neighbour an hour later and looks new.
+        // Otherwise, an old SOS comes back from a neighbour an hour later and looks new.
         private const val REMEMBER_MS = 24 * 60 * 60 * 1000L
         private const val KEEP_MARKS_MS = 7 * 24 * 60 * 60 * 1000L
         private const val MAX_INBOX = 25
