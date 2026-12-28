@@ -226,6 +226,8 @@ abstract class SosDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATIONS = arrayOf(MIGRATION_1_3, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_5_4)
+
         fun getInstance(context: Context): SosDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -233,7 +235,7 @@ abstract class SosDatabase : RoomDatabase() {
                     SosDatabase::class.java,
                     "cycloneconnect_sos.db"
                 )
-                    .addMigrations(MIGRATION_1_3, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_5_4)
+                    .addMigrations(*MIGRATIONS)
                     .build()
                     .also { INSTANCE = it }
             }
