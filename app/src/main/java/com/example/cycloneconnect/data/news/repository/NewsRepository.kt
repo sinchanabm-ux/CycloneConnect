@@ -1,6 +1,5 @@
 package com.example.cycloneconnect.data.news.repository
 
-import android.util.Log
 import com.example.cycloneconnect.data.news.model.CycloneArticle
 import com.example.cycloneconnect.data.news.remote.GoogleNewsXmlParser
 import com.example.cycloneconnect.data.news.remote.RetrofitClient
@@ -14,6 +13,47 @@ class NewsRepository {
 
     private val api = RetrofitClient.googleNewsApi
 
+    private val indiaRelevantTerms = listOf(
+        "india",
+        "bay of bengal",
+        "arabian sea",
+        "odisha",
+        "andhra pradesh",
+        "tamil nadu",
+        "west bengal",
+        "gujarat",
+        "kerala",
+        "goa",
+        "karnataka",
+        "maharashtra",
+        "andaman",
+        "nicobar",
+        "lakshadweep",
+        "puducherry",
+        "chennai",
+        "mumbai",
+        "kolkata",
+        "visakhapatnam",
+        "puri",
+        "kutch",
+        "konkan",
+        "coromandel coast"
+    )
+
+    private fun isIndiaRelevant(article: CycloneArticle): Boolean {
+        // Remove the publisher suffix appended by Google News.
+        val headline = article.title
+            .removeSuffix(" - ${article.source}")
+            .trim()
+
+        return indiaRelevantTerms.any { term ->
+            Regex(
+                """\b${Regex.escape(term)}\b""",
+                RegexOption.IGNORE_CASE
+            ).containsMatchIn(headline)
+        }
+    }
+
     private fun parsePubDate(pubDate: String): Long {
         val formats = listOf(
             "EEE, dd MMM yyyy HH:mm:ss zzz",
@@ -22,7 +62,10 @@ class NewsRepository {
 
         for (format in formats) {
             try {
-                val formatter = SimpleDateFormat(format, Locale.US).apply {
+                val formatter = SimpleDateFormat(
+                    format,
+                    Locale.US
+                ).apply {
                     isLenient = false
                 }
 
@@ -40,49 +83,38 @@ class NewsRepository {
         query: String = "cyclone India"
     ): Result<List<CycloneArticle>> {
 
-        Log.d("CycloneNews", "Repository called with query: $query")
-
         return try {
-            val articles = withContext(Dispatchers.IO) {
 
+            val articles = withContext(Dispatchers.IO) {
                 api.getCycloneNews(query).use { responseBody ->
                     GoogleNewsXmlParser.parse(responseBody.byteStream())
                 }
             }
 
-            val thirtyDaysInMillis = 30L * 24 * 60 * 60 * 1000
-            val cutoffTime = System.currentTimeMillis() - thirtyDaysInMillis
-
-            // Remove duplicate article links.
-            val uniqueArticles = articles.distinctBy { article ->
-                article.link.trim().removeSuffix("/")
-            }
-
-            // Keep only articles published within the last 30 days.
             val now = System.currentTimeMillis()
+            val thirtyDaysInMillis = 30L * 24 * 60 * 60 * 1000
+            val cutoffTime = now - thirtyDaysInMillis
 
-            val recentArticles = uniqueArticles.filter { article ->
-
-                val publishedTime = parsePubDate(article.pubDate)
-
-                val isRecent = publishedTime in cutoffTime..now
-
-                Log.d(
-                    "CycloneNews",
-                    "Title: ${article.title}\n" +
-                            "Date: ${article.pubDate}\n" +
-                            "Parsed: $publishedTime\n" +
-                            "Recent: $isRecent"
-                )
-
-                isRecent
+            // 1. Remove duplicate articles.
+            val uniqueArticles = articles.distinctBy {
+                it.link.trim().removeSuffix("/")
             }
 
-            // Sort newest articles first.
-            val sortedArticles = recentArticles.sortedByDescending { article ->
+            // 2. Keep only recent articles.
+            val recentArticles = uniqueArticles.filter { article ->
+                val publishedTime = parsePubDate(article.pubDate)
+                publishedTime in cutoffTime..now
+            }
+
+            // 3. Require an Indian geographic reference in the headline.
+            val indiaRelevantArticles = recentArticles.filter { article ->
+                isIndiaRelevant(article)
+            }
+
+            // 4. Sort newest articles first.
+            val sortedArticles = indiaRelevantArticles.sortedByDescending { article ->
                 parsePubDate(article.pubDate)
             }
-
             Result.success(sortedArticles)
 
         } catch (exception: CancellationException) {
