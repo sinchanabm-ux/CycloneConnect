@@ -476,63 +476,43 @@ Declared permissions: `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` (dashb
 
 ### Testing
 
-**App logic, on the app's own Kotlin source (JVM, Kotlin 2.2.10; run outside this repository) — 54 of 54 passed**
-- IMD category at every boundary (16.9/17, 27.9/28, 33.9/34, 47.9/48, 63.9/64, 89.9/90, 119.9/120 kt), non-finite input and km/h conversion.
-- Both place datasets (7,205 and 212 entries), blank query, result limit, prefix ranking, case-insensitivity, exact "City, State" match, unknown places and nearest-coast selection.
-- The Kotlin WordPiece tokenizer produced **identical token IDs** to the Hugging Face `tokenizers` reference on 12 emergency messages, truncated long input to 128 tokens and marked emoji-only input as Unclassified.
-- The forecast selector (`forecastAt`): +3/+6/+9 h, rounding at 30 minutes, crossing midnight, 12 PM label, end of series, missing hourly block, gaps, and the knots shown.
+| Area | Evidence | Result |
+|---|---|---|
+| Offline SOS sync | Automated, fake server and queue | 2 of 2 passed |
+| Relay duplicate and forwarding rules | Automated, on device | 4 of 4 passed |
+| Database migrations | Automated, on device | 4 of 4 passed |
+| SOS classification speed | Measured on a phone | 311 ms median after loading |
 
-**Bluetooth relay, on simulated devices**
+#### Automated tests in this repository
 
-The app's own `BleSosManager`, `RelayStore` and `RelayCrypto` ran against a simulated Android Bluetooth stack with virtual time, connection failures and platform limits. Message delivery was checked in both directions.
+Last run 28 December 2026.
 
-| Scenario | Result |
-|---|---|
-| Healthy pair; tablet that cannot advertise; phone whose scan finds nothing; both faults together; broken hardware filter; 23-byte MTU; unanswered MTU request | 40 of 40 runs each |
-| Bluetooth switched off and on; message sent with nobody near; three phones in a chain | 40 of 40 runs each |
-| Half of all connection attempts failing and 5 % of requests dropping the link | 40,000 of 40,000 runs delivered |
-| **Help is coming** and **I'm safe now**, directly and across three phones; replies from two helpers; SOS already called off | 300 of 300 runs each |
-| Plain-text or altered messages sent to a phone | Refused |
+| Test file | Type | Tests | What it checks |
+|---|---|---|---|
+| `SosSyncEngineTest.kt` | JVM | 2 | SOS requests stay queued offline and sync on reconnect; one failed upload does not block the others |
+| `CycloneTests.kt` | Instrumented | 3 | Duplicate frames are ignored; the last hop is not forwarded; a phone ignores its own echo |
+| `RelayStoreDedupTest.kt` | Instrumented | 1 | A repeated frame is accepted once (overlaps with `CycloneTests`) |
+| `SosMigrationTest.kt` | Instrumented | 4 | A queued SOS survives migration from versions 1, 2, 3 and 5 to version 4 |
+| `ClassifierLatencyTest.kt` | Instrumented | 1 | Times on-device SOS classification |
 
-**Demo server (FastAPI `TestClient`, empty database)**
-- All 11 SOS checks pass: health; a valid SOS gets a receipt; the same `request_id` returns the same receipt with `duplicate: true`; blank message, half-present coordinates, out-of-range latitude or longitude and missing `created_at` are rejected with 422; listing, lookup and 404 for an unknown ID.
-- The forecast endpoint returns 503 with the repository as it is, because `main.py` reads `backend/forecast_data/` while the folder is named `backend/forecast data/`. With the folder renamed it returns the saved 3, 6 and 9 h predictions.
+All of the above passed, as did Android Studio's two starter tests. The relay tests call `RelayStore` directly and do not use the Bluetooth radio. The version 1 and 2 database layouts in the migration tests are assumed.
 
-**Instrumented (`CycloneTests.kt`)**
-- Three relay tests: duplicate messages are ignored, the last hop is not forwarded, and a phone ignores its own echo.
+#### SOS classification latency
 
-**On Android devices**
-- Screens were checked against their intended behaviour, including hand-checked numbers (for example 10.0 km/h shown as 5.4 kt, and +3 h 9.4 km/h shown as 5.1 kt, down 0.3).
-- Bluetooth, 25 December 2026, one phone and one tablet: an SOS sent from the phone arrived complete on the tablet with its High priority and GPS position, **Help is coming** came back to the phone, and **I'm safe now** then reached the tablet. Earlier builds cut long messages short and could fail in the phone-to-tablet direction, which led to the current design.
-- Sync: the server database records five requests uploaded by one Retry sync within 0.29 s, including three requests migrated from the previous database version.
-
-Search over 7,205 places takes a median of 0.49 ms per query on the JVM.
-
-**Automated tests in this repository (28 December 2026)**
-
-| Test file | Type | Tests | What it checks | Result |
-|---|---|---|---|---|
-| `SosSyncEngineTest.kt` | JVM | 2 | SOS requests stay queued while uploads fail offline and sync on reconnect; one failed upload does not block the others (fake server and queue) | Passed |
-| `CycloneTests.kt` | Instrumented | 3 | Duplicate relay frames are ignored; the last hop is not forwarded; a phone ignores its own echo | Passed |
-| `RelayStoreDedupTest.kt` | Instrumented | 1 | A repeated relay frame is accepted once (overlaps with `CycloneTests`) | Passed |
-| `ClassifierLatencyTest.kt` | Instrumented | 1 | Times on-device SOS classification | Passed |
-
-Android Studio's two starter tests (`ExampleUnitTest`, `ExampleInstrumentedTest`) also pass. The relay tests call `RelayStore` directly and do not exercise the Bluetooth radio.
-
-**SOS classification latency**
-
-vivo V2416, Android 16, debug build, 268 MB DistilBERT ONNX model, one test sentence, one measurement session:
+vivo V2416, Android 16, debug build, 268 MB DistilBERT ONNX model, one test sentence, one session.
 
 | Measure | Time |
 |---|---|
 | First classification, including model load | 2.22 s |
 | Median of the next 20 | 311 ms |
 | 95th percentile of the next 20 | 525 ms |
-| Fastest to slowest of the next 20 | 227–541 ms |
+| Range of the next 20 | 227–541 ms |
 
 This measures speed, not classification accuracy.
 
-**Running the tests** (on Windows, use `.\gradlew.bat`)
+#### Running the tests
+
+On Windows, use `.\gradlew.bat` in place of `./gradlew`.
 
 ```bash
 ./gradlew test                    # JVM tests
@@ -541,14 +521,45 @@ This measures speed, not classification accuracy.
 
 Use a test device: the relay tests clear saved relay data, and Gradle may uninstall the app afterwards.
 
-The latency test was run directly with `adb`:
+To run one instrumented test class directly (used for the latency and migration tests):
 
 ```bash
 ./gradlew installDebug installDebugAndroidTest
-adb logcat -c
 adb shell am instrument -w -e class com.example.cycloneconnect.ClassifierLatencyTest com.example.cycloneconnect.test/androidx.test.runner.AndroidJUnitRunner
-adb logcat -d -s CyclonePerf
+adb logcat -d -s CyclonePerf      # latency results
 ```
+
+#### Earlier verification
+
+These checks were run before the tests above. The JVM and simulation harnesses are not part of this repository.
+
+**App logic (JVM, Kotlin 2.2.10): 54 of 54 passed**
+
+- IMD category boundaries, non-finite input and km/h conversion.
+- Place search over both datasets (7,205 and 212 entries) and nearest-coast selection. Median search time over 7,205 places was 0.49 ms.
+- The Kotlin tokenizer produced token IDs identical to Hugging Face `tokenizers` on 12 emergency messages; truncation and emoji-only input were also checked.
+- Forecast selection for +3, +6 and +9 h, including rounding, midnight and gaps.
+
+**Bluetooth relay on a simulated Android Bluetooth stack**
+
+| Scenario | Result |
+|---|---|
+| Healthy pair; tablet that cannot advertise; phone whose scan finds nothing; both faults; broken hardware filter; 23-byte MTU; unanswered MTU request | 40 of 40 runs each |
+| Bluetooth switched off and on; message sent with nobody near; three phones in a chain | 40 of 40 runs each |
+| Half of connection attempts failing and 5% of requests dropping the link | 40,000 of 40,000 delivered |
+| **Help is coming** and **I'm safe now**, including three phones, two helpers and a called-off SOS | 300 of 300 runs each |
+| Plain-text or altered messages | Refused |
+
+**Demo server (FastAPI `TestClient`, empty database)**
+
+- All 11 SOS checks passed, covering health, receipts, duplicate requests, invalid input, listing and lookup.
+- The forecast endpoint returns 503 because `main.py` reads `backend/forecast_data/` while the folder is named `backend/forecast data/`. Renaming the folder returns the saved predictions.
+
+**On Android devices**
+
+- Screens were checked against their intended behaviour, including hand-checked wind-speed conversions.
+- On 25 December 2026, a phone sent an SOS to a tablet with its priority and GPS position, received **Help is coming**, then sent **I'm safe now**.
+- The server database recorded five requests uploaded by one Retry sync within 0.29 s, including three migrated from the previous database version.
 
 ### Running the app
 
