@@ -163,6 +163,7 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
                             status = "QUEUED_OFFLINE"
                         )
                     )
+                    SosSyncScheduler.enqueue(getApplication())   // add this line
                 }
                 state.value = SosUiState(saved = true)
             } catch (e: Exception) {

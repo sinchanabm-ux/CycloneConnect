@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +35,9 @@ import com.example.cycloneconnect.R
 import com.example.cycloneconnect.ui.theme.LocalReduceAnimations
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import com.example.cycloneconnect.ui.theme.inkBlack
+import com.example.cycloneconnect.ui.theme.pureWhite
+import com.example.cycloneconnect.ui.theme.brightSkyBlue
 
 
 @Composable
@@ -82,7 +84,7 @@ fun SplashScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(inkBlack),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -90,58 +92,58 @@ fun SplashScreen(
             verticalArrangement = Arrangement.Center
         ) {
 
-            if (reduceAnimations) {
-                // Static logo when reduced animations are enabled.
-                Image(
-                    painter = painterResource(
-                        id = R.drawable.cyclone_connect_logo
-                    ),
-                    contentDescription = "CycloneConnect Logo",
-                    modifier = Modifier.size(190.dp)
-                )
-            } else {
-                // Existing logo rotation and pulse animations.
-                val infiniteTransition = rememberInfiniteTransition(
-                    label = "logo_animation"
-                )
-
-                val rotation by infiniteTransition.animateFloat(
-                    initialValue = 0f,
-                    targetValue = 360f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(
-                            durationMillis = 12000,
-                            easing = FastOutSlowInEasing
+                if (reduceAnimations) {
+                    // Static logo when reduced animations are enabled.
+                    Image(
+                        painter = painterResource(
+                            id = R.drawable.cyclone_connect_logo
                         ),
-                        repeatMode = RepeatMode.Restart
-                    ),
-                    label = "logo_rotation"
-                )
+                        contentDescription = "CycloneConnect Logo",
+                        modifier = Modifier.size(190.dp)
+                    )
+                } else {
+                    // Existing logo rotation and pulse animations.
+                    val infiniteTransition = rememberInfiniteTransition(
+                        label = "logo_animation"
+                    )
 
-                val pulse by infiniteTransition.animateFloat(
-                    initialValue = 0.96f,
-                    targetValue = 1.04f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(
-                            durationMillis = 1800,
-                            easing = FastOutSlowInEasing
+                    val rotation by infiniteTransition.animateFloat(
+                        initialValue = 0f,
+                        targetValue = 360f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(
+                                durationMillis = 12000,
+                                easing = FastOutSlowInEasing
+                            ),
+                            repeatMode = RepeatMode.Restart
                         ),
-                        repeatMode = RepeatMode.Reverse
-                    ),
-                    label = "logo_pulse"
-                )
+                        label = "logo_rotation"
+                    )
 
-                Image(
-                    painter = painterResource(
-                        id = R.drawable.cyclone_connect_logo
-                    ),
-                    contentDescription = "CycloneConnect Logo",
-                    modifier = Modifier
-                        .size(190.dp)
-                        .rotate(rotation)
-                        .scale(pulse)
-                )
-            }
+                    val pulse by infiniteTransition.animateFloat(
+                        initialValue = 0.96f,
+                        targetValue = 1.04f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(
+                                durationMillis = 1800,
+                                easing = FastOutSlowInEasing
+                            ),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "logo_pulse"
+                    )
+
+                    Image(
+                        painter = painterResource(
+                            id = R.drawable.cyclone_connect_logo
+                        ),
+                        contentDescription = "CycloneConnect Logo",
+                        modifier = Modifier
+                            .size(190.dp)
+                            .rotate(rotation)
+                            .scale(pulse)
+                    )
+                }
 
             Spacer(modifier = Modifier.height(32.dp))
 
@@ -153,7 +155,7 @@ fun SplashScreen(
                     text = appName.take(displayedCharacters),
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = pureWhite
                 )
             }
 
@@ -170,7 +172,7 @@ fun SplashScreen(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         letterSpacing = 2.sp,
-                        color = MaterialTheme.colorScheme.primary
+                        color = brightSkyBlue
                     )
                 } else if (showTagline) {
                     Text(
@@ -178,10 +180,11 @@ fun SplashScreen(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         letterSpacing = 2.sp,
-                        color = MaterialTheme.colorScheme.primary
+                        color = brightSkyBlue
                     )
                 }
             }
         }
     }
 }
+

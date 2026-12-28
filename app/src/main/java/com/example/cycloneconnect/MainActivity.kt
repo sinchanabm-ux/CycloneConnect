@@ -26,6 +26,17 @@ import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cycloneconnect.data.preferences.AccessibilityPreferences
 import com.example.cycloneconnect.viewmodel.ConnectivityViewModel
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.Color
+import com.example.cycloneconnect.ui.theme.LocalReduceAnimations
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 
 @Suppress("DEPRECATION")
 class MainActivity : ComponentActivity() {
@@ -81,7 +92,9 @@ class MainActivity : ComponentActivity() {
 
                 // Read Compose theme values in the composable scope, before
                 // entering SideEffect (SideEffect itself is not composable).
-                val systemBarColor = MaterialTheme.colorScheme.surface.toArgb()
+                val systemBarColor =
+                    if (showSplash) Color.Transparent.toArgb()
+                    else MaterialTheme.colorScheme.surface.toArgb()
 
                 SideEffect {
                     val window = this@MainActivity.window
@@ -112,22 +125,36 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                if (showSplash) {
-                    SplashScreen(
-                        onSplashFinished = {
-                            showSplash = false
+                val reduceAnimations = LocalReduceAnimations.current
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    if (!showSplash) {
+                        AppNavigation(
+                            isDarkTheme = isDarkTheme,
+                            onThemeChange = { enabled ->
+                                coroutineScope.launch {
+                                    settingsDataStore.updateDarkTheme(enabled)
+                                }
+                            },
+                            connectivityState = connectivityState
+                        )
+                    }
+
+                    AnimatedVisibility(
+                        visible = showSplash,
+                        enter = EnterTransition.None,
+                        exit = if (reduceAnimations) ExitTransition.None
+                        else slideOutVertically(
+                            animationSpec = tween(650, easing = FastOutSlowInEasing)
+                        ) { height -> -height }
+                    ) {
+                        CycloneConnectTheme(
+                            darkTheme = true,
+                            accessibilityPreferences = accessibilityPreferences
+                        ) {
+                            SplashScreen(onSplashFinished = { showSplash = false })
                         }
-                    )
-                } else {
-                    AppNavigation(
-                        isDarkTheme = isDarkTheme,
-                        onThemeChange = { enabled ->
-                            coroutineScope.launch {
-                                settingsDataStore.updateDarkTheme(enabled)
-                            }
-                        },
-                        connectivityState = connectivityState
-                    )
+                    }
                 }
             }
         }
