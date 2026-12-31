@@ -64,7 +64,7 @@ object AppRoutes {
     const val PRIVACY = "privacy"
     const val HELP = "help"
     const val SETTINGS = "settings"
-    const val SETTINGS_DETAIL = "settings_detail/{settingKey}"
+    const val SETTINGS_DETAIL = "settings_detail/{settingKey}?openDeleteAccount={openDeleteAccount}"
     const val ABOUT = "about"
     const val PROFILE = "profile"
     const val LOGIN = "login"
@@ -121,7 +121,7 @@ fun AppNavigation(
     isDarkTheme: Boolean,
     onThemeChange: (Boolean) -> Unit,
     connectivityState: ConnectivityState,
-    homeLogoModifier: Modifier = Modifier
+    modifier: Modifier = Modifier
 ) {
 
     val navController = rememberNavController()
@@ -212,7 +212,7 @@ fun AppNavigation(
                 isDarkTheme = isDarkTheme,
                 onThemeChange = onThemeChange,
                 connectivityState = connectivityState,
-                logoModifier = homeLogoModifier
+                logoModifier = modifier
             )
         }
 
@@ -344,10 +344,9 @@ fun AppNavigation(
                 onSettingClick = { settingKey ->
 
                     navController.navigateSafely(
-                        AppRoutes.SETTINGS_DETAIL.replace(
-                            "{settingKey}",
-                            settingKey
-                        )
+                        AppRoutes.SETTINGS_DETAIL
+                            .replace("{settingKey}", settingKey)
+                            .replace("{openDeleteAccount}", "false")
                     )
                 }
             )
@@ -393,6 +392,14 @@ fun AppNavigation(
                     AccountSecuritySettingsScreen(
                         onBackClick = {
                             navController.popBackSafely()
+                        },
+                        openDeleteAccount = backStackEntry.arguments
+                            ?.getBoolean("openDeleteAccount") ?: false,
+                        onAccountDeleted = {
+                            navController.navigateSafely(AppRoutes.HOME) {
+                                popUpTo(AppRoutes.HOME) { inclusive = false }
+                                launchSingleTop = true
+                            }
                         }
                     )
                 }
@@ -427,6 +434,15 @@ fun AppNavigation(
 
                 onBackClick = {
                     navController.popBackSafely()
+                },
+
+                onAccountSettingsClick = {
+                    navController.navigateSafely(
+                        AppRoutes.SETTINGS_DETAIL.replace(
+                            "{settingKey}",
+                            "account_security"
+                        )
+                    )
                 },
 
                 onLogoutClick = {

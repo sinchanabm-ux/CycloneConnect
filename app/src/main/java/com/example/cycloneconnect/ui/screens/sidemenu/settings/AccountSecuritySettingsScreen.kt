@@ -22,12 +22,19 @@ import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import com.example.cycloneconnect.ui.theme.highContrastCardBorder
+import androidx.compose.ui.platform.LocalContext
+import com.example.cycloneconnect.auth.GoogleAuthManager
+import com.example.cycloneconnect.data.account.AccountDeletionRepository
+import androidx.credentials.exceptions.GetCredentialCancellationException
 
 @Composable
 fun AccountSecuritySettingsScreen(
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    openDeleteAccount: Boolean = false,
+    onAccountDeleted: () -> Unit
 ) {
     val auth = remember { FirebaseAuth.getInstance() }
+    val context = LocalContext.current
     val user = auth.currentUser
 
     val email = user?.email ?: "Not available"
@@ -51,8 +58,18 @@ fun AccountSecuritySettingsScreen(
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var successMessage by remember { mutableStateOf<String?>(null) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var deletePassword by remember { mutableStateOf("") }
+    var deleteError by remember { mutableStateOf<String?>(null) }
+    var isDeletingAccount by remember { mutableStateOf(false) }
 
     val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(openDeleteAccount) {
+        if (openDeleteAccount) {
+            showDeleteDialog = true
+        }
+    }
 
     val passwordsValid =
         currentPassword.isNotBlank() &&
@@ -358,6 +375,124 @@ fun AccountSecuritySettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+            if (user != null) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                Text(
+                    text = "DELETE ACCOUNT",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Text(
+                    text = "Permanently delete your CycloneConnect account and the cloud and local contact data associated with it. You will need to verify your identity before deletion.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                    onClick = {
+                        deletePassword = ""
+                        deleteError = null
+                        showDeleteDialog = true
+                    },
+                    enabled = !isDeletingAccount,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) {
+                    Text("Delete Account")
+                }
+
+                if (showDeleteDialog) {
+                    AlertDialog(
+                        onDismissRequest = {
+                            if (!isDeletingAccount) showDeleteDialog = false
+                        },
+                        title = { Text("Delete your account?") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    "This permanently deletes your Firebase account and its saved cloud contacts, plus local contacts belonging to this account. This action cannot be undone."
+                                )
+                                if (hasPasswordProvider) {
+                                    OutlinedTextField(
+                                        value = deletePassword,
+                                        onValueChange = { deletePassword = it; deleteError = null },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        label = { Text("Current password") },
+                                        singleLine = true,
+                                        visualTransformation = PasswordVisualTransformation(),
+                                        enabled = !isDeletingAccount
+                                    )
+                                } else if (hasGoogleProvider) {
+                                    Text("You will be asked to verify this account with Google.")
+                                }
+                                deleteError?.let {
+                                    Text(it, color = MaterialTheme.colorScheme.error,
+                                        style = MaterialTheme.typography.bodySmall)
+                                }
+                                if (isDeletingAccount) {
+                                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Text("Deleting account…")
+                                    }
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(
+                                enabled = !isDeletingAccount && (!hasPasswordProvider || deletePassword.isNotBlank()),
+                                onClick = {
+                                    coroutineScope.launch {
+                                        isDeletingAccount = true
+                                        deleteError = null
+                                        try {
+                                            val deletion = AccountDeletionRepository(context)
+                                            if (hasPasswordProvider) {
+                                                deletion.deleteAccountWithPassword(deletePassword)
+                                            } else if (hasGoogleProvider) {
+                                                val token = GoogleAuthManager().getGoogleIdToken(context)
+                                                deletion.deleteAccountWithGoogle(token)
+                                            } else {
+                                                error("This sign-in provider is not supported for account deletion.")
+                                            }
+                                            showDeleteDialog = false
+                                            onAccountDeleted()
+                                        } catch (_: GetCredentialCancellationException) {
+                                            // User canceled Google verification.
+                                            // Keep the confirmation dialog open without showing an error.
+                                            deleteError = null
+
+                                        } catch (exception: Exception) {
+                                            deleteError = when {
+                                                exception.message?.contains("cancelled", ignoreCase = true) == true ||
+                                                        exception.message?.contains("canceled", ignoreCase = true) == true -> {
+                                                    null
+                                                }
+
+                                                else -> "Account deletion could not be completed. Please try again."
+                                            }
+                                        } finally {
+                                            isDeletingAccount = false
+                                            deletePassword = ""
+                                        }
+                                    }
+                                }
+                            ) { Text("Permanently delete", color = MaterialTheme.colorScheme.error) }
+                        },
+                        dismissButton = {
+                            TextButton(
+                                enabled = !isDeletingAccount,
+                                onClick = { showDeleteDialog = false }
+                            ) { Text("Cancel") }
+                        }
+                    )
+                }
             }
         }
     }

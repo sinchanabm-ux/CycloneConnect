@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Settings
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
@@ -30,6 +32,7 @@ fun ProfileScreen(
     onLoginClick: () -> Unit,
     onRegisterClick: () -> Unit,
     onLogoutClick: () -> Unit,
+    onAccountSettingsClick: () -> Unit,
     onBackClick: () -> Unit
 ) {
 
@@ -212,11 +215,29 @@ fun ProfileScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
+                            // Account Settings
+                            Button(
+                                onClick = onAccountSettingsClick,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = null
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Account Settings")
+                            }
 
+                            // Logout
                             OutlinedButton(
                                 onClick = onLogoutClick,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                                    contentDescription = null
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text("Logout")
                             }
 

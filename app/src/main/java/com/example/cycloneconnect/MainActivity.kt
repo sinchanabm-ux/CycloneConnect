@@ -233,7 +233,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                                 connectivityState = connectivityState,
-                                homeLogoModifier = sharedLogo.graphicsLayer {
+                                modifier = sharedLogo.graphicsLayer {
                                     // Coasts about 25 degrees further, then rests. The
                                     // blades repeat, so it need not return to upright.
                                     rotationZ = logoRotation + 25f * landing

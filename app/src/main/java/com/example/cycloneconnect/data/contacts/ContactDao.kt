@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ContactDao {
 
+    @Query("DELETE FROM contacts WHERE ownerUid = :ownerUid")
+    suspend fun deleteAllContactsForOwner(ownerUid: String): Int
+
     // Add a new contact or update an existing contact
     @Upsert
     suspend fun upsert(contact: ContactEntity)
