@@ -244,6 +244,7 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
                             scope.launch {
                                 try {
                                     repository.save(request)
+                                    com.example.cycloneconnect.data.sync.RescueSync.enqueue(context)
                                     savedMessage = "Your assistance request has been saved on this device. No volunteer or emergency service has been notified."
                                     fullName = ""; phoneNumber = ""; location = ""; details = ""
                                     preferredDate = ""; preferredTime = ""; canBeContacted = false

@@ -591,6 +591,8 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                                     withContext(Dispatchers.IO) {
                                         database.volunteerRegistrationDao().insert(record)
                                     }
+                                    database.volunteerRegistrationDao().insert(record)
+                                    com.example.cycloneconnect.data.sync.RescueSync.enqueue(context)   // add
                                     submitted = true
                                     Toast.makeText(
                                         context,
