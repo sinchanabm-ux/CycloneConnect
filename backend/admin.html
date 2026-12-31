@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CycloneConnect Rescue Admin</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <style>
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px; text-align: left; border-bottom: 1px solid #8884; vertical-align: top; }
+    .scroll { overflow-x: auto; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>Rescue Admin</h1>
+        <p><a href="/dashboard">SOS messages</a></p>
+      </div>
+      <div class="status-bar"><span id="msg"></span></div>
+    </header>
+
+    <form id="login" class="controls">
+      <input id="email" type="email" class="search-box" placeholder="Admin email" required>
+      <input id="password" type="password" class="search-box" placeholder="Password" required>
+      <button class="filter-btn">Sign in</button>
+    </form>
+
+    <main id="app" hidden>
+      <p id="counts"></p>
+      <div class="controls">
+        <input id="search" type="search" class="search-box" placeholder="Search ID, location, priority, skills...">
+        <div class="filters">
+          <button class="filter-btn active" data-tab="assistance">Requests</button>
+          <button class="filter-btn" data-tab="volunteers">Volunteers</button>
+          <button class="filter-btn" data-tab="assignments">Assignments</button>
+          <button class="filter-btn" id="refresh">Refresh</button>
+        </div>
+      </div>
+      <div id="suggest"></div>
+      <div class="scroll"><table id="table"></table></div>
+    </main>
+  </div>
+  <script src="/admin.js" defer></script>
+</body>
+</html>

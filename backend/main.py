@@ -19,6 +19,9 @@ BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("CYCLONECONNECT_SOS_DB", str(BASE_DIR / "data" / "sos_requests.db")))
 app = FastAPI(title="CycloneConnect SOS Demo API", version="1.0.0")
 
+from rescue import router as rescue_router
+app.include_router(rescue_router)
+
 from pathlib import Path
 from fastapi.responses import FileResponse
 
@@ -38,6 +41,14 @@ async def serve_dashboard_css():
 @app.get("/dashboard.js", include_in_schema=False)
 async def serve_dashboard_js():
     return FileResponse(DASHBOARD_JS)
+
+@app.get("/admin", include_in_schema=False)
+async def serve_admin():
+    return FileResponse(Path(__file__).parent / "admin.html")
+
+@app.get("/admin.js", include_in_schema=False)
+async def serve_admin_js():
+    return FileResponse(Path(__file__).parent / "admin.js")
 
 class SosSubmission(BaseModel):
     request_id: str = Field(min_length=1, max_length=100)
