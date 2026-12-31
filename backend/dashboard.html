@@ -1,46 +1,5 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CycloneConnect SOS Control Room</title>
-  <link rel="stylesheet" href="/dashboard.css" />
-</head>
-<body>
-  <div class="container">
-    <header>
-      <div class="title-group">
-        <h1>CycloneConnect SOS Control Room</h1>
-        <p>Live emergency requests from <code>/api/v1/sos</code> &middot; Auto-refresh every 30s</p>
-      </div>
-      <div class="status-bar">
-        <span id="statusText">Loading...</span>
-        <button class="btn-refresh" id="refreshBtn" type="button">Refresh Now</button>
-      </div>
-    </header>
-
-    <div class="controls">
-      <input
-        type="search"
-        id="searchInput"
-        class="search-box"
-        placeholder="Search messages, sender, ID, or coordinates..."
-        aria-label="Search SOS requests"
-      />
-      <div class="filters" id="filterGroup">
-        <button class="filter-btn active" data-priority="ALL">All (<span id="count-all">0</span>)</button>
-        <button class="filter-btn" data-priority="CRITICAL">Critical (<span id="count-critical">0</span>)</button>
-        <button class="filter-btn" data-priority="HIGH">High (<span id="count-high">0</span>)</button>
-        <button class="filter-btn" data-priority="MEDIUM">Medium (<span id="count-medium">0</span>)</button>
-        <button class="filter-btn" data-priority="LOW">Low (<span id="count-low">0</span>)</button>
-      </div>
-    </div>
-
-    <main id="cardsContainer" class="grid">
-      <div class="empty">Fetching emergency requests...</div>
-    </main>
-  </div>
-
-  <script src="/dashboard.js" defer></script>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1d2d44"><title>CycloneConnect · Rescue operations</title><link rel="stylesheet" href="/dashboard.css"></head><body>
+<div class="shell"><aside class="sidebar"><a class="brand" href="/dashboard"><span class="brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="CycloneConnect"><path d="M24 4 43 15v18L24 44 5 33V15L24 4Z"/><path d="M30 12 18 24h8l-8 12 14-16h-8l6-8Z"/></svg></span><span>Cyclone<span>Connect</span><small>RESCUE OPERATIONS</small></span></a><div class="nav-label">WORKSPACE</div><button class="nav active" data-view="sos"><span>⌁</span> SOS control room</button><button class="nav" data-view="volunteers"><span>♧</span> Volunteers</button><button class="nav" data-view="assistance"><span>＋</span> Assistance requests</button><button class="nav" data-view="assignments"><span>⇄</span> SOS assignments</button><button class="nav" data-view="database"><span>▦</span> Database explorer</button><div class="sidebar-bottom"><a href="/volunteer">Volunteer portal ↗</a><p>Preparedness · Response · Recovery</p></div></aside>
+<main class="main"><header class="topbar"><div><div class="eyebrow">LIVE RESPONSE PLATFORM</div><h1 id="pageTitle">SOS control room</h1><p id="pageSub">Monitor incoming emergency messages and coordinate trusted volunteers.</p></div><div class="top-actions"><span class="live"><i></i> SERVER CONNECTED</span><button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></button><button class="primary" id="refresh">↻ Refresh</button></div></header>
+<section id="loginPanel" class="login-panel"><div class="login-art"><svg viewBox="0 0 240 180"><path d="M120 10 210 48v62c0 36-38 54-90 66-52-12-90-30-90-66V48L120 10Z"/><path d="m143 39-57 66h38l-27 42 75-78h-43l14-30Z"/></svg><h2>Every second matters.</h2><p>Sign in with your Firebase administrator account to manage response operations.</p></div><form id="login"><label>ADMIN EMAIL<input id="email" type="email" placeholder="admin@example.com" required></label><label>PASSWORD<input id="password" type="password" placeholder="Your password" required></label><button class="primary wide">Secure sign in</button><p id="loginError" class="error-text"></p></form></section>
+<section id="app" hidden><div class="stats" id="stats"></div><div class="toolbar"><input id="search" type="search" placeholder="Search this view…"><span id="updated">Waiting for data</span></div><div id="suggest" class="suggest" hidden></div><div id="content" class="content"></div></section><footer>CYCLONECONNECT <span>•</span> DEMONSTRATION ENVIRONMENT <span class="footer-right">SOS server receipt does not mean emergency services have been dispatched.</span></footer></main></div><script src="/dashboard.js" defer></script></body></html>

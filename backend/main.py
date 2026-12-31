@@ -42,9 +42,17 @@ async def serve_dashboard_css():
 async def serve_dashboard_js():
     return FileResponse(DASHBOARD_JS)
 
+@app.get("/volunteer", include_in_schema=False)
+async def serve_volunteer():
+    return FileResponse(Path(__file__).parent / "volunteer.html")
+
+@app.get("/volunteer.js", include_in_schema=False)
+async def serve_volunteer_js():
+    return FileResponse(Path(__file__).parent / "volunteer.js")
+
 @app.get("/admin", include_in_schema=False)
 async def serve_admin():
-    return FileResponse(Path(__file__).parent / "admin.html")
+    return FileResponse(DASHBOARD_FILE)
 
 @app.get("/admin.js", include_in_schema=False)
 async def serve_admin_js():
