@@ -14,16 +14,19 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.data.assistance.AssistanceRequest
 import com.example.cycloneconnect.data.assistance.AssistanceRequestDatabase
 import com.example.cycloneconnect.data.assistance.AssistanceRequestRepository
+import com.google.firebase.auth.FirebaseAuth
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -65,6 +70,8 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
         )
     }
     val scope = rememberCoroutineScope()
+    val ownerUid = remember { FirebaseAuth.getInstance().currentUser?.uid }
+    val savedRequests by repository.observeRequests(ownerUid).collectAsState(initial = emptyList())
 
     var fullName by remember { mutableStateOf("") }
     var phoneNumber by remember { mutableStateOf("") }
@@ -121,10 +128,27 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
                 Text("What help do you need?", style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                 Text(
-                    "Share the type of support you need during or after a cyclone.",
+                    "Share the type of support you need during or after a cyclone. This form saves your request on this device only; it does not contact volunteers or emergency services.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                    border = highContrastCardBorder()
+                ) {
+                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top) {
+                        Icon(Icons.Default.Info, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer)
+                        Text(
+                            "If anyone is in immediate danger, call local emergency services (112 in India). Do not rely on this demonstration form for urgent help.",
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
 
                 OutlinedTextField(value = fullName, onValueChange = { fullName = it; savedMessage = null },
                     modifier = Modifier.fillMaxWidth(), label = { Text("Your name") }, singleLine = true)
@@ -179,7 +203,7 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = canBeContacted, onCheckedChange = { canBeContacted = it })
-                    Text("I agree that my contact details may be used for follow-up.",
+                    Text("I agree that my contact details may be used for follow-up in this demonstration.",
                         color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
                 }
 
@@ -214,12 +238,13 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
                                 location = location.trim(), assistanceType = selectedTypes.joinToString(", "),
                                 priority = "High", additionalDetails = details.trim(),
                                 preferredDate = preferredDate, preferredTime = preferredTime,
-                                canBeContacted = canBeContacted
+                                canBeContacted = canBeContacted,
+                                ownerUid = ownerUid
                             )
                             scope.launch {
                                 try {
                                     repository.save(request)
-                                    savedMessage = "Your assistance request has been recorded."
+                                    savedMessage = "Your assistance request has been saved on this device. No volunteer or emergency service has been notified."
                                     fullName = ""; phoneNumber = ""; location = ""; details = ""
                                     preferredDate = ""; preferredTime = ""; canBeContacted = false
                                     selectedTypes = setOf(assistanceTypes.first())
@@ -230,6 +255,13 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
                         }
                     }, modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) { Text("Save Assistance Request") }
+
+                HorizontalDivider()
+                Text("Saved requests on this device: ${savedRequests.size}",
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground)
+                Text("Saved requests remain on this device. Sending requests to volunteers will require backend integration.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
             }
         }

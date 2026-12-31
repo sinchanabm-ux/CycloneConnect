@@ -1,6 +1,8 @@
 package com.example.cycloneconnect.data.account
 
 import com.example.cycloneconnect.data.contacts.ContactDatabase
+import com.example.cycloneconnect.data.assistance.AssistanceRequestDatabase
+import com.example.cycloneconnect.data.volunteer.VolunteerRegistrationDatabase
 import android.content.Context
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
@@ -54,6 +56,14 @@ class AccountDeletionRepository(
         // Remove only local contacts belonging to this Firebase UID.
         ContactDatabase.getInstance(context).contactDao()
             .deleteAllContactsForOwner(uid)
+
+        // Remove only volunteer and assistance records belonging to this account.
+        VolunteerRegistrationDatabase.getInstance(context)
+            .volunteerRegistrationDao()
+            .deleteAllForOwner(uid)
+        AssistanceRequestDatabase.getInstance(context)
+            .assistanceRequestDao()
+            .deleteAllForOwner(uid)
 
         // Delete Authentication last. If earlier cleanup fails, the account remains
         // available so the user can retry instead of becoming stranded.

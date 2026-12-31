@@ -25,7 +25,9 @@ data class AssistanceRequest(
     val preferredTime: String,
     val canBeContacted: Boolean,
     val createdAt: Long = System.currentTimeMillis(),
-    val status: String = "SAVED_LOCALLY"
+    val status: String = "SAVED_LOCALLY",
+    // Firebase UID for account-scoped local records; null means local guest data.
+    val ownerUid: String? = null
 )
 
 @Dao
@@ -33,18 +35,49 @@ interface AssistanceRequestDao {
     @Insert
     suspend fun insert(request: AssistanceRequest): Long
 
-    @Query("SELECT * FROM assistance_requests ORDER BY createdAt DESC")
-    fun observeAll(): Flow<List<AssistanceRequest>>
+    @Query("""
+        SELECT * FROM assistance_requests
+        WHERE ownerUid IS :ownerUid
+        ORDER BY createdAt DESC
+    """)
+    fun observeForOwner(ownerUid: String?): Flow<List<AssistanceRequest>>
 
-    @Query("SELECT COUNT(*) FROM assistance_requests")
-    fun observeCount(): Flow<Int>
+    @Query("""
+        SELECT COUNT(*) FROM assistance_requests
+        WHERE ownerUid IS :ownerUid
+    """)
+    fun observeCountForOwner(ownerUid: String?): Flow<Int>
+
+    @Query("""
+        UPDATE assistance_requests
+        SET status = :status
+        WHERE id = :requestId AND ownerUid IS :ownerUid
+    """)
+    suspend fun updateStatus(requestId: Long, ownerUid: String?, status: String): Int
+
+    @Query("""
+        DELETE FROM assistance_requests
+        WHERE id = :requestId AND ownerUid IS :ownerUid
+    """)
+    suspend fun deleteOwned(requestId: Long, ownerUid: String?): Int
+
+    @Query("DELETE FROM assistance_requests WHERE ownerUid = :ownerUid")
+    suspend fun deleteAllForOwner(ownerUid: String): Int
 }
 
-@Database(entities = [AssistanceRequest::class], version = 1, exportSchema = false)
+@Database(entities = [AssistanceRequest::class], version = 2, exportSchema = false)
 abstract class AssistanceRequestDatabase : RoomDatabase() {
     abstract fun assistanceRequestDao(): AssistanceRequestDao
 
     companion object {
+        private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE assistance_requests ADD COLUMN ownerUid TEXT")
+            }
+        }
+
+        val MIGRATIONS = arrayOf(MIGRATION_1_2)
+
         @Volatile private var INSTANCE: AssistanceRequestDatabase? = null
 
         fun getInstance(context: Context): AssistanceRequestDatabase =
@@ -53,7 +86,9 @@ abstract class AssistanceRequestDatabase : RoomDatabase() {
                     context.applicationContext,
                     AssistanceRequestDatabase::class.java,
                     "cycloneconnect_assistance.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build().also { INSTANCE = it }
             }
     }
 }

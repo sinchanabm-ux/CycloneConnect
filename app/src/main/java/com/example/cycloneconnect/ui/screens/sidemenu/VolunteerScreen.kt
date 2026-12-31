@@ -61,6 +61,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import com.example.cycloneconnect.data.volunteer.VolunteerRegistrationDatabase
 import com.example.cycloneconnect.data.volunteer.VolunteerRegistrationEntity
+import com.google.firebase.auth.FirebaseAuth
 import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.foundation.layout.heightIn
@@ -584,7 +585,8 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                                         availabilityDuration = availabilityDuration,
                                         previousExperience = previousExperience.trim(),
                                         additionalSkills = additionalSkills.trim(),
-                                        consentToContact = consentToContact
+                                        consentToContact = consentToContact,
+                                        ownerUid = FirebaseAuth.getInstance().currentUser?.uid
                                     )
                                     withContext(Dispatchers.IO) {
                                         database.volunteerRegistrationDao().insert(record)

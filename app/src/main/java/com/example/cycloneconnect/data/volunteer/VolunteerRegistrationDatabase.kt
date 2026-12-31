@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [VolunteerRegistrationEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class VolunteerRegistrationDatabase : RoomDatabase() {
@@ -39,6 +39,20 @@ abstract class VolunteerRegistrationDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "ALTER TABLE volunteer_registrations ADD COLUMN ownerUid TEXT"
+                )
+            }
+        }
+
+        val MIGRATIONS = arrayOf(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4
+        )
+
         @Volatile
         private var INSTANCE: VolunteerRegistrationDatabase? = null
 
@@ -48,7 +62,7 @@ abstract class VolunteerRegistrationDatabase : RoomDatabase() {
                     context.applicationContext,
                     VolunteerRegistrationDatabase::class.java,
                     "cycloneconnect_volunteers.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
+                ).addMigrations(*MIGRATIONS).build().also { INSTANCE = it }
             }
     }
 }

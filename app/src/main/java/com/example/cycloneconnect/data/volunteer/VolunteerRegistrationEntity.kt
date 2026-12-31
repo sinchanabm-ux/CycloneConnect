@@ -21,5 +21,7 @@ data class VolunteerRegistrationEntity(
     @ColumnInfo(defaultValue = "''") val additionalSkills: String = "",
     @ColumnInfo(defaultValue = "0") val consentToContact: Boolean = false,
     val createdAtMillis: Long = System.currentTimeMillis(),
-    val status: String = "SAVED_LOCALLY"
+    val status: String = "SAVED_LOCALLY",
+    // Firebase UID for account-scoped local records; null means local guest data.
+    val ownerUid: String? = null
 )
