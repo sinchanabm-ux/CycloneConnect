@@ -1,4 +1,4 @@
-package com.example.cycloneconnect.ui.screens
+package com.example.cycloneconnect.ui.screens.home
 
 import android.content.Intent
 import android.net.Uri

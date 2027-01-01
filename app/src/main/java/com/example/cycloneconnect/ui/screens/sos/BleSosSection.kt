@@ -1,4 +1,4 @@
-package com.example.cycloneconnect.ui.screens.ble
+package com.example.cycloneconnect.ui.screens.sos
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -152,7 +153,7 @@ fun BleSosSection(
     // Ignores a repeat of the same message within a few seconds (double-tap).
     val lastSend = remember { mutableStateOf("" to 0L) }
     fun isRepeat(text: String): Boolean {
-        val now = android.os.SystemClock.elapsedRealtime()
+        val now = SystemClock.elapsedRealtime()
         val (previous, at) = lastSend.value
         if (text == previous && now - at < 3_000L) return true
         lastSend.value = text to now

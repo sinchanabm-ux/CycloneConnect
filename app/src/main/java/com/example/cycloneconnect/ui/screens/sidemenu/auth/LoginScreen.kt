@@ -1,5 +1,4 @@
-
-package com.example.cycloneconnect.ui.screens.auth
+package com.example.cycloneconnect.ui.screens.sidemenu.auth
 
 import android.util.Patterns
 import androidx.compose.foundation.Image

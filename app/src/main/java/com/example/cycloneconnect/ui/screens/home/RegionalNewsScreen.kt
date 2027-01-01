@@ -1,4 +1,4 @@
-package com.example.cycloneconnect.ui.screens.news
+package com.example.cycloneconnect.ui.screens.home
 
 import com.example.cycloneconnect.ui.components.NewsSkeletonCard
 import android.content.Intent

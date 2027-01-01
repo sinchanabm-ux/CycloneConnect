@@ -5,14 +5,14 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.cycloneconnect.ui.screens.HomeScreen
-import com.example.cycloneconnect.ui.screens.MapScreen
+import com.example.cycloneconnect.ui.screens.home.HomeScreen
+import com.example.cycloneconnect.ui.screens.home.MapScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.VolunteerScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.PrivacyScreen
 import com.example.cycloneconnect.ui.screens.sos.EmergencyInformationScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.ProfileScreen
-import com.example.cycloneconnect.ui.screens.auth.LoginScreen
-import com.example.cycloneconnect.ui.screens.auth.RegisterScreen
+import com.example.cycloneconnect.ui.screens.sidemenu.auth.LoginScreen
+import com.example.cycloneconnect.ui.screens.sidemenu.auth.RegisterScreen
 import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -29,7 +29,7 @@ import androidx.navigation.NavController
 import androidx.credentials.ClearCredentialStateRequest
 import com.example.cycloneconnect.ui.screens.sidemenu.AboutScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.HelpSupportScreen
-import com.example.cycloneconnect.ui.screens.news.RegionalNewsScreen
+import com.example.cycloneconnect.ui.screens.home.RegionalNewsScreen
 import com.example.cycloneconnect.ui.screens.sos.EmergencyHelpScreen
 import com.example.cycloneconnect.ui.screens.sos.SosScreen
 import com.example.cycloneconnect.ui.screens.sos.VolunteerAssistanceScreen
@@ -46,7 +46,7 @@ import com.example.cycloneconnect.viewmodel.ConnectivityState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
-import com.example.cycloneconnect.ui.screens.ContactsScreen
+import com.example.cycloneconnect.ui.screens.home.ContactsScreen
 import com.example.cycloneconnect.ui.screens.sos.FamilyFriendsScreen
 import com.example.cycloneconnect.ui.screens.sidemenu.settings.AccountSecuritySettingsScreen
 import androidx.compose.animation.EnterTransition

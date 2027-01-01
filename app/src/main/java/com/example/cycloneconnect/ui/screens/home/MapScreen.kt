@@ -1,6 +1,6 @@
 @file:Suppress("DEPRECATION")
 
-package com.example.cycloneconnect.ui.screens
+package com.example.cycloneconnect.ui.screens.home
 
 import android.content.Context
 import android.graphics.Canvas

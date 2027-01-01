@@ -1,4 +1,4 @@
-package com.example.cycloneconnect.ui.screens
+package com.example.cycloneconnect.ui.screens.home
 
 import com.example.cycloneconnect.ui.components.SkeletonLine
 import androidx.activity.ComponentActivity
@@ -80,6 +80,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.ui.draw.clip
 import com.example.cycloneconnect.ui.theme.highContrastCardBorder
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1588,7 +1589,7 @@ private fun HorizonRow(
                     Spacer(modifier = Modifier.width(2.dp))
                     Text(
                         text = String.format(
-                            Locale.US, "%.1f", kotlin.math.abs(deltaKnots)
+                            Locale.US, "%.1f", abs(deltaKnots)
                         ),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,

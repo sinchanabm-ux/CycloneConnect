@@ -47,7 +47,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cycloneconnect.data.preferences.LocationSafetyPreferences
 import com.example.cycloneconnect.data.preferences.SettingsDataStore
 import com.example.cycloneconnect.data.sos.SosRequest
-import com.example.cycloneconnect.ui.screens.ble.BleSosSection
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import com.example.cycloneconnect.ui.theme.LocalReduceAnimations
 import com.example.cycloneconnect.ui.theme.emergencyRed
