@@ -53,6 +53,12 @@ $("login").onsubmit = (e) => {
   fa.signInWithEmailAndPassword(auth, $("email").value, $("password").value)
     .then(() => ($("password").value = "")).catch(fail);
 };
+$("google").onclick = () => {
+  $("msg").textContent = "";
+  const provider = new fa.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  fa.signInWithPopup(auth, provider).catch(fail);
+};
 $("signout").onclick = () => fa.signOut(auth);
 
 fa.onAuthStateChanged(auth, (user) => {

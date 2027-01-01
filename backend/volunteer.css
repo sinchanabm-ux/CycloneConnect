@@ -1,2 +1,4 @@
 #cards { margin-top: 20px; }
 .card p { margin: 10px 0; overflow-wrap: anywhere; }
+
+#login #google { background: var(--navy); color: var(--shell); border-color: var(--blue); }
