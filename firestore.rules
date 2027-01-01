@@ -45,8 +45,14 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['name', 'phoneNumber', 'relationship', 'updatedAtMillis', 'isDeleted']);
 
-      // Preserve deletion history through tombstones.
-      allow delete: if false;
+      // Deleting one contact in the app only marks it isDeleted, so other devices learn
+      // about it. Real deletion is used when the owner deletes their whole account.
+      allow delete: if isOwner();
+    }
+
+    // Account deletion also removes the parent user document.
+    match /users/{userId} {
+      allow delete: if signedIn() && request.auth.uid == userId;
     }
 
     match /volunteers/{id} {

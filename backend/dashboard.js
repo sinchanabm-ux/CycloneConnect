@@ -38,11 +38,18 @@ const searchInput = document.getElementById("searchInput");
 const refreshBtn = document.getElementById("refreshBtn");
 
 function normalizePriority(item) {
-  const raw = String(item.priority ?? item.priority_label ?? item.level ?? "LOW").toUpperCase();
+  const raw = String(item.priority ?? item.priority_label ?? item.level ?? "").toUpperCase();
   if (raw.includes("CRIT")) return "CRITICAL";
   if (raw.includes("HIGH")) return "HIGH";
   if (raw.includes("MED")) return "MEDIUM";
-  return "LOW";
+  if (raw.includes("LOW")) return "LOW";
+  // Unclassified or missing: treated as High, like in the app, so it is never overlooked.
+  return "HIGH";
+}
+
+function priorityLabel(item) {
+  const raw = String(item.priority ?? item.priority_label ?? item.level ?? "").toUpperCase();
+  return /CRIT|HIGH|MED|LOW/.test(raw) ? normalizePriority(item) : "UNCLASSIFIED — HIGH";
 }
 
 function getCoords(item) {
@@ -146,7 +153,7 @@ function render() {
     return `
       <article class="card">
         <div class="card-header">
-          <span class="badge ${priority.toLowerCase()}">${priority}</span>
+          <span class="badge ${priority.toLowerCase()}">${priorityLabel(item)}</span>
           <div class="card-actions">
             <span class="timestamp">${timeStr}</span>
             ${deleteBtnHtml}
