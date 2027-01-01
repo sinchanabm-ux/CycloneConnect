@@ -12,7 +12,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -21,7 +21,7 @@ app = FastAPI(title="CycloneConnect SOS Demo API", version="1.0.0")
 
 from pathlib import Path
 from fastapi.responses import FileResponse
-from rescue import router as rescue_router
+from rescue import router as rescue_router, admin
 
 DASHBOARD_FILE = Path(__file__).parent / "dashboard.html"
 
@@ -194,7 +194,7 @@ def receive_sos(payload: SosSubmission) -> SosReceipt:
     )
 
 
-@app.get("/api/v1/sos")
+@app.get("/api/v1/sos", dependencies=[Depends(admin)])
 def list_received_sos(limit: int = 100) -> dict[str, object]:
     """Demo endpoint to view requests received by the local server."""
     initialise_db()
@@ -209,7 +209,7 @@ def list_received_sos(limit: int = 100) -> dict[str, object]:
     return {"count": len(rows), "requests": [dict(row) for row in rows]}
 
 
-@app.get("/api/v1/sos/{request_id}")
+@app.get("/api/v1/sos/{request_id}", dependencies=[Depends(admin)])
 def get_received_sos(request_id: str) -> dict[str, object]:
     initialise_db()
     with closing(connect_db()) as connection:
@@ -223,7 +223,7 @@ def get_received_sos(request_id: str) -> dict[str, object]:
         raise HTTPException(status_code=404, detail="SOS request not found")
     return dict(row)
 
-@app.delete("/api/v1/sos/{request_id}")
+@app.delete("/api/v1/sos/{request_id}", dependencies=[Depends(admin)])
 def delete_received_sos(request_id: str) -> dict[str, object]:
     initialise_db()
     with closing(connect_db()) as connection:

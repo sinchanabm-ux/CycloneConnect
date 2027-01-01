@@ -1,3 +1,30 @@
+const config = {
+  apiKey: "AIzaSyB6ZilxaQkPj5g8g3UqqrwhIK6chwcE2OY",
+  authDomain: "cycloneconnect-10b07.firebaseapp.com",
+  projectId: "cycloneconnect-10b07",
+};
+const SDK = "https://www.gstatic.com/firebasejs/11.0.0/firebase-";
+const signIn = document.createElement("form");
+signIn.innerHTML = '<input type="email" placeholder="Admin email" required> <input type="password" placeholder="Password" required> <button>Sign in</button> <span></span>';
+document.body.prepend(signIn);
+const session = (async () => {
+  const [app, sdk] = await Promise.all(["app", "auth"].map((n) => import(SDK + n + ".js")));
+  const auth = sdk.getAuth(app.initializeApp(config));
+  sdk.onAuthStateChanged(auth, (user) => { signIn.hidden = !!user; if (user) fetchSos(); });
+  signIn.onsubmit = async (event) => {
+    event.preventDefault();
+    const [email, password] = signIn.querySelectorAll("input");
+    try { await sdk.signInWithEmailAndPassword(auth, email.value, password.value); password.value = ""; }
+    catch (err) { signIn.querySelector("span").textContent = "Sign-in failed"; }
+  };
+  await auth.authStateReady();
+  return auth;
+})();
+async function authFetch(url, options = {}) {
+  const user = (await session).currentUser;
+  if (!user) throw new Error("Sign in required");
+  return fetch(url, { ...options, headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
+}
 const API_URL = "/api/v1/sos";
 const REFRESH_INTERVAL_MS = 30000;
 
@@ -48,7 +75,7 @@ async function deleteRequest(requestId, buttonEl) {
   buttonEl.textContent = "Deleting...";
 
   try {
-    const res = await fetch(`${API_URL}/${encodeURIComponent(requestId)}`, {
+    const res = await authFetch(`${API_URL}/${encodeURIComponent(requestId)}`, {
       method: "DELETE"
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -138,7 +165,7 @@ function render() {
 async function fetchSos() {
   try {
     statusText.textContent = "Syncing...";
-    const res = await fetch(API_URL, { cache: "no-store" });
+    const res = await authFetch(API_URL, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     allRequests = Array.isArray(data)
