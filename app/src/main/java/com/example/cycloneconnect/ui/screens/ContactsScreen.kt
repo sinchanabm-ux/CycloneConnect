@@ -296,7 +296,8 @@ fun ContactsScreen(
                     showBackupDialog = true
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                enabled = !isCreatingBackup && pendingBackupBytes == null
             ) {
                 Text("Create Encrypted Backup")
             }
@@ -310,7 +311,7 @@ fun ContactsScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                enabled = !isRestoringBackup
+                enabled = !isRestoringBackup && pendingRestorePassword == null
             ) {
                 Text("Restore Encrypted Backup")
             }
@@ -643,6 +644,7 @@ fun ContactsScreen(
                             backupPassword.length >= 8 &&
                             backupPassword == backupConfirmPassword,
                     onClick = {
+                        if (isCreatingBackup) return@Button
                         isCreatingBackup = true
 
                         val passwordChars = backupPassword.toCharArray()
@@ -731,6 +733,7 @@ fun ContactsScreen(
                 Button(
                     enabled = restorePassword.length >= 8,
                     onClick = {
+                        if (pendingRestorePassword != null) return@Button
                         pendingRestorePassword =
                             restorePassword.toCharArray()
 
@@ -1009,4 +1012,3 @@ private fun ContactFormDialog(
         }
     )
 }
-

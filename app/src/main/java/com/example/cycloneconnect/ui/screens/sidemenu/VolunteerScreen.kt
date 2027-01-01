@@ -122,7 +122,6 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
     var fullName by rememberSaveable { mutableStateOf("") }
     var phoneNumber by rememberSaveable { mutableStateOf("") }
     var emailAddress by rememberSaveable { mutableStateOf("") }
-    var stateName by rememberSaveable { mutableStateOf("") }
     var pinCode by rememberSaveable { mutableStateOf("") }
     var availabilityDuration by rememberSaveable { mutableStateOf("") }
     var previousExperience by rememberSaveable { mutableStateOf("") }
@@ -256,7 +255,7 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .onFocusChanged { locationFocused = it.isFocused },
-                        label = { Text("City / District") },
+                        label = { Text("City / Town") },
                         placeholder = { Text("Start typing a city or district") },
                         leadingIcon = {
                             Icon(
@@ -345,14 +344,6 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                     }
                 }
 
-                OutlinedTextField(
-                    value = stateName,
-                    onValueChange = { stateName = it; submitted = false; errorMessage = null },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("State") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-                )
                 OutlinedTextField(
                     value = pinCode,
                     onValueChange = { pinCode = it.filter(Char::isDigit).take(6); submitted = false; errorMessage = null },
@@ -548,10 +539,10 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                             Text("Registration saved successfully", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                             Text("Name: $fullName", color = MaterialTheme.colorScheme.onSecondaryContainer)
                             Text("Phone: $phoneNumber", color = MaterialTheme.colorScheme.onSecondaryContainer)
-                            Text("Location: ${selectedLocation.orEmpty()}, $stateName $pinCode", color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Text("Location: ${selectedLocation.orEmpty()} $pinCode", color = MaterialTheme.colorScheme.onSecondaryContainer)
                             Text("Available: ${periods.joinToString { it.label() }} ($availabilityDuration each day)", color = MaterialTheme.colorScheme.onSecondaryContainer)
                             Text("Interests: ${selectedInterests.joinToString()}", color = MaterialTheme.colorScheme.onSecondaryContainer)
-                            Text("Saved on this device. If you are signed in, it will be sent to the CycloneConnect server when a connection is available. No response team has been assigned yet.", color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.bodySmall)
+                            Text("Saved and linked to your account. It will be sent to CycloneConnect when you are online. Assignments appear on the Volunteer Desk when you sign in with this account. No response team has been assigned yet.", color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -559,13 +550,13 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                 Button(
                     onClick = {
                         errorMessage = when {
+                            FirebaseAuth.getInstance().currentUser == null -> "Please sign in from My Profile to register, so assignments can reach you."
                             fullName.isBlank() -> "Please enter your full name."
                             phoneNumber.count { it.isDigit() } < 10 -> "Please enter a valid phone number."
                             emailAddress.isNotBlank() && !android.util.Patterns.EMAIL_ADDRESS.matcher(emailAddress).matches() -> "Please enter a valid email address."
                             pinCode.isNotBlank() && pinCode.length != 6 -> "Please enter a valid 6-digit PIN code."
-                            selectedLocation == null -> "Please type your city/district and select a suggestion."
+                            selectedLocation == null -> "Please type your city or town and select a suggestion."
                             periods.isEmpty() -> "Please add at least one period you are available."
-                            stateName.isBlank() -> "Please enter your state."
                             availabilityDuration.isBlank() -> "Please select your availability duration."
                             !consentToContact -> "Please agree to be contacted about volunteer opportunities."
                             selectedInterests.isEmpty() -> "Please select at least one area of interest."
@@ -578,11 +569,11 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                                     val record = VolunteerRegistrationEntity(
                                         fullName = fullName.trim(),
                                         phoneNumber = phoneNumber.trim(),
-                                        cityDistrict = selectedLocation.orEmpty(),
+                                        cityDistrict = selectedLocation.orEmpty().substringBeforeLast(", "),
                                         interests = selectedInterests.joinToString(" | "),
                                         preferredDate = periods.toStorageString(),
                                         emailAddress = emailAddress.trim(),
-                                        state = stateName.trim(),
+                                        state = selectedLocation.orEmpty().substringAfterLast(", ", ""),
                                         pinCode = pinCode.trim(),
                                         availabilityDuration = availabilityDuration,
                                         previousExperience = previousExperience.trim(),
@@ -609,12 +600,16 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                             }
                         }
                     },
-                    enabled = !isSaving,
+                    enabled = !isSaving && !submitted,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
                 ) {
-                    Text(if (isSaving) "Saving..." else "Register Interest")
+                    Text(when {
+                        isSaving -> "Saving..."
+                        submitted -> "Registration saved"
+                        else -> "Register Interest"
+                    })
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))

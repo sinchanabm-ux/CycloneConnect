@@ -57,6 +57,7 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Directly uploads pending SOS requests on an IO thread, bypassing WorkManager. */
     fun retryBackendSync() {
+        if (state.value.busy) return
         viewModelScope.launch {
             val previousState = state.value
             state.value = previousState.copy(busy = true, error = null)
@@ -141,6 +142,7 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
     fun save(message: String) {
         val current = state.value
         val priority = current.priority ?: return
+        if (current.busy) return // already saving
 
         if (classifiedMessage != message.trim()) {
             state.value = current.copy(

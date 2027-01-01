@@ -84,6 +84,7 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
     var preferredTime by rememberSaveable { mutableStateOf("") }
     var canBeContacted by rememberSaveable { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isSubmitting by remember { mutableStateOf(false) }
     var savedMessage by remember { mutableStateOf<String?>(null) }
 
     val calendar = remember { Calendar.getInstance() }
@@ -234,7 +235,8 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
                             !canBeContacted -> "Please confirm the contact consent checkbox to continue."
                             else -> null
                         }
-                        if (errorMessage == null) {
+                        if (errorMessage == null && !isSubmitting) {
+                            isSubmitting = true
                             val request = AssistanceRequest(
                                 fullName = fullName.trim(), phoneNumber = phoneNumber.trim(),
                                 location = location.trim(), assistanceType = selectedTypes.joinToString(", "),
@@ -253,11 +255,13 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
                                     selectedTypes = setOf(assistanceTypes.first())
                                 } catch (_: Exception) {
                                     errorMessage = "Could not save the request. Please try again."
+                                } finally {
+                                    isSubmitting = false
                                 }
                             }
                         }
-                    }, modifier = Modifier.fillMaxWidth().height(52.dp)
-                ) { Text("Save Assistance Request") }
+                    }, enabled = !isSubmitting, modifier = Modifier.fillMaxWidth().height(52.dp)
+                ) { Text(if (isSubmitting) "Saving..." else "Save Assistance Request") }
 
                 MyRequestsStatus()
                 HorizontalDivider()

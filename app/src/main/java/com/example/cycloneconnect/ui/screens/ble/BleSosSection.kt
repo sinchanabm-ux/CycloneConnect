@@ -149,7 +149,18 @@ fun BleSosSection(
     val payloadBytes = payload?.let(::byteSize) ?: 0
     val tooLong = payload != null && payloadBytes > BleSosManager.MAX_TEXT_BYTES
 
+    // Ignores a repeat of the same message within a few seconds (double-tap).
+    val lastSend = remember { mutableStateOf("" to 0L) }
+    fun isRepeat(text: String): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val (previous, at) = lastSend.value
+        if (text == previous && now - at < 3_000L) return true
+        lastSend.value = text to now
+        return false
+    }
+
     fun triggerBleSend(toSend: String) {
+        if (isRepeat(toSend)) return
         // The message is stored first, so it goes out even if permission or Bluetooth comes later.
         if (manager.send(toSend)) {
             notice = null
@@ -578,6 +589,7 @@ fun BleSosSection(
                                     if (expired) {
                                         TextButton(
                                             onClick = {
+                                                if (isRepeat(own.text)) return@TextButton
                                                 manager.store.cancelOwn(own.id)
                                                 if (manager.send(own.text)) requestPermissionsAndStart()
                                             }
