@@ -549,7 +549,7 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                             Text("Location: ${selectedLocation.orEmpty()}, $stateName $pinCode", color = MaterialTheme.colorScheme.onSecondaryContainer)
                             Text("Available: ${periods.joinToString { it.label() }} ($availabilityDuration each day)", color = MaterialTheme.colorScheme.onSecondaryContainer)
                             Text("Interests: ${selectedInterests.joinToString()}", color = MaterialTheme.colorScheme.onSecondaryContainer)
-                            Text("Saved only on this device. It has not been sent to a server or assigned to an emergency response team.", color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.bodySmall)
+                            Text("Saved on this device. If you are signed in, it will be sent to the CycloneConnect server when a connection is available. No response team has been assigned yet.", color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -591,7 +591,6 @@ fun VolunteerScreen(onBackClick: () -> Unit) {
                                     withContext(Dispatchers.IO) {
                                         database.volunteerRegistrationDao().insert(record)
                                     }
-                                    database.volunteerRegistrationDao().insert(record)
                                     com.example.cycloneconnect.data.sync.RescueSync.enqueue(context)   // add
                                     submitted = true
                                     Toast.makeText(
