@@ -8,4 +8,5 @@
     <color name="black">#FF000000</color>
     <color name="ink_black">#0D1321</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="splash_background">#020947</color>
 </resources>

@@ -40,6 +40,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import com.example.cycloneconnect.ui.theme.inkBlack
 import com.example.cycloneconnect.ui.theme.pureWhite
 import com.example.cycloneconnect.ui.theme.brightSkyBlue
+import com.example.cycloneconnect.ui.theme.launch
 
 
 @Composable
@@ -97,7 +98,7 @@ fun SplashScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(inkBlack),
+            .background(launch),
         contentAlignment = Alignment.Center
     ) {
         Column(
