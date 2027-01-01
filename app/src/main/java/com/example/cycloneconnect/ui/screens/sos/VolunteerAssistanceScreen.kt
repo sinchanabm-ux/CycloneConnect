@@ -245,7 +245,7 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
                                 try {
                                     repository.save(request)
                                     com.example.cycloneconnect.data.sync.RescueSync.enqueue(context)
-                                    savedMessage = "Your assistance request has been saved on this device. No volunteer or emergency service has been notified."
+                                    savedMessage = "Your request is saved on this device. If you are signed in, it will be sent to CycloneConnect when you are online. No volunteer has been assigned yet."
                                     fullName = ""; phoneNumber = ""; location = ""; details = ""
                                     preferredDate = ""; preferredTime = ""; canBeContacted = false
                                     selectedTypes = setOf(assistanceTypes.first())
@@ -257,6 +257,7 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
                     }, modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) { Text("Save Assistance Request") }
 
+                MyRequestsStatus()
                 HorizontalDivider()
                 Text("Saved requests on this device: ${savedRequests.size}",
                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,

@@ -18,7 +18,7 @@ object RescueSync {
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
         WorkManager.getInstance(context.applicationContext)
-            .enqueueUniqueWork("rescue_sync", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+            .enqueueUniqueWork("rescue_sync", ExistingWorkPolicy.REPLACE, request)
     }
 }
 
