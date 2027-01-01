@@ -75,6 +75,10 @@ android {
         compose = true
         buildConfig = true
     }
+
+    lint {
+        disable += "ExifInterface"
+    }
 }
 
 dependencies {

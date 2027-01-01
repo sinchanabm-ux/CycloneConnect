@@ -1,5 +1,6 @@
 package com.example.cycloneconnect.ui.screens
 
+import com.example.cycloneconnect.ui.components.SkeletonLine
 import androidx.activity.ComponentActivity
 import android.app.Activity
 import androidx.compose.foundation.background
@@ -922,6 +923,14 @@ fun CycloneForecastCard(
                         )
                     }
                 }
+            } else {
+                // Same height as the LIVE/SAVED badge row
+                SkeletonLine(
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier
+                        .width(96.dp)
+                        .padding(vertical = 4.dp)
+                )
             }
 
 
@@ -933,7 +942,7 @@ fun CycloneForecastCard(
                 ForecastMetric(
                     title = "Wind speed",
                     value = when {
-                        isLoading -> "Loading..."
+                        isLoading && windData == null -> "Loading..."
                         windData != null -> {
                             val speedKmh = windData.current.windSpeed
                             val speedKnots = speedKmh / 1.852
@@ -1098,6 +1107,7 @@ fun ForecastMetric(
 
         Text(
             text = value,
+            minLines = 2,
             style = MaterialTheme.typography.titleMedium.copy(
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
@@ -1590,14 +1600,29 @@ private fun HorizonRow(
             }
 
         } else {
-            Text(
-                text = if (isLoading) "Loading..." else "--",
+            Column(
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 8.dp),
-                style = MaterialTheme.typography.titleMedium,
-                color = textColor
-            )
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (isLoading) {
+                    SkeletonLine(
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
+                        modifier = Modifier.fillMaxWidth(0.6f)
+                    )
+                } else {
+                    Text(
+                        text = "--",
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
+                        color = textColor
+                    )
+                }
+                // Space taken by the gauge
+                Spacer(modifier = Modifier.height(5.dp))
+            }
+            // Space taken by the trend column
+            Spacer(modifier = Modifier.width(64.dp))
         }
     }
 }

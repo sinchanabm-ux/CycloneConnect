@@ -168,6 +168,9 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                // Keeps banners above the keyboard without doubling the nav bar inset
+                .consumeWindowInsets(padding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -324,7 +327,8 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.tertiaryContainer
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            border = highContrastCardBorder()
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
@@ -614,7 +618,8 @@ private fun PriorityBadge(
 
     Surface(
         shape = RoundedCornerShape(50),
-        color = container
+        color = container,
+        border = highContrastCardBorder()
     ) {
         Text(
             text = label,
@@ -653,7 +658,8 @@ private fun StatusBadge(status: String) {
 
     Surface(
         shape = RoundedCornerShape(50),
-        color = container
+        color = container,
+        border = highContrastCardBorder()
     ) {
         Text(
             text = label,

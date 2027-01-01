@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.example.cycloneconnect.data.sync.RescueSync.enqueue(this)
+        com.example.cycloneconnect.data.demo.DemoSeeder.install(this) // DEMO-ONLY
 
         enableEdgeToEdge()
 

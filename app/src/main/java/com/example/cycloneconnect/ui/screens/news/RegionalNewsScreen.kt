@@ -1,5 +1,6 @@
 package com.example.cycloneconnect.ui.screens.news
 
+import com.example.cycloneconnect.ui.components.NewsSkeletonCard
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -211,11 +212,18 @@ fun RegionalNewsScreen(
                 ) {
                     when {
                         uiState.isLoading && uiState.articles.isEmpty() -> {
-                            Box(
+                            LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
+                                contentPadding = PaddingValues(
+                                    horizontal = 16.dp,
+                                    vertical = 8.dp
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                userScrollEnabled = false
                             ) {
-                                CircularProgressIndicator()
+                                // Same slot as the progress bar in the loaded list
+                                item { Spacer(modifier = Modifier.height(4.dp)) }
+                                items(4) { NewsSkeletonCard() }
                             }
                         }
 
@@ -248,11 +256,18 @@ fun RegionalNewsScreen(
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                if (uiState.isLoading) {
-                                    item {
-                                        LinearProgressIndicator(
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
+                                // Always present so refreshing never shifts the list
+                                item {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(4.dp)
+                                    ) {
+                                        if (uiState.isLoading) {
+                                            LinearProgressIndicator(
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
                                     }
                                 }
 
@@ -349,29 +364,29 @@ fun RegionalNewsScreen(
 // Separate reusable composable
 @Composable
 private fun NewsMessage(
-        message: String,
-        buttonText: String,
-        onClick: () -> Unit
+    message: String,
+    buttonText: String,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            contentAlignment = Alignment.Center
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
-                Button(onClick = onClick) {
-                    Text(buttonText)
-                }
+            Button(onClick = onClick) {
+                Text(buttonText)
             }
         }
     }
+}

@@ -1,5 +1,6 @@
 package com.example.cycloneconnect.ui.theme
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -64,8 +65,9 @@ private val DarkColorScheme = darkColorScheme(
     tertiaryContainer = onlineContainerDark,
     onTertiaryContainer = onOnlineContainerDark,
     surfaceTint = mistBlue,
-    error = emergencyRedDark,
-    onError = onEmergencyRedDark
+    // Light red: dark red text is unreadable on dark surfaces
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005)
 )
 
 // --------------------------------------------------
@@ -142,7 +144,13 @@ fun CycloneConnectTheme(
                 secondary = highContrastDarkSecondary,
                 onSecondary = highContrastDarkOnSecondary,
                 outline = highContrastDarkOutline,
-                outlineVariant = highContrastDarkOutlineVariant
+                outlineVariant = highContrastDarkOutlineVariant,
+                error = Color(0xFFFFB4AB),
+                onError = Color(0xFF000000),
+                errorContainer = Color(0xFF690005),
+                onErrorContainer = Color(0xFFFFDAD6),
+                tertiaryContainer = Color(0xFF003D30),
+                onTertiaryContainer = Color(0xFFC8FFE9)
             )
         } else {
             baseColorScheme.copy(
@@ -157,7 +165,13 @@ fun CycloneConnectTheme(
                 secondary = highContrastLightSecondary,
                 onSecondary = highContrastLightOnSecondary,
                 outline = highContrastLightOutline,
-                outlineVariant = highContrastLightOutlineVariant
+                outlineVariant = highContrastLightOutlineVariant,
+                error = Color(0xFF8C0009),
+                onError = Color(0xFFFFFFFF),
+                errorContainer = Color(0xFFFFDAD6),
+                onErrorContainer = Color(0xFF410002),
+                tertiaryContainer = Color(0xFFB8F0DC),
+                onTertiaryContainer = Color(0xFF002117)
             )
         }
     } else {
