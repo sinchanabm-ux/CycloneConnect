@@ -1,5 +1,7 @@
 package com.example.cycloneconnect.ui.screens.sidemenu
 
+import com.example.cycloneconnect.ui.components.LinkedText
+
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +31,7 @@ import com.example.cycloneconnect.ui.theme.AppTopBar
 import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
 @Composable
-fun PrivacyScreen(onBackClick: () -> Unit) {
+fun PrivacyScreen(onBackClick: () -> Unit, onNavigate: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
 
     Surface(
@@ -74,7 +76,7 @@ fun PrivacyScreen(onBackClick: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 Text(
-                    text = "Last updated: December 2026 · CycloneConnect prototype",
+                    text = "Last updated: January 2027 · CycloneConnect prototype",
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant
                 )
@@ -96,9 +98,7 @@ fun PrivacyScreen(onBackClick: () -> Unit) {
                             color = colors.onSecondaryContainer
                         )
                         Text(
-                            text = "• Nearby CycloneConnect users can read an SOS you send by Bluetooth, including your location.\n" +
-                                    "• Your emergency contacts sync to the cloud under your account.\n" +
-                                    "• The app reads your location only with your permission.",
+                            text = "• Nearby CycloneConnect phones can read a Bluetooth SOS, including any location in it.\n• When you are signed in, contacts sync to the cloud. Volunteer and assistance forms you allow us to contact you about are uploaded too.\n• Deleting your account does not remove data held by the demo server or other phones. See “Keeping and deleting data”.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSecondaryContainer
                         )
@@ -106,53 +106,63 @@ fun PrivacyScreen(onBackClick: () -> Unit) {
                 }
 
                 PrivacySection(
+                    onNavigate = onNavigate,
                     title = "Who we are",
                     body = "CycloneConnect is a student research prototype by a team at BMS College of Engineering, Bengaluru. It is not an official warning or emergency service. In an emergency, call 112."
                 )
 
                 PrivacySection(
+                    onNavigate = onNavigate,
                     title = "Information we process",
-                    body = "• Account: your name, email address and sign-in details, handled by Firebase Authentication or Google Sign-In.\n• Emergency contacts: names, phone numbers and relationships you add.\n• SOS messages: your text, its priority, time and, if available, your location.\n• Location: used for weather, maps and SOS when you allow it.\n• Volunteer and assistance forms: the details you enter."
+                    body = "• Account: your name, email address and sign-in method (Firebase Authentication or Google Sign-In).\n• Emergency contacts: names, phone numbers and relationships you add.\n• SOS messages: text, priority, time and, if allowed, location.\n• Location: for weather, maps and SOS.\n• Volunteer and assistance forms: name, phone number, location, skills or needs, dates and notes you enter."
                 )
 
                 PrivacySection(
+                    onNavigate = onNavigate,
                     title = "How we use it",
-                    body = "To sign you in, sync your contacts, show local weather and maps, prioritise and send SOS messages, and keep your form entries. SOS priority is worked out on your phone."
+                    body = "To sign you in, sync contacts, show local weather and maps, prioritise and send SOS messages, and let the project’s administrators handle volunteer and assistance records. SOS priority is worked out on your phone."
                 )
 
                 PrivacySection(
+                    onNavigate = onNavigate,
                     title = "Where it is stored",
-                    body = "Contacts are stored on your phone and synced to Google Cloud Firestore under your account. SOS records, volunteer registrations and assistance requests are stored on your phone. The app excludes its databases, preferences and files from Android backup."
+                    body = "• Contacts: on your phone, and in Google Cloud Firestore when you are signed in.\n• Volunteer and assistance forms: on your phone. If you are signed in and agree to be contacted, a copy is uploaded to Firestore, where administrators can see it. Guest entries stay on your phone.\n• SOS: on your phone, on nearby phones that receive it, and on the project’s demo server if uploaded.\n• Android backup excludes the app’s data."
                 )
 
                 PrivacySection(
+                    onNavigate = onNavigate,
                     title = "When information is shared",
-                    body = "• Bluetooth SOS: your message and location are sent to nearby CycloneConnect phones, which can read them and pass them on. The encryption key is shared by all copies of the app, so do not include sensitive details.\n• SOS upload: your SOS is sent to the project's demo server. A receipt does not mean help has been sent.\n• Service providers: Google (sign-in, database, news, place names), Open-Meteo (weather) and OpenFreeMap (maps) receive what their requests need, such as location or your IP address, under their own policies."
+                    body = "• Bluetooth SOS: nearby CycloneConnect phones can read it and pass it on, even after you leave the SOS screen. All copies of the app share the encryption key, so do not include sensitive details.\n• SOS upload: only the project’s administrators can view or delete records on the demo server. A receipt does not mean help has been sent.\n• Service providers: Google (sign-in, database, news, place names), Open-Meteo (weather) and OpenFreeMap (maps) receive what their requests need, such as location or IP address."
                 )
 
                 PrivacySection(
+                    onNavigate = onNavigate,
                     title = "Keeping and deleting data",
-                    body = "Data stays until it is removed. A deleted contact is marked as deleted, and a copy can remain in cloud storage. Clearing app data or uninstalling removes data from your phone, but not from your account, the cloud, the server or other phones."
+                    body = "You can delete your account in Settings → Account Security. This removes your sign-in, cloud contacts, uploaded volunteer and assistance records, this account’s records on this phone, and all SOS records on this phone.\n\nIt does not remove SOS records on the server or other phones, assignment records made by administrators, or backup files you saved. Contact the team about these. A contact deleted individually is only marked as deleted in the cloud."
                 )
 
                 PrivacySection(
+                    onNavigate = onNavigate,
                     title = "Your choices",
-                    body = "You can refuse or withdraw permissions in Android Settings, avoid optional forms, and sign out. To ask about access, correction or deletion, contact the team."
+                    body = "• Turn off Use Device Location or Share Location During SOS in Settings → Location & Safety.\n• Withdraw permissions in Android Settings.\n• Skip optional forms, use the app as a guest or sign out.\n• Ask the team to access, correct or delete your data."
                 )
 
                 PrivacySection(
+                    onNavigate = onNavigate,
                     title = "Security",
-                    body = "We use account-based access rules for cloud contacts and encrypt Bluetooth messages. No system is completely secure, and this prototype has not had a professional security audit."
+                    body = "Firestore access rules limit who can read cloud records, and Bluetooth messages are encrypted with a shared key. Contact backups are protected by a password you choose. This prototype has not had a professional security audit."
                 )
 
                 PrivacySection(
+                    onNavigate = onNavigate,
                     title = "Children",
                     body = "The app is not designed for children to use without a parent or guardian."
                 )
 
                 PrivacySection(
+                    onNavigate = onNavigate,
                     title = "Changes and contact",
-                    body = "We will update the date below when this policy changes. Reach the team at github.com/sinchanabm-ux/cycloneconnect/issues. Issues are public, so do not post personal information there."
+                    body = "We will update the date above when this policy changes. For privacy requests, email sinchanabm.cd24@bmsce.ac.in. You can report bugs at github.com/sinchanabm-ux/cycloneconnect/issues, which is public, so do not post personal information there."
                 )
 
             }
@@ -161,7 +171,7 @@ fun PrivacyScreen(onBackClick: () -> Unit) {
 }
 
 @Composable
-private fun PrivacySection(title: String, body: String) {
+private fun PrivacySection(title: String, body: String, onNavigate: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -170,10 +180,6 @@ private fun PrivacySection(title: String, body: String) {
             fontWeight = FontWeight.Bold,
             color = colors.onBackground
         )
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant
-        )
+        LinkedText(body, MaterialTheme.typography.bodyMedium, colors.onSurfaceVariant, onNavigate)
     }
 }

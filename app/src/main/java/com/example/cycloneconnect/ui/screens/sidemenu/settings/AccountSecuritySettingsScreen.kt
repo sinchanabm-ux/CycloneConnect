@@ -386,7 +386,7 @@ fun AccountSecuritySettingsScreen(
                     color = MaterialTheme.colorScheme.error
                 )
                 Text(
-                    text = "Permanently delete your CycloneConnect account and the cloud and local contact data associated with it. You will need to verify your identity before deletion.",
+                    text = "Permanently delete your CycloneConnect account with its contacts, uploaded volunteer and assistance records, and all SOS records on this phone. You will need to verify your identity before deletion.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

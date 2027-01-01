@@ -37,6 +37,13 @@ class AccountDeletionRepository(
         val user = auth.currentUser ?: error("Your session has expired. Sign in again.")
         check(user.uid == uid) { "The signed-in account changed. Please try again." }
 
+        // Stop pending uploads, then remove records this account already uploaded.
+        androidx.work.WorkManager.getInstance(context).cancelUniqueWork("rescue_sync")
+        for (name in listOf("volunteers", "assistance")) {
+            val uploaded = firestore.collection(name).whereEqualTo("ownerUid", uid).get().await()
+            uploaded.documents.forEach { it.reference.delete().await() }
+        }
+
         // Delete the known cloud structure used by ContactRepository: users/{uid}/contacts/*
         // Delete in chunks to stay below Firestore's 500-write batch limit.
         val contacts = firestore.collection("users")
@@ -64,6 +71,11 @@ class AccountDeletionRepository(
         AssistanceRequestDatabase.getInstance(context)
             .assistanceRequestDao()
             .deleteAllForOwner(uid)
+
+        // SOS records have no owner, so all of them on this phone are removed.
+        com.example.cycloneconnect.data.sos.SosDatabase.getInstance(context)
+            .sosRequestDao()
+            .deleteAll()
 
         // Delete Authentication last. If earlier cleanup fails, the account remains
         // available so the user can retry instead of becoming stranded.

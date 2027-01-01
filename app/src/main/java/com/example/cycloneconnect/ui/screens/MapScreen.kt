@@ -248,7 +248,7 @@ fun MapScreen(onBackClick: () -> Unit) {
             )
 
             AppTopBar(
-                title = "Cyclone Map",
+                title = "Cyclone Map (demo track)",
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -290,7 +290,7 @@ fun MapScreen(onBackClick: () -> Unit) {
                 ) {
                     Text(
                         text = "Blue: you · Orange: nearest coast · Red: DEMO storm track\n" +
-                            "© OpenStreetMap contributors · © OpenFreeMap",
+                                "© OpenStreetMap contributors · © OpenFreeMap",
                         modifier = Modifier.padding(8.dp),
                         style = MaterialTheme.typography.labelSmall
                     )

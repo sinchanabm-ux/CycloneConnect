@@ -19,6 +19,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.cycloneconnect.BuildConfig
 import com.example.cycloneconnect.R
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import com.example.cycloneconnect.ui.theme.highContrastCardBorder
@@ -83,7 +84,7 @@ fun AboutScreen(
                 )
 
                 Text(
-                    text = "Version 0.1",
+                    text = "Version ${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -116,18 +117,48 @@ fun AboutScreen(
                 // App capabilities
                 AboutSection(title = "What CycloneConnect offers") {
                     AboutFeature(
-                        title = "Cyclone Intelligence",
-                        description = "Wind dashboard with 3, 6 and 9 hour forecasts."
+                        title = "Weather and Cyclone Information",
+                        description = "Current wind conditions, a cyclone map and demonstration 3, 6 and 9 hour wind forecasts."
                     )
 
                     AboutFeature(
-                        title = "Location Awareness",
-                        description = "Cyclone map, coastal places and regional news."
+                        title = "Emergency SOS",
+                        description = "On-device priority, Bluetooth relay and quick access to 112."
                     )
 
                     AboutFeature(
-                        title = "Emergency Preparedness",
-                        description = "On-device SOS priority, Bluetooth relay and offline contacts."
+                        title = "Family and Contacts",
+                        description = "Emergency contacts with offline access, cloud sync and encrypted backup."
+                    )
+
+                    AboutFeature(
+                        title = "Community Support",
+                        description = "Volunteer registration, assistance requests, charities and regional news."
+                    )
+
+                    AboutFeature(
+                        title = "Accessibility",
+                        description = "Dark mode, text size, high contrast and reduced animations."
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                AboutSection(title = "Who built it") {
+                    Text(
+                        text = "Hema Shree G and Sinchana B M, Department of Computer Science and Engineering (Data Science), BMS College of Engineering, Bengaluru.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                AboutSection(title = "Data and services") {
+                    Text(
+                        text = "Weather: Open-Meteo. Maps: OpenFreeMap. News and sign-in: Google. Place data: GeoNames.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 

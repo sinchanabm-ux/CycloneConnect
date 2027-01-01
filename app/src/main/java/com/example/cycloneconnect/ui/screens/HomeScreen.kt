@@ -1443,7 +1443,7 @@ private fun PredictionHorizonSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Wind speed forecast",
+                text = "Wind speed forecast (demo)",
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold

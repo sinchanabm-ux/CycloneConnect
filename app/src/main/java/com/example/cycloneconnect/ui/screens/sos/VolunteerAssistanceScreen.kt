@@ -1,5 +1,7 @@
 package com.example.cycloneconnect.ui.screens.sos
 
+import androidx.compose.runtime.saveable.rememberSaveable
+
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
@@ -73,14 +75,14 @@ fun VolunteerAssistanceScreen(onBackClick: () -> Unit) {
     val ownerUid = remember { FirebaseAuth.getInstance().currentUser?.uid }
     val savedRequests by repository.observeRequests(ownerUid).collectAsState(initial = emptyList())
 
-    var fullName by remember { mutableStateOf("") }
-    var phoneNumber by remember { mutableStateOf("") }
-    var location by remember { mutableStateOf("") }
-    var selectedTypes by remember { mutableStateOf(setOf(assistanceTypes.first())) }
-    var details by remember { mutableStateOf("") }
-    var preferredDate by remember { mutableStateOf("") }
-    var preferredTime by remember { mutableStateOf("") }
-    var canBeContacted by remember { mutableStateOf(false) }
+    var fullName by rememberSaveable { mutableStateOf("") }
+    var phoneNumber by rememberSaveable { mutableStateOf("") }
+    var location by rememberSaveable { mutableStateOf("") }
+    var selectedTypes by rememberSaveable { mutableStateOf(setOf(assistanceTypes.first())) }
+    var details by rememberSaveable { mutableStateOf("") }
+    var preferredDate by rememberSaveable { mutableStateOf("") }
+    var preferredTime by rememberSaveable { mutableStateOf("") }
+    var canBeContacted by rememberSaveable { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var savedMessage by remember { mutableStateOf<String?>(null) }
 

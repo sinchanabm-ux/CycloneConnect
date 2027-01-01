@@ -1,5 +1,11 @@
 package com.example.cycloneconnect.ui.screens.sos
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.rememberCoroutineScope
+
+import androidx.compose.runtime.saveable.rememberSaveable
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -66,7 +72,7 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
 
     val state by vm.uiState.collectAsState()
     val savedRequests by vm.requests.collectAsState()
-    var message by remember { mutableStateOf("") }
+    var message by rememberSaveable { mutableStateOf("") }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -78,6 +84,27 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
             message,
             allowed && locationSafetyPreferences.shareLocationWithSOS
         )
+    }
+
+    val smsScope = rememberCoroutineScope()
+    val textContacts: () -> Unit = {
+        smsScope.launch {
+            val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+            val numbers = if (uid == null) "" else
+                com.example.cycloneconnect.data.contacts.ContactDatabase.getInstance(context)
+                    .contactDao().observeContacts(uid).first()
+                    .joinToString(";") { it.phoneNumber }
+            val fix = if (locationSafetyPreferences.shareLocationWithSOS)
+                com.example.cycloneconnect.data.location.getCurrentFix(context) else null
+            val body = "SOS: I need help. " + message +
+                    (fix?.let { " https://maps.google.com/?q=${it.lat},${it.lon}" } ?: "")
+            runCatching {
+                context.startActivity(
+                    Intent(Intent.ACTION_SENDTO, "smsto:$numbers".toUri())
+                        .putExtra("sms_body", body)
+                )
+            }
+        }
     }
 
     val hasLocation =
@@ -170,6 +197,14 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
+            }
+
+            androidx.compose.material3.OutlinedButton(
+                onClick = textContacts,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text("Text my emergency contacts")
             }
 
             // 2. Compose & on-device DistilBERT classifier card
@@ -467,7 +502,7 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
 
             // Single consolidated footnote
             Text(
-                text = "Demo note: local saves and backend receipts do not alert emergency responders. Bluetooth SOS transfers one-to-one while this screen is open.",
+                text = "Demo note: local saves and backend receipts do not alert emergency responders. Bluetooth SOS can keep relaying after you leave this screen, but delivery is not guaranteed.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)

@@ -9,7 +9,7 @@ import java.util.TimeZone
 private const val DAY_MILLIS = 24L * 60 * 60 * 1000
 
 /** An inclusive date range. Both values are UTC midnight, as the date picker returns them. */
-data class AvailabilityPeriod(val startMillis: Long, val endMillis: Long) {
+data class AvailabilityPeriod(val startMillis: Long, val endMillis: Long) : java.io.Serializable {
     val days: Int
         get() = ((endMillis - startMillis) / DAY_MILLIS).toInt() + 1
 

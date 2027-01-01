@@ -36,6 +36,9 @@ interface SosRequestDao {
     @Insert
     suspend fun insert(request: SosRequest): Long
 
+    @Query("DELETE FROM sos_requests")
+    suspend fun deleteAll()
+
     @Query("SELECT * FROM sos_requests ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<SosRequest>>
 

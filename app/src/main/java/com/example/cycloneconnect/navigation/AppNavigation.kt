@@ -318,6 +318,7 @@ fun AppNavigation(
         // PRIVACY
         composable(AppRoutes.PRIVACY) {
             PrivacyScreen(
+                onNavigate = { route -> navController.navigateSafely(route) },
                 onBackClick = { navController.popBackSafely() }
             )
         }
@@ -326,6 +327,7 @@ fun AppNavigation(
         composable(AppRoutes.HELP) {
 
             HelpSupportScreen(
+                onNavigate = { route -> navController.navigateSafely(route) },
                 onBackClick = {
                     navController.popBackSafely()
                 }

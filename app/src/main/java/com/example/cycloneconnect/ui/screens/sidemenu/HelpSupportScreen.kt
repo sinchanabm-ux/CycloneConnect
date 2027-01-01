@@ -1,5 +1,7 @@
 package com.example.cycloneconnect.ui.screens.sidemenu
 
+import com.example.cycloneconnect.ui.components.LinkedText
+
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.example.cycloneconnect.BuildConfig
 import com.example.cycloneconnect.ui.theme.AppTopBar
 import com.example.cycloneconnect.ui.theme.highContrastCardBorder
 
@@ -29,7 +32,8 @@ private data class HelpTopic(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HelpSupportScreen(
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onNavigate: (String) -> Unit
 ) {
     val context = LocalContext.current
 
@@ -39,44 +43,55 @@ fun HelpSupportScreen(
     val faqs = listOf(
         HelpTopic(
             "How does CycloneConnect work?",
-            "CycloneConnect provides cyclone-related information, " +
-                    "satellite-based experimental predictions, " +
-                    "preparedness resources and emergency support features."
+            "It brings together weather and wind information, a cyclone map, regional news, emergency contacts and SOS tools. It is a prototype, not an official warning service."
         ),
         HelpTopic(
-            "How do I receive cyclone updates?",
-            "Open the online section of the application to access " +
-                    "available cyclone information and updates. " +
-                    "Internet connectivity is required."
+            "How do I get weather and cyclone updates?",
+            "Open the Home screen with an internet connection. Allow location, or search for another place. Wind forecasts also need the project server and are demonstrations only."
         ),
         HelpTopic(
-            "Can I use the application offline?",
-            "Yes. Available offline resources can be accessed " +
-                    "without an active internet connection. " +
-                    "Features requiring live data will need connectivity."
+            "What works offline?",
+            "Saved contacts, Bluetooth SOS and previously saved information remain available. Live weather, news, forecasts and cloud sync need internet."
         ),
         HelpTopic(
-            "How does the SOS feature work?",
-            "The SOS feature is designed to help communicate " +
-                    "emergency messages through supported communication " +
-                    "methods, including Bluetooth-based connectivity."
+            "How do I send an SOS?",
+            "Open SOS, describe the emergency and send. For immediate danger, call 112 first. Saving or uploading an SOS does not alert official responders."
         ),
         HelpTopic(
-            "Why is my Bluetooth connection not working?",
-            "Ensure Bluetooth is enabled, grant the required " +
-                    "permissions and keep supported devices within " +
-                    "Bluetooth communication range."
+            "How does Bluetooth SOS work?",
+            "Nearby phones running CycloneConnect can receive your message and pass it on, including while you are on another screen. Delivery is not guaranteed. You can reply “Help is coming”, or mark yourself safe with “I’m safe now”."
         ),
         HelpTopic(
-            "How do I create an account?",
-            "Navigate to My Profile and select Create Account. " +
-                    "Enter your details and follow the registration steps."
+            "Why is Bluetooth SOS not working?",
+            "Turn Bluetooth on, grant the requested permissions (and turn Location on if asked), check that relaying is not paused, and stay close to the other phone."
+        ),
+        HelpTopic(
+            "How do I stop sharing my location?",
+            "Go to Settings → Location & Safety. You can turn off Use Device Location and Share Location During SOS separately."
+        ),
+        HelpTopic(
+            "How do I back up my contacts?",
+            "In Contacts, choose Create Encrypted Backup and set a password. Use Restore Encrypted Backup to recover them. Keep the password safe."
+        ),
+        HelpTopic(
+            "How do I volunteer or request assistance?",
+            "Fill in the volunteer or assistance form. If you are signed in and agree to be contacted, it uploads when you are online. This does not guarantee a response."
+        ),
+        HelpTopic(
+            "Can I make text easier to read?",
+            "In Settings → Accessibility you can change Text Size, turn on High Contrast and Reduce Animations."
+        ),
+        HelpTopic(
+            "What is Force Offline Mode?",
+            "In Settings → Offline & Connectivity, it makes the app behave as if there is no internet. Turn it off to resume online features."
+        ),
+        HelpTopic(
+            "How do I create or delete an account?",
+            "Create one from My Profile → Create Account. Delete it in Settings → Account Security. Some records are kept; see the Privacy Policy."
         ),
         HelpTopic(
             "Are cyclone predictions official warnings?",
-            "No. CycloneConnect is an academic prototype. " +
-                    "Its experimental predictions must not replace " +
-                    "official meteorological advisories."
+            "No. They are experimental. Always follow advisories from the India Meteorological Department and local disaster-management authorities."
         )
     )
 
@@ -120,107 +135,108 @@ fun HelpSupportScreen(
                 .padding(horizontal = 20.dp)
         ) {
 
-                Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-                // Introduction
-                Text(
-                    text = "How can we help you?",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
+            // Introduction
+            Text(
+                text = "How can we help you?",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
 
-                Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
-                Text(
-                    text = "Find answers to common questions " +
-                            "or get assistance with CycloneConnect.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Text(
+                text = "Find answers to common questions " +
+                        "or get assistance with CycloneConnect.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
-                Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-                // Search bar
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = {
-                        searchQuery = it
-                        expandedIndex = -1
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = {
-                        Text("Search for help...")
-                    },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.Search,
-                            contentDescription = "Search"
-                        )
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(
-                                onClick = {
-                                    searchQuery = ""
-                                    expandedIndex = -1
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Default.Close,
-                                    contentDescription = "Clear search"
-                                )
+            // Search bar
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = {
+                    searchQuery = it
+                    expandedIndex = -1
+                },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = {
+                    Text("Search for help...")
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = "Search"
+                    )
+                },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(
+                            onClick = {
+                                searchQuery = ""
+                                expandedIndex = -1
                             }
+                        ) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = "Clear search"
+                            )
                         }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp)
-                )
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp)
+            )
 
-                Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-                // FAQ section
+            // FAQ section
+            Text(
+                text = "Frequently Asked Questions",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (filteredFaqs.isEmpty()) {
                 Text(
-                    text = "Frequently Asked Questions",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
+                    text = "No matching questions found.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 16.dp)
+                )
+            }
+
+            filteredFaqs.forEachIndexed { index, faq ->
+
+                HelpFAQItem(
+                    question = faq.question,
+                    answer = faq.answer,
+                    onNavigate = onNavigate,
+                    expanded = expandedIndex == index,
+                    onClick = {
+                        expandedIndex =
+                            if (expandedIndex == index) -1 else index
+                    }
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+            }
 
-                if (filteredFaqs.isEmpty()) {
-                    Text(
-                        text = "No matching questions found.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 16.dp)
-                    )
-                }
+            Spacer(modifier = Modifier.height(20.dp))
 
-                filteredFaqs.forEachIndexed { index, faq ->
+            // Contact support
+            Text(
+                text = "Still need help?",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
 
-                    HelpFAQItem(
-                        question = faq.question,
-                        answer = faq.answer,
-                        expanded = expandedIndex == index,
-                        onClick = {
-                            expandedIndex =
-                                if (expandedIndex == index) -1 else index
-                        }
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Contact support
-                Text(
-                    text = "Still need help?",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -233,72 +249,72 @@ fun HelpSupportScreen(
                 ),
                 border = highContrastCardBorder()
             ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Icon(
+                            Icons.Default.Email,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        Column(
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Icon(
-                                Icons.Default.Email,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
+                            Text(
+                                text = "Email Support",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
                             )
 
-                            Spacer(modifier = Modifier.width(12.dp))
-
-                            Column(
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    text = "Email Support",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-
-                                Text(
-                                    text = "Contact us for technical assistance.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-
-                        Button(
-                            onClick = {
-                                val intent = Intent(
-                                    Intent.ACTION_SENDTO
-                                ).apply {
-                                    data = "mailto:sinchanabm.cd24@bmsce.ac.in".toUri()
-                                    putExtra(
-                                        Intent.EXTRA_SUBJECT,
-                                        "CycloneConnect Support Request"
-                                    )
-                                }
-
-                                runCatching {
-                                    context.startActivity(intent)
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(
-                                Icons.Default.Email,
-                                contentDescription = null
+                            Text(
+                                text = "Contact us for technical assistance.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-
-                            Spacer(modifier = Modifier.width(8.dp))
-
-                            Text("Contact Support")
                         }
                     }
+
+                    Button(
+                        onClick = {
+                            val intent = Intent(
+                                Intent.ACTION_SENDTO
+                            ).apply {
+                                data = "mailto:sinchanabm.cd24@bmsce.ac.in".toUri()
+                                putExtra(
+                                    Intent.EXTRA_SUBJECT,
+                                    "CycloneConnect Support Request"
+                                )
+                            }
+
+                            runCatching {
+                                context.startActivity(intent)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            Icons.Default.Email,
+                            contentDescription = null
+                        )
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Text("Contact Support")
+                    }
                 }
+            }
 
-                Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-                // Emergency disclaimer
+            // Emergency disclaimer
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -308,69 +324,91 @@ fun HelpSupportScreen(
                 ),
                 border = highContrastCardBorder()
             ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Icon(
-                            Icons.Default.Warning,
-                            contentDescription = "Emergency notice",
-                            tint = MaterialTheme.colorScheme.onErrorContainer
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        Icons.Default.Warning,
+                        contentDescription = "Emergency notice",
+                        tint = MaterialTheme.colorScheme.onErrorContainer
+                    )
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column {
+                        Text(
+                            text = "Emergency Notice",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onErrorContainer
                         )
 
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
 
-                        Column {
-                            Text(
-                                text = "Emergency Notice",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onErrorContainer
+                        Text(
+                            text = "CycloneConnect is not a replacement " +
+                                    "for official emergency services. " +
+                                    "In life-threatening situations, " +
+                                    "contact local emergency authorities " +
+                                    "and follow official disaster-management " +
+                                    "advisories.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        OutlinedButton(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_DIAL, "tel:112".toUri())
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer
+                            ),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.6f)
                             )
-
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            Text(
-                                text = "CycloneConnect is not a replacement " +
-                                        "for official emergency services. " +
-                                        "In life-threatening situations, " +
-                                        "contact local emergency authorities " +
-                                        "and follow official disaster-management " +
-                                        "advisories.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
+                        ) {
+                            Text("Call 112")
                         }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Footer
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = "CycloneConnect",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
-
-                Text(
-                    text = "Connect with care • Version 0.1",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
             }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Footer
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "CycloneConnect",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+
+            Text(
+                text = "Connect with care • Version ${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
+}
 
 // Reusable FAQ component
 @Composable
@@ -378,6 +416,7 @@ private fun HelpFAQItem(
     question: String,
     answer: String,
     expanded: Boolean,
+    onNavigate: (String) -> Unit,
     onClick: () -> Unit
 ) {
     Card(
@@ -432,10 +471,11 @@ private fun HelpFAQItem(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
-                    text = answer,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                LinkedText(
+                    answer,
+                    MaterialTheme.typography.bodyMedium,
+                    MaterialTheme.colorScheme.onSurfaceVariant,
+                    onNavigate
                 )
             }
         }

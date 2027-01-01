@@ -1,5 +1,7 @@
 package com.example.cycloneconnect.ui.screens.sidemenu
 
+import androidx.compose.runtime.saveable.rememberSaveable
+
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -117,22 +119,22 @@ private fun CompactCheckboxRow(
 fun VolunteerScreen(onBackClick: () -> Unit) {
     val context = LocalContext.current
 
-    var fullName by remember { mutableStateOf("") }
-    var phoneNumber by remember { mutableStateOf("") }
-    var emailAddress by remember { mutableStateOf("") }
-    var stateName by remember { mutableStateOf("") }
-    var pinCode by remember { mutableStateOf("") }
-    var availabilityDuration by remember { mutableStateOf("") }
-    var previousExperience by remember { mutableStateOf("") }
-    var additionalSkills by remember { mutableStateOf("") }
-    var consentToContact by remember { mutableStateOf(false) }
-    var location by remember { mutableStateOf("") }
-    var selectedLocation by remember { mutableStateOf<String?>(null) }
+    var fullName by rememberSaveable { mutableStateOf("") }
+    var phoneNumber by rememberSaveable { mutableStateOf("") }
+    var emailAddress by rememberSaveable { mutableStateOf("") }
+    var stateName by rememberSaveable { mutableStateOf("") }
+    var pinCode by rememberSaveable { mutableStateOf("") }
+    var availabilityDuration by rememberSaveable { mutableStateOf("") }
+    var previousExperience by rememberSaveable { mutableStateOf("") }
+    var additionalSkills by rememberSaveable { mutableStateOf("") }
+    var consentToContact by rememberSaveable { mutableStateOf(false) }
+    var location by rememberSaveable { mutableStateOf("") }
+    var selectedLocation by rememberSaveable { mutableStateOf<String?>(null) }
     var locationFocused by remember { mutableStateOf(false) }
     var allCities by remember { mutableStateOf<List<CoastalCity>>(emptyList()) }
     var suggestions by remember { mutableStateOf<List<CoastalCity>>(emptyList()) }
-    var selectedInterests by remember { mutableStateOf(setOf<String>()) }
-    var periods by remember { mutableStateOf(listOf<AvailabilityPeriod>()) }
+    var selectedInterests by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var periods by rememberSaveable { mutableStateOf(listOf<AvailabilityPeriod>()) }
     var showRangePicker by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var submitted by remember { mutableStateOf(false) }

@@ -19,6 +19,17 @@ val localProperties = Properties().apply {
 val sosBackendBaseUrl: String =
     localProperties.getProperty("SOS_BACKEND_BASE_URL")?.trim()?.takeIf { it.isNotEmpty() }
         ?: "http://10.0.2.2:8000"
+val releaseBackendUrl: String =
+    localProperties.getProperty("SOS_BACKEND_RELEASE_URL")?.trim().orEmpty()
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    val url = releaseBackendUrl
+    doFirst {
+        require(url.startsWith("https://")) {
+            "Set SOS_BACKEND_RELEASE_URL=https://... in local.properties"
+        }
+    }
+}
 
 android {
     namespace = "com.example.cycloneconnect"
@@ -48,6 +59,7 @@ android {
 
     buildTypes {
         release {
+            buildConfigField("String", "SOS_BACKEND_BASE_URL", "\"$releaseBackendUrl\"")
             optimization {
                 enable = false
             }
