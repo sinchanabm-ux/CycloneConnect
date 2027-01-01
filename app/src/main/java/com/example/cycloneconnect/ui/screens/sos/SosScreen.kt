@@ -201,7 +201,7 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                 )
             }
 
-            androidx.compose.material3.OutlinedButton(
+            OutlinedButton(
                 onClick = textContacts,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(14.dp)
@@ -427,7 +427,12 @@ fun SosScreen(onBackClick: () -> Unit, vm: SosViewModel = viewModel()) {
                 message = message,
                 priority = state.priority,
                 gps = state.fix?.let { "%.4f,%.4f".format(Locale.US, it.lat, it.lon) },
-                onSent = { message = ""; vm.reset() },
+                onSent = {
+                    // Also save it, which queues the upload to the server
+                    if (vm.uiState.value.priority == null) vm.markUnclassified(message)
+                    vm.save(message)
+                    message = ""
+                },
                 isAnalyzing = state.busy,
                 onAnalyze = startAnalyze,
                 onSaveLocally = {
