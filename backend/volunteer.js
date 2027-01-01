@@ -1,1 +1,70 @@
-const API_KEY="AIzaSyB6ZilxaQkPj5g8g3UqqrwhIK6chwcE2OY",$=id=>document.getElementById(id);let token="";const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const date=v=>new Date(Number(v)<1e12?Number(v)*1000:Number(v)).toLocaleString();async function api(path,method="GET",body){let r=await fetch("/api/v1/"+path,{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.detail||"Request failed");return d}async function load(){const list=await api("me/assignments");$("cards").innerHTML=list.length?list.map(x=>`<article style="padding:20px;border-bottom:1px solid var(--border)"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong>Emergency request · ${esc(x.request_id)}</strong><span class="pill ${x.assignment_status.toLowerCase()}">${esc(x.assignment_status)}</span></div><p>${esc(x.message)}</p><p class="muted">Priority: ${esc(x.priority)} · Received: ${date(x.received_at)}</p>${x.latitude==null?"":`<p><a target="_blank" href="https://maps.google.com/?q=${x.latitude},${x.longitude}">Open shared location ↗</a></p>`}${x.assignment_status==="Assigned"?`<label>Optional response note<input id="note-${x.id}" placeholder="I can help / reason for declining"></label><div class="suggest-actions"><button class="primary" data-decision="Accepted" data-id="${x.id}">Accept request</button><button class="danger" data-decision="Rejected" data-id="${x.id}">Decline</button></div>`:`<p class="muted">Your response: ${esc(x.response_note||x.assignment_status)}</p>`}</article>`).join(""):`<div class="empty">No SOS assignments yet. New assignments from the coordinator will appear here.</div>`;document.querySelectorAll("[data-decision]").forEach(b=>b.onclick=async()=>{let note=$("note-"+b.dataset.id)?.value||"";if(!confirm(`${b.dataset.decision} this SOS assignment?`))return;try{await api(`me/assignments/${b.dataset.id}`,"PATCH",{status:b.dataset.decision,response_note:note});await load()}catch(e){alert(e.message)}})}$("themeBtn").onclick=()=>document.body.classList.toggle("dark");$("refresh").onclick=()=>load().catch(e=>alert(e.message));$("login").onsubmit=async e=>{e.preventDefault();try{let r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("email").value,password:$("password").value,returnSecureToken:true})}),d=await r.json();if(!r.ok)throw Error(d.error?.message||"Sign in failed");token=d.idToken;await load();$("loginPanel").hidden=true;$("app").hidden=false}catch(e){$("error").textContent=e.message}};
+const SDK = "https://www.gstatic.com/firebasejs/11.0.0/firebase-";
+const config = {
+  apiKey: "AIzaSyB6ZilxaQkPj5g8g3UqqrwhIK6chwcE2OY",
+  authDomain: "cycloneconnect-10b07.firebaseapp.com",
+  projectId: "cycloneconnect-10b07",
+};
+// Current status -> statuses the volunteer can move to
+const NEXT = { Assigned: ["Accepted", "Declined"], Accepted: ["In progress"], "In progress": ["Completed"] };
+const $ = (id) => document.getElementById(id);
+$("login").onsubmit = (e) => e.preventDefault();
+
+const [app, fa, fs] = await Promise.all(["app", "auth", "firestore"].map((n) => import(SDK + n + ".js")));
+const firebase = app.initializeApp(config, "volunteer"); // separate login from the admin page
+const auth = fa.getAuth(firebase), db = fs.getFirestore(firebase);
+let stop = () => {};
+const fail = (e) => ($("msg").textContent = e.message);
+
+function el(tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text ?? "";
+  return node;
+}
+
+async function move(a, status) {
+  const batch = fs.writeBatch(db);
+  batch.update(fs.doc(db, "assignments", a.id), { status });
+  if (status !== "Declined") batch.update(fs.doc(db, "assistance", a.requestId), { status });
+  await batch.commit();
+}
+
+function card(a) {
+  const box = el("article");
+  box.className = "card";
+  const head = el("div");
+  head.className = "card-header";
+  const badge = el("span", a.status);
+  badge.className = "badge";
+  head.append(el("strong", a.category), badge);
+  const phone = el("a", a.phone);
+  phone.href = "tel:" + a.phone;
+  box.append(head, el("p", a.requestName), el("p", a.location), el("p", a.description), phone, el("p"));
+  (NEXT[a.status] || []).forEach((status) => {
+    const button = el("button", status);
+    button.onclick = () => move(a, status).catch(fail);
+    box.lastChild.append(button, " ");
+  });
+  return box;
+}
+
+$("login").onsubmit = (e) => {
+  e.preventDefault();
+  $("msg").textContent = "";
+  fa.signInWithEmailAndPassword(auth, $("email").value, $("password").value)
+    .then(() => ($("password").value = "")).catch(fail);
+};
+$("signout").onclick = () => fa.signOut(auth);
+
+fa.onAuthStateChanged(auth, (user) => {
+  stop();
+  $("login").hidden = !!user;
+  $("cards").hidden = $("signout").hidden = !user;
+  $("cards").replaceChildren();
+  if (!user) return;
+  stop = fs.onSnapshot(
+    fs.query(fs.collection(db, "assignments"), fs.where("volunteerUid", "==", user.uid)),
+    (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((x, y) => y.createdAt - x.createdAt);
+      $("cards").replaceChildren(...(list.length ? list.map(card) : [el("p", "Nothing assigned to you yet.")]));
+    }, fail);
+});

@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /users/{userId}/contacts/{contactId} {
+
+      function isOwner() {
+        return request.auth != null
+          && request.auth.uid == userId;
+      }
+
+      function validContact(data) {
+        return data.keys().hasAll(['contactId', 'ownerUid', 'name', 'phoneNumber',
+            'relationship', 'createdAtMillis', 'updatedAtMillis', 'isDeleted'])
+          && data.keys().hasOnly(['contactId', 'ownerUid', 'name', 'phoneNumber',
+            'relationship', 'createdAtMillis', 'updatedAtMillis', 'isDeleted'])
+          && data.contactId == contactId
+          && data.ownerUid == userId
+          && data.name is string
+          && data.phoneNumber is string
+          && data.relationship is string
+          && data.createdAtMillis is int
+          && data.updatedAtMillis is int
+          && data.isDeleted is bool
+          && data.name.size() <= 100
+          && data.phoneNumber.size() <= 20
+          && data.relationship.size() <= 50;
+      }
+
+      allow read: if isOwner();
+
+      allow create: if isOwner()
+        && validContact(request.resource.data);
+
+      allow update: if isOwner()
+        && validContact(request.resource.data)
+        && request.resource.data.contactId == resource.data.contactId
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAtMillis == resource.data.createdAtMillis
+        && request.resource.data.updatedAtMillis >= resource.data.updatedAtMillis
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['name', 'phoneNumber', 'relationship', 'updatedAtMillis', 'isDeleted']);
+
+      // Preserve deletion history through tombstones.
+      allow delete: if false;
+    }
+
+    match /volunteers/{id} {
+      allow get: if signedIn() && (resource == null || resource.data.ownerUid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.status == 'Pending';
+      allow read, write: if isAdmin();
+    }
+
+    match /assistance/{id} {
+      allow get: if signedIn() && (resource == null || resource.data.ownerUid == request.auth.uid);
+      allow list: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.status == 'Pending'
+                    && !('volunteerUids' in request.resource.data);
+      // An assigned volunteer may change only the status
+      allow update: if signedIn() && request.auth.uid in resource.data.get('volunteerUids', [])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['Accepted', 'In progress', 'Completed'];
+      allow read, write: if isAdmin();
+    }
+
+    match /assignments/{id} {
+      allow read: if signedIn() && resource.data.volunteerUid == request.auth.uid;
+      allow update: if signedIn() && resource.data.volunteerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['Accepted', 'Declined', 'In progress', 'Completed'];
+      allow read, write: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -8,7 +8,7 @@ const SDK = "https://www.gstatic.com/firebasejs/11.0.0/firebase-";
 const STATUSES = {
   assistance: ["Pending", "Reviewed", "Assigned", "Accepted", "In progress", "Completed"],
   volunteers: ["Pending", "Approved", "Deactivated"],
-  assignments: ["Assigned", "Accepted", "In progress", "Completed"],
+  assignments: ["Assigned", "Accepted", "In progress", "Completed", "Declined"],
 };
 const COLUMNS = {
   assistance: ["name", "phone", "location", "category", "priority", "description", "status", "createdAt"],
@@ -73,6 +73,7 @@ async function showSuggestions(request) {
     check.type = "checkbox";
     check.value = v.id;
     check.dataset.name = v.name;
+    check.dataset.uid = v.ownerUid;
     label.prepend(check);
     box.append(label, el("br"));
   });
@@ -82,9 +83,12 @@ async function showSuggestions(request) {
     const batch = fs.writeBatch(db);
     picked.forEach((c) => batch.set(fs.doc(db, "assignments", `${request.id}_${c.value}`), {
       requestId: request.id, volunteerId: c.value, requestName: request.name,
-      volunteerName: c.dataset.name, status: "Assigned", createdAt: Date.now(),
+      volunteerName: c.dataset.name, volunteerUid: c.dataset.uid, status: "Assigned",
+      phone: request.phone, location: request.location, category: request.category,
+      description: request.description || "", createdAt: Date.now(),
     }));
-    batch.update(fs.doc(db, "assistance", request.id), { status: "Assigned" });
+    batch.update(fs.doc(db, "assistance", request.id),
+      { status: "Assigned", volunteerUids: fs.arrayUnion(...picked.map((c) => c.dataset.uid)) });
     await batch.commit();
     box.replaceChildren();
   }), el("button", "Cancel", () => box.replaceChildren()));
@@ -123,6 +127,10 @@ async function removeRecord(row) {
     .filter((r) => gone.some((a) => a.requestId === r.id))
     .filter((r) => !data.assignments.some((a) => a.requestId === r.id && !gone.includes(a)))
     .forEach((r) => batch.update(fs.doc(db, "assistance", r.id), { status: "Reviewed" }));
+  gone.filter((a) => a.volunteerUid && !(name === "assistance" && a.requestId === row.id))
+    .filter((a) => data.assistance.some((r) => r.id === a.requestId))
+    .forEach((a) => batch.update(fs.doc(db, "assistance", a.requestId),
+      { volunteerUids: fs.arrayRemove(a.volunteerUid) }));
   await batch.commit();
 }
 

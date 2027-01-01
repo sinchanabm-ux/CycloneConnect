@@ -100,6 +100,18 @@ async def serve_admin_js():
 async def serve_logo():
     return FileResponse(Path(__file__).parent / "logo.png")
 
+@app.get("/volunteer", include_in_schema=False)
+async def serve_volunteer():
+    return FileResponse(Path(__file__).parent / "volunteer.html")
+
+@app.get("/volunteer.js", include_in_schema=False)
+async def serve_volunteer_js():
+    return FileResponse(Path(__file__).parent / "volunteer.js")
+
+@app.get("/volunteer.css", include_in_schema=False)
+async def serve_volunteer_css():
+    return FileResponse(Path(__file__).parent / "volunteer.css")
+
 
 @app.on_event("startup")
 def on_startup() -> None:
