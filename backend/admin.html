@@ -5,38 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CycloneConnect Rescue Admin</title>
   <link rel="stylesheet" href="/dashboard.css">
-  <style>
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 8px; text-align: left; border-bottom: 1px solid #8884; vertical-align: top; }
-    .scroll { overflow-x: auto; }
-    [hidden] { display: none !important; }
-  </style>
+  <link rel="icon" href="/logo.png">
 </head>
 <body>
   <div class="container">
     <header>
-      <div class="title-group">
+      <div class="brand"><img class="logo" src="/logo.png" alt="CycloneConnect logo"><div class="title-group">
         <h1>Rescue Admin</h1>
-        <p><a href="/dashboard">SOS messages</a></p>
-      </div>
+        <p><a href="/dashboard"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3zm0 7v5m0 3h.01"/></svg>SOS messages</a></p>
+      </div></div>
       <div class="status-bar"><span id="msg"></span></div>
     </header>
 
-    <form id="login" class="controls">
+    <form id="login" class="controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.500 9 8 11 4.500-2 8-6 8-11V5l-8-3z"/><path d="M12 8a4 4 0 1 0 4 4 2 2 0 1 0-4 0"/></svg><h2>Coordinator sign in</h2>
       <input id="email" type="email" class="search-box" placeholder="Admin email" required>
       <input id="password" type="password" class="search-box" placeholder="Password" required>
       <button class="filter-btn">Sign in</button>
     </form>
 
     <main id="app" hidden>
-      <p id="counts"></p>
+      <div id="counts" class="stats"></div>
       <div class="controls">
         <input id="search" type="search" class="search-box" placeholder="Search ID, location, priority, skills...">
         <div class="filters">
-          <button class="filter-btn active" data-tab="assistance">Requests</button>
-          <button class="filter-btn" data-tab="volunteers">Volunteers</button>
-          <button class="filter-btn" data-tab="assignments">Assignments</button>
-          <button class="filter-btn" id="refresh">Refresh</button>
+          <button class="filter-btn active" data-tab="assistance"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM9 5H5v16h14V5h-4M8 12h8M8 16h5"/></svg>Requests</button>
+          <button class="filter-btn" data-tab="volunteers"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-8 14-8 14 0M17 4a4 4 0 0 1 0 7M18 15c3 1 4 3 4 6"/></svg>Volunteers</button>
+          <button class="filter-btn" data-tab="assignments"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>Assignments</button>
+          <button class="filter-btn" id="refresh"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>Refresh</button>
         </div>
       </div>
       <div id="suggest"></div>
@@ -44,5 +39,9 @@
     </main>
   </div>
   <script src="/admin.js" defer></script>
+<svg class="waves" viewBox="0 0 1440 130" preserveAspectRatio="none" aria-hidden="true">
+<path fill="#3E5C76" opacity=".35" d="M0 60Q240 0 480 60T960 60T1440 60V130H0Z"/>
+<path fill="#748CAB" opacity=".25" d="M0 85Q240 40 480 85T960 85T1440 85V130H0Z"/>
+<path fill="#8EB9FF" opacity=".18" d="M0 105Q240 75 480 105T960 105T1440 105V130H0Z"/></svg>
 </body>
 </html>
