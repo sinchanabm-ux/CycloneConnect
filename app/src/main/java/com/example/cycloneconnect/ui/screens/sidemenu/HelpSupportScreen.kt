@@ -47,7 +47,7 @@ fun HelpSupportScreen(
         ),
         HelpTopic(
             "How do I get weather and cyclone updates?",
-            "Open the Home screen with an internet connection. Allow location, or search for another place. Wind forecasts also need the project server and are demonstrations only."
+            "Open the Home screen with an internet connection. Allow location, or search for another place. Wind forecasts come from Open-Meteo."
         ),
         HelpTopic(
             "What works offline?",

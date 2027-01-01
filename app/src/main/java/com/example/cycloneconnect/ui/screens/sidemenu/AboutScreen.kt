@@ -118,7 +118,7 @@ fun AboutScreen(
                 AboutSection(title = "What CycloneConnect offers") {
                     AboutFeature(
                         title = "Weather and Cyclone Information",
-                        description = "Current wind conditions, a cyclone map and demonstration 3, 6 and 9 hour wind forecasts."
+                        description = "Current wind conditions, 3, 6 and 9 hour wind forecasts from Open-Meteo and a cyclone map with a demo track."
                     )
 
                     AboutFeature(
@@ -146,7 +146,7 @@ fun AboutScreen(
 
                 AboutSection(title = "Who built it") {
                     Text(
-                        text = "Hema Shree G and Sinchana B M, Department of Computer Science and Engineering (Data Science), BMS College of Engineering, Bengaluru.",
+                        text = "A student research team at BMS College of Engineering, Bengaluru.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
