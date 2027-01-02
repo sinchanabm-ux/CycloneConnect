@@ -449,18 +449,6 @@ flowchart LR
 
 Screens are grouped alphabetically. The Bluetooth exchange and the Emergency Information screen were captured in December 2026, the Cyclone Map on 2 January 2027 and the rest on 1 January 2027. All images are in [`docs/screenshots/`](docs/screenshots/). Names and phone numbers are test data. Exact GPS coordinates of the user are covered; the Cyclone Map shows the position at city level.
 
-#### About
-
-| About | About (continued) |
-|:---:|:---:|
-| <img src="docs/screenshots/about.jpg" width="200" alt="About"> | <img src="docs/screenshots/about_lower.jpg" width="200" alt="About (continued)"> |
-
-#### Accessibility
-
-| Accessibility settings | Extra Large text |
-|:---:|:---:|
-| <img src="docs/screenshots/accessibility.jpg" width="200" alt="Accessibility settings"> | <img src="docs/screenshots/accessibility_extra_large.jpg" width="200" alt="Extra Large text"> |
-
 #### Account
 
 | Create account | Delete account | Login | Password and Security |
@@ -481,12 +469,6 @@ Screens are grouped alphabetically. The Bluetooth exchange and the Emergency Inf
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/sos_help_reply.jpg" width="200" alt="5. Phone sees help is coming"> | <img src="docs/screenshots/sos_notification.jpg" width="200" alt="6. Phone notification"> | <img src="docs/screenshots/sos_sender_safe.jpg" width="200" alt="7. Tablet sees sender is safe"> |
 
-#### Charities
-
-| Charities |
-|:---:|
-| <img src="docs/screenshots/charities.jpg" width="200" alt="Charities"> |
-
 #### Cyclone Map
 
 | Storm now, with wind zones | Position at +6 h | Layer switches and point weather | Distance rings and wind dots |
@@ -505,55 +487,39 @@ Screens are grouped alphabetically. The Bluetooth exchange and the Emergency Inf
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/add_contact.jpg" width="200" alt="Add contact"> | <img src="docs/screenshots/contact_backup.jpg" width="200" alt="Encrypted backup"> | <img src="docs/screenshots/family_friends.jpg" width="200" alt="Family and Friends"> | <img src="docs/screenshots/contacts.jpg" width="200" alt="My Contacts"> |
 
-#### Help and Support
+#### Home, navigation and news
 
-| Help and Support | Help (continued) |
+| Splash | Dashboard | Map, search and shortcuts | IMD intensity guide |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/splash.jpg" width="200" alt="Splash"> | <img src="docs/screenshots/home.jpg" width="200" alt="Dashboard"> | <img src="docs/screenshots/home_lower.jpg" width="200" alt="Map, search and shortcuts"> | <img src="docs/screenshots/intensity_guide.jpg" width="200" alt="IMD intensity guide"> |
+
+| Location search | Viewing another city | Offline notice | Saved data offline |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/search.jpg" width="200" alt="Location search"> | <img src="docs/screenshots/search_result.jpg" width="200" alt="Viewing another city"> | <img src="docs/screenshots/offline_dialog.jpg" width="200" alt="Offline notice"> | <img src="docs/screenshots/offline_saved_data.jpg" width="200" alt="Saved data offline"> |
+
+| Dark theme | High contrast | Navigation drawer | Regional news |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/home_dark.jpg" width="200" alt="Dark theme"> | <img src="docs/screenshots/home_high_contrast.jpg" width="200" alt="High contrast"> | <img src="docs/screenshots/drawer.jpg" width="200" alt="Navigation drawer"> | <img src="docs/screenshots/regional_news.jpg" width="200" alt="Regional news"> |
+
+#### Information and support
+
+| About | About (continued) | Charities | Help and Support |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/about.jpg" width="200" alt="About"> | <img src="docs/screenshots/about_lower.jpg" width="200" alt="About (continued)"> | <img src="docs/screenshots/charities.jpg" width="200" alt="Charities"> | <img src="docs/screenshots/help_support.jpg" width="200" alt="Help and Support"> |
+
+| Help (continued) | Privacy Policy |
 |:---:|:---:|
-| <img src="docs/screenshots/help_support.jpg" width="200" alt="Help and Support"> | <img src="docs/screenshots/help_support_lower.jpg" width="200" alt="Help (continued)"> |
+| <img src="docs/screenshots/help_support_lower.jpg" width="200" alt="Help (continued)"> | <img src="docs/screenshots/privacy.jpg" width="200" alt="Privacy Policy"> |
 
-#### Home
+#### Settings and accessibility
 
-| Dashboard | Map, search and shortcuts | IMD intensity guide | Location search |
+| Accessibility settings | Extra Large text | Location and Safety | Offline and Connectivity |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/home.jpg" width="200" alt="Dashboard"> | <img src="docs/screenshots/home_lower.jpg" width="200" alt="Map, search and shortcuts"> | <img src="docs/screenshots/intensity_guide.jpg" width="200" alt="IMD intensity guide"> | <img src="docs/screenshots/search.jpg" width="200" alt="Location search"> |
+| <img src="docs/screenshots/accessibility.jpg" width="200" alt="Accessibility settings"> | <img src="docs/screenshots/accessibility_extra_large.jpg" width="200" alt="Extra Large text"> | <img src="docs/screenshots/location_safety.jpg" width="200" alt="Location and Safety"> | <img src="docs/screenshots/offline_connectivity.jpg" width="200" alt="Offline and Connectivity"> |
 
-| Viewing another city | Offline notice | Saved data offline | Dark theme |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/search_result.jpg" width="200" alt="Viewing another city"> | <img src="docs/screenshots/offline_dialog.jpg" width="200" alt="Offline notice"> | <img src="docs/screenshots/offline_saved_data.jpg" width="200" alt="Saved data offline"> | <img src="docs/screenshots/home_dark.jpg" width="200" alt="Dark theme"> |
-
-| High contrast |
+| Settings |
 |:---:|
-| <img src="docs/screenshots/home_high_contrast.jpg" width="200" alt="High contrast"> |
-
-#### Navigation drawer
-
-| Navigation drawer |
-|:---:|
-| <img src="docs/screenshots/drawer.jpg" width="200" alt="Navigation drawer"> |
-
-#### Privacy Policy
-
-| Privacy Policy |
-|:---:|
-| <img src="docs/screenshots/privacy.jpg" width="200" alt="Privacy Policy"> |
-
-#### Regional News
-
-| Regional news |
-|:---:|
-| <img src="docs/screenshots/regional_news.jpg" width="200" alt="Regional news"> |
-
-#### Settings
-
-| Location and Safety | Offline and Connectivity | Settings |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/location_safety.jpg" width="200" alt="Location and Safety"> | <img src="docs/screenshots/offline_connectivity.jpg" width="200" alt="Offline and Connectivity"> | <img src="docs/screenshots/settings.jpg" width="200" alt="Settings"> |
-
-#### Splash
-
-| Splash |
-|:---:|
-| <img src="docs/screenshots/splash.jpg" width="200" alt="Splash"> |
+| <img src="docs/screenshots/settings.jpg" width="200" alt="Settings"> |
 
 #### Volunteer
 
