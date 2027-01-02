@@ -16,8 +16,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import com.example.cycloneconnect.BuildConfig
 import com.example.cycloneconnect.R
@@ -155,8 +161,29 @@ fun AboutScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 AboutSection(title = "Data and services") {
+                    val linkStyles = TextLinkStyles(
+                        SpanStyle(
+                            color = MaterialTheme.colorScheme.primary,
+                            textDecoration = TextDecoration.Underline
+                        )
+                    )
                     Text(
-                        text = "Weather: Open-Meteo. Maps: OpenFreeMap. News and sign-in: Google. Place data: GeoNames.",
+                        text = buildAnnotatedString {
+                            fun link(label: String, url: String) =
+                                withLink(LinkAnnotation.Url(url, linkStyles)) { append(label) }
+
+                            append("Weather: ")
+                            link("Open-Meteo", "https://open-meteo.com/")
+                            append(". Maps: ")
+                            link("OpenFreeMap", "https://openfreemap.org/")
+                            append(". News: ")
+                            link("Google News", "https://rss.app/rss-feed/google-news-rss-feed")
+                            append(". Sign-in: ")
+                            link("Google Firebase", "https://firebase.google.com/")
+                            append(". Place data: ")
+                            link("GeoNames", "https://www.geonames.org/")
+                            append(".")
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
