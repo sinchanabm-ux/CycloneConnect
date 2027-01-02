@@ -584,10 +584,11 @@ Declared permissions: `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` (dashb
 | Relay duplicate and forwarding rules | Automated, on device | 4 of 4 passed |
 | SOS database migrations | Automated, on device | 4 of 4 passed |
 | Weather cache and place lookup | Automated, fake weather service | 6 of 6 passed |
+| Assistance and volunteer records | Automated, on device | 12 of 12 passed |
 | Server endpoints and access control | FastAPI `TestClient`, empty database | 24 of 24 checks passed |
 | Bluetooth relay | Simulated Android Bluetooth stack | All scenarios passed; details below |
 | SOS classification speed | Measured on a phone | 311 ms median after loading |
-| App startup time | Measured on a phone | 1.40 s median |
+| App startup time | Measured on a phone | 1.63 s median |
 | Memory increase with the model | Measured on a phone | 436 MB median |
 
 #### Automated tests in this repository
@@ -610,7 +611,7 @@ Declared permissions: `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` (dashb
 | `VolunteerAssistanceDatabaseTest.kt` | Instrumented | 2 | Both record types are limited to their owner |
 
 - **JVM tests:** all 19 passed on 1 January 2027, compiled with Kotlin 2.2.10 outside Gradle, with a small stand-in for the `org.json` library.
-- **Instrumented tests:** the relay, SOS migration, weather, memory and latency tests passed on a device on 28 December 2026. The last four files in the table were added on 1 January 2027, and no result is recorded for them here.
+- **Instrumented tests:** the relay, SOS migration, weather, memory and latency tests passed on a device on 28 December 2026. The last four files in the table (12 tests, added on 1 January 2027) passed on a device on 2 January 2027.
 
 The instrumented relay tests call `RelayStore` directly and do not use the Bluetooth radio. The version 1 and 2 SOS database layouts in the migration tests are assumed. The weather tests do not call the live service or GPS, and they write test locations to the app's weather cache.
 
@@ -641,12 +642,12 @@ Memory stayed near the peak after classification. This is a limitation on low-me
 
 #### App startup time
 
-vivo V2416, Android 16, debug build, five launches after force-stopping the app.
+vivo V2416, Android 16, debug build, ten cold launches, each after force-stopping the app, 2 January 2027.
 
 | Measure | Time |
 |---|---|
-| Median | 1.40 s |
-| Range | 1.39–1.56 s |
+| Median | 1.63 s |
+| Range | 1.57–1.66 s |
 
 Measured with `adb shell am start -W` (`TotalTime`): time until the first screen is drawn, not until all content has loaded.
 
@@ -673,7 +674,7 @@ adb shell am instrument -w -e class com.example.cycloneconnect.ClassifierLatency
 adb logcat -d -s CyclonePerf      # latency results
 ```
 
-For the other classes, replace `ClassifierLatencyTest` with the class name. `ClassifierMemoryTest` prints its result in the terminal.
+For the other classes, replace `ClassifierLatencyTest` with the class name. `DatabaseMigrationTest`, `AssistanceRequestDatabaseTest` and `VolunteerRegistrationDatabaseTest` are in the `data` package, so put `data.` before their names. `ClassifierMemoryTest` prints its result in the terminal.
 
 ```bash
 # startup time: force-stop, then launch
