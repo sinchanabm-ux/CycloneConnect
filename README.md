@@ -71,10 +71,10 @@ The satellite pipeline (Big Data) produces the training data for the forecasting
 CycloneConnect/
 ├── app/                                   Android application (Kotlin, Jetpack Compose)
 │   └── src/
-│       ├── main/assets/                   place datasets, model.onnx (Git LFS), vocab.txt, priority_labels.json
+│       ├── main/assets/                   place datasets, offline_map/ (coastline, font), model.onnx (Git LFS), vocab.txt, priority_labels.json
 │       ├── main/java/com/example/cycloneconnect/
 │       │   ├── auth/  cyclone/  domain/  navigation/  viewmodel/
-│       │   ├── data/   account, assistance, ble, contacts, cyclone, demo, forecast, location, network,
+│       │   ├── data/   account, assistance, ble, contacts, cyclone, demo, forecast, location, map, network,
 │       │   │           news, preferences, sos, sync, volunteer, weather
 │       │   └── ui/     components, screens (home, sidemenu, sos, splash), theme
 │       ├── main/res/                      fonts, drawables, network and backup rules
@@ -321,7 +321,7 @@ The notebooks are designed for Google Colab with a T4 GPU (TensorFlow 2.21 and K
 
 ### Overview
 
-A native Android app (minimum Android 7.0, API 24; target API 37) written in Kotlin with Jetpack Compose and Material 3, following MVVM with `ViewModel`, `StateFlow` and coroutines. It has 19 navigation routes, all implemented, across 92 Kotlin source files (about 18,500 lines). A small FastAPI server in [`backend/`](backend/) receives uploaded SOS requests and serves three web pages for administrators and volunteers.
+A native Android app (minimum Android 7.0, API 24; target API 37) written in Kotlin with Jetpack Compose and Material 3, following MVVM with `ViewModel`, `StateFlow` and coroutines. It has 19 navigation routes, all implemented, across 97 Kotlin source files (about 19,200 lines). A small FastAPI server in [`backend/`](backend/) receives uploaded SOS requests and serves three web pages for administrators and volunteers.
 
 ### Features
 
@@ -330,7 +330,7 @@ A native Android app (minimum Android 7.0, API 24; target API 37) written in Kot
 - Current 10 m wind from Open-Meteo in km/h and knots, direction in degrees and compass point, and the IMD category (Below Depression → Super Cyclonic Storm) with an expandable reference table.
 - **Wind speed forecast** for +3 h, +6 h and +9 h from Open-Meteo's hourly series (in the place's own time zone): each row shows the clock time, knots and km/h, a bar coloured by IMD band, and the change from now with an up or down arrow.
 - **LIVE DATA / SAVED DATA** badge with update time. Up to **8 location-tagged readings** (including their forecast) are cached in DataStore; a reading is reused only within 0.05° of the requested place, so another city's data is never shown.
-- Offline map preview, search across 7,205 Indian places (GeoNames) with ranked suggestions and a dedicated search mode, ONLINE/OFFLINE badge, offline dialog, pull-to-refresh and automatic refresh when connectivity returns.
+- Map preview that also works offline, search across 7,205 Indian places (GeoNames) with ranked suggestions and a dedicated search mode, ONLINE/OFFLINE badge, offline dialog, pull-to-refresh and automatic refresh when connectivity returns.
 
 **Emergency features**
 - **Emergency Services hub** with a circular SOS button, a one-tap **Call 112** button (opens the dialer) and links to Emergency Information, Family & Friends and Volunteer Assistance.
@@ -344,12 +344,26 @@ A native Android app (minimum Android 7.0, API 24; target API 37) written in Kot
 - **Help requests that reach people:** forms are saved in Room first. If the user is signed in and agreed to be contacted, `RescueSync` uploads them to Cloud Firestore when online, and the assistance screen shows each request's live status. Guest requests stay on the phone.
 
 **Other screens**
-- **Cyclone Map** (MapLibre + OpenFreeMap): user location, nearest coast and a clearly labelled demonstration storm track.
+- **Cyclone Map** (MapLibre + OpenFreeMap), showing a clearly labelled **demonstration** storm. See [Cyclone map](#cyclone-map).
 - **Regional News:** Google News RSS for 8 regions, filtered to headlines that mention India or an Indian place, de-duplicated, last 30 days, newest first.
 - **Accounts:** Firebase email/password and Google sign-in via Credential Manager; Profile; password change with re-authentication; account deletion, which asks for the password or Google sign-in again, then removes the account with its cloud and local records.
 - **Charities** (4 verified organisations, links to their own donation pages), **Help & Support** (searchable FAQs with links to the right screen, e-mail support, Call 112), **Privacy**, **About** (version 1.0, with links to this repository).
 - **Settings:** Location & Safety (use device location; share location with SOS), Offline & Connectivity (connection status; force offline mode; saved contacts), Accessibility (text size Normal / Large ×1.15 / Extra Large ×1.30, high contrast, reduce animations), Account Security (password, delete account).
 - **Splash and loading:** the logo moves from the splash screen into the Home bar while location and place data load, and placeholder shapes show while content is on its way.
+
+### Cyclone map
+
+| Feature | Behaviour |
+|---|---|
+| Storm tracker | Track, widening uncertainty cone and IMD category, with a slider for now, +3 h, +6 h and +9 h. |
+| Risk card | Distance and direction to the storm, closest approach and nearest coast. **Danger** if the track comes within 150 km, **Watch** within 400 km, otherwise no threat in 9 h. It can be hidden. |
+| Wind zones and rings | Three shaded zones around the storm; optional 150 km and 400 km rings. |
+| Point weather | Tap for coordinates, wind, gusts, rain, temperature, humidity, pressure and IMD wind band (Open-Meteo). |
+| Layers | Switches for wind zones, rings, wind dots, rain dots, latitude/longitude grid and city names. |
+| Offline map | After an online visit the app saves India at zoom 0–7, plus zoom 8–11 around the user. A bundled coastline (Natural Earth) is the backup if nothing was saved. |
+| Offline weather | Up to 3 days of forecast are saved for a 2° grid and the user's position; the card shows the age and distance of the saved value. |
+
+The storm's winds, cone, zone sizes and risk distances are **illustrative values, not a forecast or IMD warning limits**.
 
 ### How the Bluetooth SOS relay works
 
@@ -433,77 +447,129 @@ flowchart LR
 
 ### Screenshots
 
-The Bluetooth exchange between a phone and a tablet and the Emergency Information screen were captured in December 2026, and everything else on 1 January 2027. All images are in [`docs/screenshots/`](docs/screenshots/). Names and phone numbers are test data, and the user's GPS position is covered for privacy.
+Screens are grouped alphabetically. The Bluetooth exchange and the Emergency Information screen were captured in December 2026, the Cyclone Map on 2 January 2027 and the rest on 1 January 2027. All images are in [`docs/screenshots/`](docs/screenshots/). Names and phone numbers are test data. Exact GPS coordinates of the user are covered; the Cyclone Map shows the position at city level.
 
-**Bluetooth SOS between a phone and a tablet**
-
-| 1. Phone: ready, 1 device nearby | 2. Phone: SOS being sent | 5. Phone: delivered, help is coming | 5. Phone: notification |
-|---|---|---|---|
-| <img src="docs/screenshots/sos.jpg" width="180" alt="1. Phone: ready, 1 device nearby"> | <img src="docs/screenshots/sos_sending.jpg" width="180" alt="2. Phone: SOS being sent"> | <img src="docs/screenshots/sos_help_reply.jpg" width="180" alt="5. Phone: delivered, help is coming"> | <img src="docs/screenshots/sos_notification.jpg" width="180" alt="5. Phone: notification"> |
-
-| 3. Tablet: SOS received with its priority | 4. Tablet: confirm the reply | 6. Tablet: the sender is safe |
-|---|---|---|
-| <img src="docs/screenshots/sos_received.jpg" width="260" alt="3. Tablet: SOS received with its priority"> | <img src="docs/screenshots/sos_help_confirm.jpg" width="260" alt="4. Tablet: confirm the reply"> | <img src="docs/screenshots/sos_sender_safe.jpg" width="260" alt="6. Tablet: the sender is safe"> |
-
-**SOS and emergency support**
-
-| Emergency Services | Emergency SOS | SOS history and upload receipts | Emergency information |
-|---|---|---|---|
-| <img src="docs/screenshots/emergency_services.jpg" width="180" alt="Emergency Services"> | <img src="docs/screenshots/sos_screen.jpg" width="180" alt="Emergency SOS"> | <img src="docs/screenshots/sos_history.jpg" width="180" alt="SOS history and upload receipts"> | <img src="docs/screenshots/emergency_info.jpg" width="180" alt="Emergency information"> |
-
-| Family &amp; Friends | My Contacts | Add contact | Encrypted backup |
-|---|---|---|---|
-| <img src="docs/screenshots/family_friends.jpg" width="180" alt="Family &amp; Friends"> | <img src="docs/screenshots/contacts.jpg" width="180" alt="My Contacts"> | <img src="docs/screenshots/add_contact.jpg" width="180" alt="Add contact"> | <img src="docs/screenshots/contact_backup.jpg" width="180" alt="Encrypted backup"> |
-
-| Volunteer assistance | Assistance (continued) | Volunteer registration | Registration (continued) |
-|---|---|---|---|
-| <img src="docs/screenshots/volunteer_assistance.jpg" width="180" alt="Volunteer assistance"> | <img src="docs/screenshots/volunteer_assistance_lower.jpg" width="180" alt="Assistance (continued)"> | <img src="docs/screenshots/volunteer_registration.jpg" width="180" alt="Volunteer registration"> | <img src="docs/screenshots/volunteer_availability.jpg" width="180" alt="Registration (continued)"> |
-
-**Dashboard, map and news**
-
-| Splash | Home dashboard | IMD intensity guide | Map, search and shortcuts |
-|---|---|---|---|
-| <img src="docs/screenshots/splash.jpg" width="180" alt="Splash"> | <img src="docs/screenshots/home.jpg" width="180" alt="Home dashboard"> | <img src="docs/screenshots/intensity_guide.jpg" width="180" alt="IMD intensity guide"> | <img src="docs/screenshots/home_lower.jpg" width="180" alt="Map, search and shortcuts"> |
-
-| Location search | Viewing another city | Cyclone map (demo track) | Regional news |
-|---|---|---|---|
-| <img src="docs/screenshots/search.jpg" width="180" alt="Location search"> | <img src="docs/screenshots/search_result.jpg" width="180" alt="Viewing another city"> | <img src="docs/screenshots/cyclone_map.jpg" width="180" alt="Cyclone map (demo track)"> | <img src="docs/screenshots/regional_news.jpg" width="180" alt="Regional news"> |
-
-| Offline notice | Saved data offline | Dark theme | High contrast |
-|---|---|---|---|
-| <img src="docs/screenshots/offline_dialog.jpg" width="180" alt="Offline notice"> | <img src="docs/screenshots/offline_saved_data.jpg" width="180" alt="Saved data offline"> | <img src="docs/screenshots/home_dark.jpg" width="180" alt="Dark theme"> | <img src="docs/screenshots/home_high_contrast.jpg" width="180" alt="High contrast"> |
-
-**Account, settings and information**
-
-| Navigation drawer | Create account | Login | Profile (guest) |
-|---|---|---|---|
-| <img src="docs/screenshots/drawer.jpg" width="180" alt="Navigation drawer"> | <img src="docs/screenshots/register.jpg" width="180" alt="Create account"> | <img src="docs/screenshots/login.jpg" width="180" alt="Login"> | <img src="docs/screenshots/profile_guest.jpg" width="180" alt="Profile (guest)"> |
-
-| Profile (signed in) | Password and Security | Delete account | Settings |
-|---|---|---|---|
-| <img src="docs/screenshots/profile_signed_in.jpg" width="180" alt="Profile (signed in)"> | <img src="docs/screenshots/password_security.jpg" width="180" alt="Password and Security"> | <img src="docs/screenshots/delete_account.jpg" width="180" alt="Delete account"> | <img src="docs/screenshots/settings.jpg" width="180" alt="Settings"> |
-
-| Location and Safety | Offline and Connectivity | Accessibility | Extra Large text |
-|---|---|---|---|
-| <img src="docs/screenshots/location_safety.jpg" width="180" alt="Location and Safety"> | <img src="docs/screenshots/offline_connectivity.jpg" width="180" alt="Offline and Connectivity"> | <img src="docs/screenshots/accessibility.jpg" width="180" alt="Accessibility"> | <img src="docs/screenshots/accessibility_extra_large.jpg" width="180" alt="Extra Large text"> |
-
-| Help and Support | Help (continued) | Privacy Policy | Charities |
-|---|---|---|---|
-| <img src="docs/screenshots/help_support.jpg" width="180" alt="Help and Support"> | <img src="docs/screenshots/help_support_lower.jpg" width="180" alt="Help (continued)"> | <img src="docs/screenshots/privacy.jpg" width="180" alt="Privacy Policy"> | <img src="docs/screenshots/charities.jpg" width="180" alt="Charities"> |
+#### About
 
 | About | About (continued) |
-|---|---|
-| <img src="docs/screenshots/about.jpg" width="180" alt="About"> | <img src="docs/screenshots/about_lower.jpg" width="180" alt="About (continued)"> |
+|:---:|:---:|
+| <img src="docs/screenshots/about.jpg" width="200" alt="About"> | <img src="docs/screenshots/about_lower.jpg" width="200" alt="About (continued)"> |
 
-**Web pages**
+#### Accessibility
 
-<p align="center"><img src="docs/screenshots/web_sos_control_room.jpg" width="820" alt="SOS Control Room: requests uploaded by the app"><br><em>SOS Control Room: requests uploaded by the app</em></p>
+| Accessibility settings | Extra Large text |
+|:---:|:---:|
+| <img src="docs/screenshots/accessibility.jpg" width="200" alt="Accessibility settings"> | <img src="docs/screenshots/accessibility_extra_large.jpg" width="200" alt="Extra Large text"> |
+
+#### Account
+
+| Create account | Delete account | Login | Password and Security |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/register.jpg" width="200" alt="Create account"> | <img src="docs/screenshots/delete_account.jpg" width="200" alt="Delete account"> | <img src="docs/screenshots/login.jpg" width="200" alt="Login"> | <img src="docs/screenshots/password_security.jpg" width="200" alt="Password and Security"> |
+
+| Profile (guest) | Profile (signed in) |
+|:---:|:---:|
+| <img src="docs/screenshots/profile_guest.jpg" width="200" alt="Profile (guest)"> | <img src="docs/screenshots/profile_signed_in.jpg" width="200" alt="Profile (signed in)"> |
+
+#### Bluetooth SOS (phone and tablet, in order of steps)
+
+| 1. Phone ready, 1 device nearby | 2. Phone sends SOS | 3. Tablet receives it | 4. Tablet confirms reply |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/sos.jpg" width="200" alt="1. Phone ready, 1 device nearby"> | <img src="docs/screenshots/sos_sending.jpg" width="200" alt="2. Phone sends SOS"> | <img src="docs/screenshots/sos_received.jpg" width="200" alt="3. Tablet receives it"> | <img src="docs/screenshots/sos_help_confirm.jpg" width="200" alt="4. Tablet confirms reply"> |
+
+| 5. Phone sees help is coming | 6. Phone notification | 7. Tablet sees sender is safe |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/sos_help_reply.jpg" width="200" alt="5. Phone sees help is coming"> | <img src="docs/screenshots/sos_notification.jpg" width="200" alt="6. Phone notification"> | <img src="docs/screenshots/sos_sender_safe.jpg" width="200" alt="7. Tablet sees sender is safe"> |
+
+#### Charities
+
+| Charities |
+|:---:|
+| <img src="docs/screenshots/charities.jpg" width="200" alt="Charities"> |
+
+#### Cyclone Map
+
+| Storm now, with wind zones | Position at +6 h | Layer switches and point weather | Distance rings and wind dots |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/cyclone_map.jpg" width="200" alt="Storm now, with wind zones"> | <img src="docs/screenshots/cyclone_map_forecast.jpg" width="200" alt="Position at +6 h"> | <img src="docs/screenshots/cyclone_map_layers.jpg" width="200" alt="Layer switches and point weather"> | <img src="docs/screenshots/cyclone_map_rings.jpg" width="200" alt="Distance rings and wind dots"> |
+
+#### Emergency and SOS
+
+| Emergency information | Emergency Services | Emergency SOS | SOS history and receipts |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/emergency_info.jpg" width="200" alt="Emergency information"> | <img src="docs/screenshots/emergency_services.jpg" width="200" alt="Emergency Services"> | <img src="docs/screenshots/sos_screen.jpg" width="200" alt="Emergency SOS"> | <img src="docs/screenshots/sos_history.jpg" width="200" alt="SOS history and receipts"> |
+
+#### Family and Friends
+
+| Add contact | Encrypted backup | Family and Friends | My Contacts |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/add_contact.jpg" width="200" alt="Add contact"> | <img src="docs/screenshots/contact_backup.jpg" width="200" alt="Encrypted backup"> | <img src="docs/screenshots/family_friends.jpg" width="200" alt="Family and Friends"> | <img src="docs/screenshots/contacts.jpg" width="200" alt="My Contacts"> |
+
+#### Help and Support
+
+| Help and Support | Help (continued) |
+|:---:|:---:|
+| <img src="docs/screenshots/help_support.jpg" width="200" alt="Help and Support"> | <img src="docs/screenshots/help_support_lower.jpg" width="200" alt="Help (continued)"> |
+
+#### Home
+
+| Dashboard | Map, search and shortcuts | IMD intensity guide | Location search |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/home.jpg" width="200" alt="Dashboard"> | <img src="docs/screenshots/home_lower.jpg" width="200" alt="Map, search and shortcuts"> | <img src="docs/screenshots/intensity_guide.jpg" width="200" alt="IMD intensity guide"> | <img src="docs/screenshots/search.jpg" width="200" alt="Location search"> |
+
+| Viewing another city | Offline notice | Saved data offline | Dark theme |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/search_result.jpg" width="200" alt="Viewing another city"> | <img src="docs/screenshots/offline_dialog.jpg" width="200" alt="Offline notice"> | <img src="docs/screenshots/offline_saved_data.jpg" width="200" alt="Saved data offline"> | <img src="docs/screenshots/home_dark.jpg" width="200" alt="Dark theme"> |
+
+| High contrast |
+|:---:|
+| <img src="docs/screenshots/home_high_contrast.jpg" width="200" alt="High contrast"> |
+
+#### Navigation drawer
+
+| Navigation drawer |
+|:---:|
+| <img src="docs/screenshots/drawer.jpg" width="200" alt="Navigation drawer"> |
+
+#### Privacy Policy
+
+| Privacy Policy |
+|:---:|
+| <img src="docs/screenshots/privacy.jpg" width="200" alt="Privacy Policy"> |
+
+#### Regional News
+
+| Regional news |
+|:---:|
+| <img src="docs/screenshots/regional_news.jpg" width="200" alt="Regional news"> |
+
+#### Settings
+
+| Location and Safety | Offline and Connectivity | Settings |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/location_safety.jpg" width="200" alt="Location and Safety"> | <img src="docs/screenshots/offline_connectivity.jpg" width="200" alt="Offline and Connectivity"> | <img src="docs/screenshots/settings.jpg" width="200" alt="Settings"> |
+
+#### Splash
+
+| Splash |
+|:---:|
+| <img src="docs/screenshots/splash.jpg" width="200" alt="Splash"> |
+
+#### Volunteer
+
+| Volunteer assistance | Assistance (continued) | Volunteer registration | Registration (continued) |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/volunteer_assistance.jpg" width="200" alt="Volunteer assistance"> | <img src="docs/screenshots/volunteer_assistance_lower.jpg" width="200" alt="Assistance (continued)"> | <img src="docs/screenshots/volunteer_registration.jpg" width="200" alt="Volunteer registration"> | <img src="docs/screenshots/volunteer_availability.jpg" width="200" alt="Registration (continued)"> |
+
+#### Web pages
+
+<p align="center"><img src="docs/screenshots/web_admin_assignments.jpg" width="820" alt="Rescue Admin: volunteers assigned to requests"><br><em>Rescue Admin: volunteers assigned to requests</em></p>
 
 <p align="center"><img src="docs/screenshots/web_admin_requests.jpg" width="820" alt="Rescue Admin: assistance requests"><br><em>Rescue Admin: assistance requests</em></p>
 
 <p align="center"><img src="docs/screenshots/web_admin_volunteers.jpg" width="820" alt="Rescue Admin: registered volunteers"><br><em>Rescue Admin: registered volunteers</em></p>
 
-<p align="center"><img src="docs/screenshots/web_admin_assignments.jpg" width="820" alt="Rescue Admin: volunteers assigned to requests"><br><em>Rescue Admin: volunteers assigned to requests</em></p>
+<p align="center"><img src="docs/screenshots/web_sos_control_room.jpg" width="820" alt="SOS Control Room: requests uploaded by the app"><br><em>SOS Control Room: requests uploaded by the app</em></p>
 
 <p align="center"><img src="docs/screenshots/web_volunteer_desk.jpg" width="820" alt="Volunteer Desk: a request accepted by the volunteer"><br><em>Volunteer Desk: a request accepted by the volunteer</em></p>
 
@@ -540,7 +606,7 @@ The screen map below shows how a user moves through the app. Diamonds are hubs: 
 
 ### Privacy and permissions
 
-Declared permissions: `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` (dashboard, map, optional SOS coordinates), `INTERNET` and `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, and for Bluetooth SOS `BLUETOOTH_SCAN` (`neverForLocation`), `BLUETOOTH_CONNECT` and `BLUETOOTH_ADVERTISE` on Android 12+ (`BLUETOOTH` and `BLUETOOTH_ADMIN` up to Android 11), plus `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_CONNECTED_DEVICE` for the background relay. Up to Android 11, Android also requires the location permission and Location switched on to find nearby devices. Bluetooth LE is an optional feature, so the app installs on devices without it. Calls and SMS use intents, so no `CALL_PHONE` or `SEND_SMS` permission is needed. SOS text is classified on the device and leaves it when the user sends it over Bluetooth, sends it by SMS or saves it. Sending over Bluetooth or saving also queues it for upload to the configured server; Bluetooth SOS messages, including the GPS position, are encrypted with a key shared by all copies of the app, are forwarded to other CycloneConnect phones, and are readable by any of them. Volunteer and assistance forms are uploaded only for signed-in users who agreed to be contacted. Android backup is switched off. Clear-text HTTP is allowed only in debug builds, for a local demo server; release builds require an HTTPS server address.
+Declared permissions: `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` (dashboard, map, optional SOS coordinates), `INTERNET` and `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, and for Bluetooth SOS `BLUETOOTH_SCAN` (`neverForLocation`), `BLUETOOTH_CONNECT` and `BLUETOOTH_ADVERTISE` on Android 12+ (`BLUETOOTH` and `BLUETOOTH_ADMIN` up to Android 11), plus `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_CONNECTED_DEVICE` for the background relay. Up to Android 11, Android also requires the location permission and Location switched on to find nearby devices. Bluetooth LE is an optional feature, so the app installs on devices without it. Calls and SMS use intents, so no `CALL_PHONE` or `SEND_SMS` permission is needed. The map sends the user's position and tapped points to Open-Meteo to fetch weather. SOS text is classified on the device and leaves it when the user sends it over Bluetooth, sends it by SMS or saves it. Sending over Bluetooth or saving also queues it for upload to the configured server; Bluetooth SOS messages, including the GPS position, are encrypted with a key shared by all copies of the app, are forwarded to other CycloneConnect phones, and are readable by any of them. Volunteer and assistance forms are uploaded only for signed-in users who agreed to be contacted. Android backup is switched off. Clear-text HTTP is allowed only in debug builds, for a local demo server; release builds require an HTTPS server address.
 
 ### Testing
 
@@ -740,7 +806,7 @@ The harnesses for these checks are not part of this repository.
 - **SOS upload:** goes to a local demo server that does not alert anyone, and only from the phone that wrote the SOS. An SOS received over Bluetooth is not uploaded. Anyone who can reach the server can submit an SOS. Next: host the server on HTTPS and upload received SOS messages too.
 - **Account deletion:** if a request was already assigned to a volunteer, the copy in that assignment stays until an administrator deletes it.
 - **Administrators** are set in two places: `ADMIN_UIDS` for the SOS Control Room and the Firestore collection `admins` for Rescue Admin.
-- **Cyclone map:** the storm track is demonstration data. Next: show the team's CNN + TCN forecasts.
+- **Cyclone map:** the storm and its risk values are demonstration data. Offline detail is limited to the saved area and zoom levels, offline weather is a saved forecast, and the new map code has no automated tests. Next: show the team's CNN + TCN forecasts.
 - **Demo data:** debug builds fill one demonstration account with sample contacts, weather and SOS records. Release builds do not.
 - **App size:** the bundled FP32 model is 268 MB; the verified INT8 model would cut it to 64 MB.
 - Next: official alerts, regional-language support, and tests for the interface and the access rules.
@@ -783,4 +849,5 @@ The harnesses for these checks are not part of this repository.
 - Place names © [GeoNames](https://www.geonames.org/) (CC BY 4.0); see `app/src/main/assets/GEONAMES_ATTRIBUTION.txt`.
 - Weather data: [Open-Meteo](https://open-meteo.com/). Map data © OpenStreetMap contributors, tiles © [OpenFreeMap](https://openfreemap.org/).
 - Android Developers, [Bluetooth Low Energy](https://developer.android.com/develop/connectivity/bluetooth/ble/ble-overview) and [Bluetooth permissions](https://developer.android.com/develop/connectivity/bluetooth/bt-permissions); [FastAPI](https://fastapi.tiangolo.com/).
+- Offline backup coastline: [Natural Earth](https://www.naturalearthdata.com/) (public domain); map label font: Noto Sans (SIL Open Font License), from Protomaps basemaps-assets.
 - Typeface: Atkinson Hyperlegible, Braille Institute of America.
