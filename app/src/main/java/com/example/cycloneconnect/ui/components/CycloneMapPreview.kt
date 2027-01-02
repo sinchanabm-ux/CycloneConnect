@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import com.example.cycloneconnect.data.network.ConnectivityObserver
+import com.example.cycloneconnect.data.map.OfflineMap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,7 +83,7 @@ fun CycloneMapPreview(modifier: Modifier = Modifier) {
     LaunchedEffect(mapView, online) {
         val isOnline = online ?: return@LaunchedEffect
         mapView.getMapAsync { map ->
-            map.applyBaseStyle(offline = !isOnline) {
+            map.applyBaseStyle(bundled = !isOnline && !OfflineMap.isSaved(context)) {
                 map.clear()
                 loaded = true
                 failed = false

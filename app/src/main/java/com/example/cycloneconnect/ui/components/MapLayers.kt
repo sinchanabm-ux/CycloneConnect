@@ -2,6 +2,7 @@ package com.example.cycloneconnect.ui.components
 
 import android.graphics.Color
 import com.example.cycloneconnect.data.location.CoastalCity
+import com.example.cycloneconnect.data.map.ONLINE_STYLE
 import com.example.cycloneconnect.data.map.PointWeather
 import org.json.JSONArray
 import org.json.JSONObject
@@ -16,9 +17,7 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private const val ONLINE_STYLE = "https://tiles.openfreemap.org/styles/liberty"
-
-// Everything referenced here ships inside the APK.
+// Backup for a phone that has never been online: ships inside the APK.
 private val OFFLINE_STYLE = """
 {"version":8,
  "glyphs":"asset://offline_map/glyphs/{fontstack}/{range}.pbf",
@@ -30,8 +29,8 @@ private val OFFLINE_STYLE = """
  ]}
 """
 
-fun MapLibreMap.applyBaseStyle(offline: Boolean, onLoaded: (Style) -> Unit) {
-    val builder = if (offline) Style.Builder().fromJson(OFFLINE_STYLE)
+fun MapLibreMap.applyBaseStyle(bundled: Boolean, onLoaded: (Style) -> Unit) {
+    val builder = if (bundled) Style.Builder().fromJson(OFFLINE_STYLE)
     else Style.Builder().fromUri(ONLINE_STYLE)
     setStyle(builder) { onLoaded(it) }
 }
@@ -86,10 +85,10 @@ fun Style.addCities(cities: List<CoastalCity>) {
     addSource(GeoJsonSource("cities", collection(points)))
     addLayer(CircleLayer("city-dots", "cities").withProperties(
         PropertyFactory.circleRadius(2.5f), PropertyFactory.circleColor(Color.DKGRAY)
-    ).apply { minZoom = 5f })
+    ).apply { minZoom = 3.5f })
     addLayer(label("city-names", "cities", 11f).withProperties(
         PropertyFactory.textOffset(arrayOf(0f, 1f))
-    ).apply { minZoom = 5f })
+    ).apply { minZoom = 3.5f })
 }
 
 // Coloured dot per saved point: wind in km/h, or rain in mm per hour.

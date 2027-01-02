@@ -22,6 +22,7 @@ import androidx.compose.runtime.collectAsState
 import com.example.cycloneconnect.cyclone.intensityCategory
 import com.example.cycloneconnect.data.location.CoastalCity
 import com.example.cycloneconnect.data.map.MapWeatherStore
+import com.example.cycloneconnect.data.map.OfflineMap
 import com.example.cycloneconnect.data.map.PointWeather
 import com.example.cycloneconnect.data.map.WeatherSnapshot
 import com.example.cycloneconnect.data.network.ConnectivityObserver
@@ -163,6 +164,28 @@ fun MapScreen(onBackClick: () -> Unit) {
     val online by remember { ConnectivityObserver(context).isOnline }
         .collectAsState(initial = null as Boolean?)
     val useOffline = forceOffline || online == false
+    var mapStatus by remember { mutableStateOf("") }
+    // The plain bundled map is used only if the full map was never saved.
+    val useBundled = useOffline && !OfflineMap.isSaved(context)
+
+    // The button cuts MapLibre off from the network, a true preview of offline mode.
+    DisposableEffect(forceOffline) {
+        MapLibre.setConnected(if (forceOffline) false else null)
+        onDispose { MapLibre.setConnected(null) }
+    }
+
+    LaunchedEffect(online, forceOffline) {
+        if (online == true && !forceOffline) {
+            OfflineMap.saveIndia(context) { mapStatus = it }
+        }
+    }
+
+    LaunchedEffect(online, forceOffline, user) {
+        val here = user
+        if (online == true && !forceOffline && here != null) {
+            OfflineMap.saveAround(context, here) {}
+        }
+    }
 
     val mapView = remember {
         MapLibre.getInstance(context.applicationContext)
@@ -247,13 +270,14 @@ fun MapScreen(onBackClick: () -> Unit) {
         CoastalCities.nearest(cities, here.lat, here.lon)?.first
     }?.let { it.name to Geo(it.lat, it.lon) }
 
-    LaunchedEffect(map, useOffline, online == null, cities) {
+    LaunchedEffect(map, useBundled, online == null, cities) {
         val m = map ?: return@LaunchedEffect
         if (online == null && !forceOffline) return@LaunchedEffect
         style = null
-        m.applyBaseStyle(useOffline) { loaded ->
+        m.applyBaseStyle(useBundled) { loaded ->
             loaded.addGraticule()
-            loaded.addCities(cities)
+            // OpenFreeMap has its own place names.
+            if (useBundled) loaded.addCities(cities)
             loaded.addStormLayers()
             style = loaded
         }
@@ -263,7 +287,8 @@ fun MapScreen(onBackClick: () -> Unit) {
         val current = style?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
         current.updateStorm(hours, you, coast, zones, rings)
         current.setVisible(grid, "grid-lines", "grid-labels")
-        current.setVisible(cityNames, "city-dots", "city-names")
+        val placeNames = current.layers.map { it.id }.filter { it.startsWith("label_") }
+        current.setVisible(cityNames, "city-dots", "city-names", *placeNames.toTypedArray())
     }
 
     LaunchedEffect(style, snapshot, weather) {
@@ -382,6 +407,9 @@ fun MapScreen(onBackClick: () -> Unit) {
                                 Text(if (expanded) "Hide" else "Show")
                             }
                         }
+                        if (mapStatus.isNotEmpty() && !useOffline) {
+                            Text(mapStatus, style = MaterialTheme.typography.labelSmall)
+                        }
                         if (expanded) {
                             Text(
                                 riskDetails(you, coast),
@@ -403,7 +431,7 @@ fun MapScreen(onBackClick: () -> Unit) {
                             }
                             Text(
                                 "DEMO storm, illustrative only. Not an official warning.\n" +
-                                        if (useOffline) "Natural Earth · Open-Meteo"
+                                        if (useBundled) "Natural Earth · Open-Meteo"
                                         else "© OpenStreetMap contributors · © OpenFreeMap · Open-Meteo",
                                 style = MaterialTheme.typography.labelSmall
                             )
