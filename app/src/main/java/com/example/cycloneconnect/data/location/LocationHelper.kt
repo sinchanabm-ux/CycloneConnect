@@ -28,13 +28,16 @@ fun hasLocationPermission(context: Context): Boolean =
 data class GpsFix(val lat: Double, val lon: Double)
 
 @SuppressLint("MissingPermission")
-suspend fun getCurrentFix(context: Context): GpsFix? {
+suspend fun getCurrentFix(
+    context: Context,
+    priority: Int = Priority.PRIORITY_BALANCED_POWER_ACCURACY
+): GpsFix? {
     if (!hasLocationPermission(context)) return null
     val client = LocationServices.getFusedLocationProviderClient(context)
     val cts = CancellationTokenSource()
 
     val current = suspendCancellableCoroutine { cont ->
-        client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cts.token)
+        client.getCurrentLocation(priority, cts.token)
             .addOnSuccessListener { cont.resume(it) }
             .addOnFailureListener { cont.resume(null) }
         cont.invokeOnCancellation { cts.cancel() }

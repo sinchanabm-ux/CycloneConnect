@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.collectAsState
+import com.example.cycloneconnect.data.network.ConnectivityObserver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,14 +35,15 @@ import org.maplibre.android.maps.MapView
 import kotlin.time.Duration.Companion.milliseconds
 import android.graphics.Color as AndroidColor
 
-private const val PREVIEW_MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty"
-
 @Composable
 fun CycloneMapPreview(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var loaded by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+
+    val online by remember { ConnectivityObserver(context).isOnline }
+        .collectAsState(initial = null as Boolean?)
 
     val mapView = remember {
         MapLibre.getInstance(context.applicationContext)
@@ -76,9 +79,11 @@ fun CycloneMapPreview(modifier: Modifier = Modifier) {
         if (!loaded) failed = true
     }
 
-    LaunchedEffect(mapView) {
+    LaunchedEffect(mapView, online) {
+        val isOnline = online ?: return@LaunchedEffect
         mapView.getMapAsync { map ->
-            map.setStyle(PREVIEW_MAP_STYLE) {
+            map.applyBaseStyle(offline = !isOnline) {
+                map.clear()
                 loaded = true
                 failed = false
                 val points = DemoStormTrack.points.map { LatLng(it.lat, it.lon) }
